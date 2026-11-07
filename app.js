@@ -63,13 +63,6 @@ desktopButtons.forEach((button, index) => button.addEventListener('click', event
 document.addEventListener('click', event => {
   if (desktopRoot && !desktopRoot.contains(event.target)) closeDesktopMenus();
 });
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    closeDesktopMenus();
-    closeMobileMenu();
-  }
-});
-
 const mobileToggle = header?.querySelector('button[aria-label="Toggle menu"]');
 const mobileMenu = header?.querySelector('nav + div.w-full');
 let mobileOpen = false;
@@ -113,11 +106,28 @@ header?.querySelectorAll('button[aria-controls]').forEach(button => {
 });
 
 let previousScrollY = window.scrollY;
+let headerHidden = false;
+const isCenteredHeader = () => window.matchMedia('(min-width: 768px)').matches;
+function setHeaderHidden(hidden) {
+  if (!header) return;
+  headerHidden = hidden;
+  const x = isCenteredHeader() ? '-50%' : '0px';
+  header.style.translate = hidden ? `${x} calc(-100% - 32px)` : (isCenteredHeader() ? '-50% 0px' : 'none');
+}
+
+window.addEventListener('resize', () => {
+  if (!header) return;
+  const x = isCenteredHeader() ? '-50%' : '0px';
+  header.style.translate = headerHidden ? `${x} calc(-100% - 32px)` : (isCenteredHeader() ? '-50% 0px' : 'none');
+});
+
 window.addEventListener('scroll', () => {
   const currentScrollY = window.scrollY;
-  if (!mobileOpen && header) {
-    if (currentScrollY < 80 || currentScrollY < previousScrollY) header.style.translate = 'none';
-    else if (currentScrollY > previousScrollY) header.style.translate = '0 -120%';
+  if (isCenteredHeader()) {
+    if (currentScrollY < 80 || currentScrollY < previousScrollY) setHeaderHidden(false);
+    else if (currentScrollY > previousScrollY) setHeaderHidden(true);
+  } else if (headerHidden && currentScrollY < previousScrollY) {
+    setHeaderHidden(false);
   }
   previousScrollY = currentScrollY;
 }, { passive: true });
@@ -128,26 +138,81 @@ if ('IntersectionObserver' in window && headings.length && tocLinks.length) {
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
-      tocLinks.forEach(link => link.classList.toggle('border-foreground/30', link.hash === `#${entry.target.id}`));
+      tocLinks.forEach(link => {
+        const active = link.hash === `#${entry.target.id}`;
+        link.classList.toggle('border-foreground/50', active);
+        link.classList.toggle('text-foreground', active);
+        link.classList.toggle('dark:border-foreground/40', active);
+        link.classList.toggle('dark:text-foreground/70', active);
+        link.classList.toggle('border-transparent', !active);
+        link.classList.toggle('text-foreground/65', !active);
+        link.classList.toggle('dark:text-foreground/30', !active);
+      });
     });
   }, { rootMargin: '-15% 0px -75% 0px' });
   headings.forEach(heading => observer.observe(heading));
 }
 
+const article = document.querySelector('article');
+let imagePreview = null;
+let priorBodyOverflow = '';
+function closeImagePreview() {
+  if (!imagePreview) return;
+  imagePreview.remove();
+  imagePreview = null;
+  document.body.style.overflow = priorBodyOverflow;
+}
+function openImagePreview(sourceImage) {
+  if (!article) return;
+  closeImagePreview();
+  priorBodyOverflow = document.body.style.overflow;
+  const dialog = document.createElement('div');
+  dialog.setAttribute('aria-label', 'Image preview');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('role', 'dialog');
+  dialog.className = 'fixed inset-0 z-50 flex items-center justify-center transition-all duration-200 ease-out';
+  dialog.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+  dialog.style.backdropFilter = 'blur(4px)';
+
+  const image = document.createElement('img');
+  image.alt = sourceImage.alt;
+  image.src = sourceImage.currentSrc || sourceImage.src;
+  image.className = 'max-h-[90vh] max-w-[90vw] object-contain transition-all duration-200 ease-out';
+  image.style.opacity = '1';
+  image.style.transform = 'scale(1)';
+
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'absolute top-4 right-4 font-mono text-sm transition-opacity duration-200';
+  closeButton.style.opacity = '0.6';
+  closeButton.textContent = 'ESC';
+  closeButton.addEventListener('click', closeImagePreview);
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) closeImagePreview();
+  });
+
+  dialog.append(image, closeButton);
+  article.append(dialog);
+  imagePreview = dialog;
+  document.body.style.overflow = 'hidden';
+}
+article?.querySelectorAll('img').forEach(image => image.addEventListener('click', () => openImagePreview(image)));
+
 document.querySelectorAll('button').forEach(button => {
   if (button.textContent.trim() !== 'Copy link') return;
   button.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(window.location.href); } catch {}
-    const label = [...button.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-    if (label) {
-      const previous = label.textContent;
-      label.textContent = ' Copied';
-      window.setTimeout(() => { label.textContent = previous; }, 1500);
-    }
   });
 });
 
-document.querySelectorAll('form').forEach(form => form.addEventListener('submit', event => event.preventDefault()));
+document.querySelectorAll('button').forEach(button => {
+  if (button.textContent.trim() !== 'Post') return;
+  button.addEventListener('click', () => {
+    const title = document.querySelector('h1')?.textContent.trim() ?? '';
+    const params = new URLSearchParams({ url: window.location.href, text: title });
+    window.open(`https://x.com/intent/tweet?${params}`, '_blank', 'noopener,noreferrer');
+  });
+});
 
 document.querySelectorAll('button[data-copy-btn]').forEach(button => {
   button.addEventListener('click', async () => {
