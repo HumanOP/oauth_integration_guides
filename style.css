@@ -35,7 +35,7 @@ body.lightbox-open{overflow:hidden}
 .footer-social a{display:flex;align-items:center;justify-content:center;width:20px;height:20px;color:#ffffffa8}
 .footer-social a:hover{color:#fff}
 .footer-social svg{width:20px;height:20px;fill:currentColor}
-.footer-bottom img{width:44px;height:40px;object-fit:contain}
+.footer-bottom img{width:48px;height:48px;object-fit:contain}
 @media(max-width:1023px){.footer-newsletter{padding:36px 20px 28px}.footer-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 24px;padding-top:30px}.footer-links>div:not(.newsletter){border-top:1px solid var(--line);padding-top:18px}.footer-bottom{display:flex;flex-wrap:wrap}.footer-bottom>span{margin-left:auto}}
 @media(max-width:599px){.footer-newsletter{padding:38px 20px 28px}.footer-newsletter .newsletter{display:block}.footer-newsletter .newsletter form{margin:20px 0 12px;max-width:none}.footer-newsletter .newsletter small{max-width:none}.footer-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px;padding:32px 20px 54px}.footer-hero{padding-left:0;padding-right:0}.footer-bottom{display:grid;grid-template-columns:1fr auto;gap:20px;padding:20px 0}.footer-bottom .footer-social{grid-column:1/-1;grid-row:2;gap:17px}.footer-bottom>span{grid-column:1;grid-row:1;margin:0}.footer-bottom img{grid-column:2;grid-row:1;justify-self:end}}
 .code code{background:none;border:0;padding:0;color:#aa8bd7}
@@ -52,3 +52,6 @@ footer{padding-top:0}
 @media(max-width:1023px){.article{padding-bottom:32px}.article-share{display:block;border-top:1px solid var(--line);margin-top:56px;padding-top:12px}.article-share .rail-label{padding:0 0 10px}.article-share button,.article-share>a{display:inline-block;font:11px JetBrains,monospace;color:#ddd;background:#ffffff08;border:1px solid #ffffff20;padding:8px 12px;cursor:pointer;margin-right:8px}.footer-hero>div a{font-size:12px;padding:13px 22px}}
 @media(max-width:599px){.article-share{margin-top:44px}.footer-hero>div a{font-size:12px;padding:14px 16px}}
 .footer-badge{display:inline-block;margin-left:4px;padding:0 4px;border:1px solid #62a5ff;border-radius:2px;color:#62a5ff;font:10px/1.4 JetBrains,monospace;vertical-align:1px}
+@media(min-width:1024px){.title-band{padding-top:148px;padding-bottom:44px}.article{padding-top:23px}.footer-links{padding:22px 36px 80px}.footer-links h4{margin-bottom:9px}footer{padding-bottom:56px}.footer-bottom{padding-left:36px;padding-right:36px;font-size:13px}.footer-bottom .footer-social{gap:20px}.footer-bottom img{width:50px;height:50px}}
+.title-band h1{color:#fff}
+@media(min-width:1024px){.navlinks,.navactions{font-size:12px}}
