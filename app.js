@@ -10,7 +10,7 @@ document.querySelector('.code button').addEventListener('click',async event=>{aw
 const headings=[...document.querySelectorAll('.prose h2')], tocLinks=[...document.querySelectorAll('.toc a')];const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting)tocLinks.forEach(link=>link.classList.toggle('active',link.hash===`#${entry.target.id}`))}),{rootMargin:'-15% 0px -75% 0px'});headings.forEach(heading=>observer.observe(heading));
 document.querySelector('.newsletter form').addEventListener('submit',event=>event.preventDefault());
 const lightbox=document.querySelector('.image-lightbox'),lightboxImage=lightbox.querySelector('img');
-document.querySelectorAll('.article-image img').forEach(image=>image.addEventListener('click',()=>{lightboxImage.src=image.currentSrc||image.src;lightboxImage.alt=image.alt;lightbox.hidden=false;document.body.classList.add('lightbox-open')}));
+document.querySelectorAll('.article-image').forEach(image=>image.addEventListener('click',()=>{lightboxImage.src=image.currentSrc||image.src;lightboxImage.alt=image.alt;lightbox.hidden=false;document.body.classList.add('lightbox-open')}));
 function closeLightbox(){lightbox.hidden=true;lightboxImage.removeAttribute('src');document.body.classList.remove('lightbox-open')}
 lightbox.addEventListener('click',event=>{if(event.target===lightbox||event.target.closest('.lightbox-close'))closeLightbox()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!lightbox.hidden)closeLightbox()});
