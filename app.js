@@ -123,7 +123,10 @@ window.addEventListener('resize', () => {
 
 window.addEventListener('scroll', () => {
   const currentScrollY = window.scrollY;
-  if (isCenteredHeader()) {
+  const atPageBottom = window.innerHeight + currentScrollY >= document.documentElement.scrollHeight - 1;
+  if (atPageBottom) {
+    setHeaderHidden(false);
+  } else if (isCenteredHeader()) {
     if (currentScrollY < 80 || currentScrollY < previousScrollY) setHeaderHidden(false);
     else if (currentScrollY > previousScrollY) setHeaderHidden(true);
   } else if (headerHidden && currentScrollY < previousScrollY) {
