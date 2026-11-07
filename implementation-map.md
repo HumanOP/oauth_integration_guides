@@ -1,8 +1,19 @@
 # Reference implementation map
 
-- **Shell/header:** dark page; fixed header with a 1240px desktop maximum, centered. At tablet widths it is inset 16px and uses a 52px nav row; the narrow mobile menu expands as grouped accordions. The blue Firewall announcement is intentionally omitted.
-- **Title/article:** balanced Geist Sans title and JetBrains Mono read-time above the two-column article and contents/share rail. Body text is 18px/28px with divider headings, notes, lists, and a styled callback URL. The article includes all nine original screenshots from `framerusercontent.com` in their observed positions. Clicking a screenshot opens a dark, centered preview; Escape or the close control dismisses it. At tablet and mobile widths the contents rail is hidden and share controls move below the article.
-- **Footer:** CTA panel, split newsletter row, six link groups, then social icons, copyright, and the symbol-only Composio mark. Link groups use six desktop columns, three columns at tablet, and two columns on narrow mobile.
-- **Assets/tokens:** live Geist Sans and JetBrains Mono WOFF2 fonts, original article PNGs, and the Composio symbol asset; dark background `#0f0f0f`, card `#1e1e1e`, white foreground, subtle white dividers. The page shell is 1240px; the tablet breakpoint is 1024px.
-- **Interactions:** desktop nav disclosures, mobile menu and accordion groups, scroll-linked active contents links, copy URL/link controls, share link, image preview, and newsletter form. The newsletter submit outcome is not connected because this static page has no subscription endpoint.
-- **Visual checks:** live and local pages were compared at the available 855×827 in-app browser size, including inline imagery, image preview, share controls, the full responsive footer groups, newsletter, and bottom logo. The local page was also inspected in 390×844 and 1466×827 iframe viewports. A direct live-page comparison at those two exact sizes remains outstanding because the in-app browser did not expose a viewport override in this session.
+## Observed structure and behavior
+
+- The page has a dark shell, fixed inset header, title band, article with a right contents/share rail on desktop, and a multi-part footer. The blue Firewall announcement is intentionally omitted.
+- At 855 px, the header switches to a menu button. The menu has independently expandable Products, Solutions, and Resources sections; Products and Solutions contain two-column groups, icons, and descriptions. Sign-up, login, Docs, and social links follow the groups. Multiple groups remain open together.
+- The article uses a large balanced title, read time, introductory copy, section headings, paragraphs, a blue-accent note, ordered lists, a callback URL with copy control, and nine inline screenshots from `framerusercontent.com`. Clicking an image opens a blurred, dark preview with an ESC close control.
+- On desktop, the article is a two-column layout with a sticky contents/share rail. After scrolling, the rail displays the article title above Contents and keeps Share below it. At 855 px, the rail is hidden and share controls are placed after the article.
+- The footer has a CTA, split newsletter area, six groups (Products, Resources, Solutions, For Agents, Customers, Company), and a final social/copyright/Composio symbol row. The groups display six columns on desktop, three at tablet, and two on narrow mobile.
+
+## Observed visual tokens
+
+- Geist Sans and JetBrains Mono are used. The dark canvas is approximately `#0f0f0f`, panel surfaces `#1e1e1e`, foreground white, with low-contrast white dividers and secondary text. The desktop content shell is about 1240 px wide. Header/menu and footer breakpoints are around 1024 px and 600 px based on visible behavior.
+- The opening title and article layout were compared at 1280×720. At 855×827, the responsive menu, article imagery, and paragraph/list spacing were compared. Footer columns and bottom mark were also compared in the live browser.
+
+## Limits of direct inspection
+
+- The in-app browser exposes rendered DOM accessibility structure and screenshots but did not provide computed-style or stylesheet inspection. A `view-source:` navigation was blocked by the browser’s URL policy, so no alternate route to source inspection was used. Font sizes, colors, and spacing beyond visible comparisons remain approximate.
+- Direct live-page comparison at the requested 1466×827 and 390×844 viewports is still outstanding. Local responsive layouts were previously previewed at those widths, but that does not establish a same-size live comparison.
