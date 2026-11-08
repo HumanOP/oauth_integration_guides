@@ -1,0 +1,254 @@
+{
+  "src/assets/fonts/next/013b72fa676f92e0-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/013b72fa676f92e0-s.woff2",
+    "bytes": 6204,
+    "sha256": "e27f657e38d52887baa3b6b2f812bef93dfdd356f0810e40edd4ee284cc7e9f6",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/0aa834ed78bf6d07-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/0aa834ed78bf6d07-s.woff2",
+    "bytes": 12064,
+    "sha256": "af7486955880be1c2b972e9c766acffb776768d669b6576ed9a0919ce72e7ca6",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/0b78ff376f6b9734-s.p.woff2": {
+    "source": "https://composio.dev/_next/static/media/0b78ff376f6b9734-s.p.woff2",
+    "bytes": 69652,
+    "sha256": "a369fcf5628ea2aa4e1b9e2ec6a5b3624e365bda588e1f0f2f12b564f728fbb8",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/2b5b02fc7e511755-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/2b5b02fc7e511755-s.woff2",
+    "bytes": 14712,
+    "sha256": "745994b5cd950ec201b66526375f057d540847cccfc70f4f24f5f571d26d3923",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/5d0b6d7330e77053-s.p.woff2": {
+    "source": "https://composio.dev/_next/static/media/5d0b6d7330e77053-s.p.woff2",
+    "bytes": 73124,
+    "sha256": "5aa7d48f114322a085337fad71e52664d6fd69331eb7e395af3b7d0025613da4",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/65f03d54ccadf4a8-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/65f03d54ccadf4a8-s.woff2",
+    "bytes": 5892,
+    "sha256": "d67e4a94ba498635f764ddca7d1ec4271f5642f032eb24b426764480f66f8497",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/67957d42bae0796d-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/67957d42bae0796d-s.woff2",
+    "bytes": 9084,
+    "sha256": "3edf363dbf9d5fa0cdc784ae2b431a8a4152f4055a8a8858028c0bd668808273",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/7d4881bb7e1bf84d-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/7d4881bb7e1bf84d-s.woff2",
+    "bytes": 23108,
+    "sha256": "5f3d6ad60f29d6cb708414ec6887163d63bf197377ef5417d2483ff31ace6c3b",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/886030b0b59bc5a7-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/886030b0b59bc5a7-s.woff2",
+    "bytes": 2020,
+    "sha256": "992eea2f70210457ddd1196de4df3240919ffe068ad188c79d985fba4565d3bf",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/939c4f875ee75fbb-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/939c4f875ee75fbb-s.woff2",
+    "bytes": 15204,
+    "sha256": "7db7affbce1fdee69c1ffc2641bbca289b049867f524c9d861fe35ab6670bf29",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/b9408752a0c24fb9-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/b9408752a0c24fb9-s.woff2",
+    "bytes": 12872,
+    "sha256": "75b3bedbebc35f347c0ae3b416aa871941555357e7b0f83767eb5987875589ed",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/bb3ef058b751a6ad-s.p.woff2": {
+    "source": "https://composio.dev/_next/static/media/bb3ef058b751a6ad-s.p.woff2",
+    "bytes": 40480,
+    "sha256": "1e06740a02a443fb7f3eeda8fcaa685a0f6c620e3f01e6666e847295469ce3ad",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/e038a29029a234f2-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/e038a29029a234f2-s.woff2",
+    "bytes": 7728,
+    "sha256": "16e1d48b6dd29eb240aec5db36184eb182933c082cd43de7f35af686d58087d2",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/next/f911b923c6adde36-s.woff2": {
+    "source": "https://composio.dev/_next/static/media/f911b923c6adde36-s.woff2",
+    "bytes": 7468,
+    "sha256": "1390e86cc2823e759358918c01c4fcc1b6e4f01bca915bdbeb6d68eb5c244405",
+    "content_type": "font/woff2"
+  },
+  "src/assets/fonts/toolkits/Roobert Font Family/RoobertMonoTRIAL-Medium-BF67243fd28915a.otf": {
+    "source": "https://composio.dev/toolkits/Roobert%20Font%20Family/RoobertMonoTRIAL-Medium-BF67243fd28915a.otf",
+    "bytes": 90180,
+    "sha256": "ebfb71389f759aaf9c47706d064d5e331330d4646485ac7708404a8956213f11",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Roobert Font Family/RoobertMonoTRIAL-Regular-BF67243fd29a433.otf": {
+    "source": "https://composio.dev/toolkits/Roobert%20Font%20Family/RoobertMonoTRIAL-Regular-BF67243fd29a433.otf",
+    "bytes": 88896,
+    "sha256": "3e926bb900e2e349f1ca7eb95f2661da80c24c9730334413bfc53780500250fc",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Roobert Font Family/RoobertMonoTRIAL-SemiBold-BF67243fd2c0028.otf": {
+    "source": "https://composio.dev/toolkits/Roobert%20Font%20Family/RoobertMonoTRIAL-SemiBold-BF67243fd2c0028.otf",
+    "bytes": 91944,
+    "sha256": "7fca537c64a609df64629d0a0e354799dfc895a26f64bfb3b82d9365c8cd9485",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Roobert Font Family/RoobertTRIAL-Light-BF67243fd502239.otf": {
+    "source": "https://composio.dev/toolkits/Roobert%20Font%20Family/RoobertTRIAL-Light-BF67243fd502239.otf",
+    "bytes": 191968,
+    "sha256": "54cfce67d8c0fd7d06f7905371137f1151d1696a655339f2fa9f31b316e33bbc",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Roobert Font Family/RoobertTRIAL-Medium-BF67243fd53e059.otf": {
+    "source": "https://composio.dev/toolkits/Roobert%20Font%20Family/RoobertTRIAL-Medium-BF67243fd53e059.otf",
+    "bytes": 212576,
+    "sha256": "97e0c3e7015f5fe21cfaa1567fe270481b4f9f2c671e26bdbf73e170d7ef3c72",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Roobert Font Family/RoobertTRIAL-Regular-BF67243fd53fdf2.otf": {
+    "source": "https://composio.dev/toolkits/Roobert%20Font%20Family/RoobertTRIAL-Regular-BF67243fd53fdf2.otf",
+    "bytes": 210848,
+    "sha256": "7e3ee6ad05a82cc74a204b972252d4b59fdf3f98ba8e35b4052538dcd7d1a574",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Test-Flecha/FlechaTestS-Bold.otf": {
+    "source": "https://composio.dev/toolkits/Test-Flecha/FlechaTestS-Bold.otf",
+    "bytes": 13576,
+    "sha256": "da39bb596fc96b4ab7bed3994c0f82989ff7a2b0e314b20b19314e1824e99f3a",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Test-Flecha/FlechaTestS-Light.otf": {
+    "source": "https://composio.dev/toolkits/Test-Flecha/FlechaTestS-Light.otf",
+    "bytes": 13264,
+    "sha256": "e0367c5f2b8270073ce6e118971a23a8132a08178b875d7c2abf7e550d3282af",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Test-Flecha/FlechaTestS-Medium.otf": {
+    "source": "https://composio.dev/toolkits/Test-Flecha/FlechaTestS-Medium.otf",
+    "bytes": 13480,
+    "sha256": "8bf009b0d61bab9904d0437aae72697bf3094fc9d12839791f9c80b1ac030d23",
+    "content_type": "font/otf"
+  },
+  "src/assets/fonts/toolkits/Test-Flecha/FlechaTestS-Regular.otf": {
+    "source": "https://composio.dev/toolkits/Test-Flecha/FlechaTestS-Regular.otf",
+    "bytes": 13256,
+    "sha256": "89e37bb9ec0010a632481adbbca7db88d8517f5ff782d501cc8f59831c359e7f",
+    "content_type": "font/otf"
+  },
+  "src/assets/images/article/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png": {
+    "source": "https://framerusercontent.com/images/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png",
+    "bytes": 48745,
+    "sha256": "641f2dbd2f6203b90b05583b1c99cf5bc08805ceeaa25c7c39ed4bae41a68f2f",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/BRFiqAX1PO34tCHPS0cm8tCBid0.png": {
+    "source": "https://framerusercontent.com/images/BRFiqAX1PO34tCHPS0cm8tCBid0.png",
+    "bytes": 39727,
+    "sha256": "c84cdd278687677111d4f523bcc4f33e7efa375c66dbe41a5b7aa8f8ab5b954e",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/CuEzVb4ywksgRRqSneHEmgXFzc0.png": {
+    "source": "https://framerusercontent.com/images/CuEzVb4ywksgRRqSneHEmgXFzc0.png",
+    "bytes": 32434,
+    "sha256": "21dbb48005fa30c223992fbcdb59f4b980376139755d77c99d79e1f9a7282d49",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/D7u6F8HdsHzu2LAxmP4fpAli0.png": {
+    "source": "https://framerusercontent.com/images/D7u6F8HdsHzu2LAxmP4fpAli0.png",
+    "bytes": 32145,
+    "sha256": "6cae3738fe4e58802f3308c7eb708e88d972c204aae125b4bb71362097b551ca",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/JymofGj19PplB5wRc5mOoiVKeoM.png": {
+    "source": "https://framerusercontent.com/images/JymofGj19PplB5wRc5mOoiVKeoM.png",
+    "bytes": 16220,
+    "sha256": "6b585daf12979063a9445b6e8b9c6676fc03c1545e48817df85a0b9497a466e1",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/RlLy1443ej6lpxemY0O38c8Vc.png": {
+    "source": "https://framerusercontent.com/images/RlLy1443ej6lpxemY0O38c8Vc.png",
+    "bytes": 49849,
+    "sha256": "9d742040fbc64ea388d6879ac95b16b0a2a1d0b143bf3ecb0612077b6eb58c55",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/oBB281zBx2iD4M5JVYog0Fmy8g.png": {
+    "source": "https://framerusercontent.com/images/oBB281zBx2iD4M5JVYog0Fmy8g.png",
+    "bytes": 49646,
+    "sha256": "0d6d8de25cf8b6c17109b857a586d8e9d8b3b041bfee4a618bfaebd106ddbe3e",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/u1yfe06NaaOFT7gbzBpQCq8Upk.png": {
+    "source": "https://framerusercontent.com/images/u1yfe06NaaOFT7gbzBpQCq8Upk.png",
+    "bytes": 51066,
+    "sha256": "c8eaa8ca0b149d707043d94935fbda5160a12815598eaf6b3f60a4b16179c8db",
+    "content_type": "image/png"
+  },
+  "src/assets/images/article/v1se9T3p04GSPdIhAUd5kmFeT0.png": {
+    "source": "https://framerusercontent.com/images/v1se9T3p04GSPdIhAUd5kmFeT0.png",
+    "bytes": 41949,
+    "sha256": "72597306bdf2b6e877a9407ed2bbfe4ffe582a36dc3473f25c0a1d939ac64d85",
+    "content_type": "image/png"
+  },
+  "src/assets/images/css/hero-tunnel-mobile.webp": {
+    "source": "https://composio.dev/images/hero-tunnel-mobile.webp",
+    "bytes": 20244,
+    "sha256": "e8e89ac868d6021e5d098d3d03f52fa5f9919d2b825a0734ded98e25ad89dac3",
+    "content_type": "image/webp"
+  },
+  "src/assets/images/site/images/clients/claude.svg": {
+    "source": "https://composio.dev/images/clients/claude.svg",
+    "bytes": 2722,
+    "sha256": "7123ce5ea1a58b3569ddfc132d571284b5daaf449019f3679795d39bc22bb0f5",
+    "content_type": "image/svg+xml"
+  },
+  "src/assets/images/site/images/clients/codex.svg": {
+    "source": "https://composio.dev/images/clients/codex.svg",
+    "bytes": 1838,
+    "sha256": "4fce3fff9c942290605fd85422de741aafe510ad7b9335c73c09126b8580a16f",
+    "content_type": "image/svg+xml"
+  },
+  "src/assets/images/site/images/clients/cursor.svg": {
+    "source": "https://composio.dev/images/clients/cursor.svg",
+    "bytes": 33779,
+    "sha256": "c787581feca4faa8b954aee82b044e3bbe2e59acbf60766a5b7188a550f84ab3",
+    "content_type": "image/svg+xml"
+  },
+  "src/assets/images/site/images/clients/hermes.png": {
+    "source": "https://composio.dev/images/clients/hermes.png",
+    "bytes": 1319989,
+    "sha256": "2eaff911b9da9b1f1fcc81adb02f4992bb9ea6b781f4dd048cd79349927ddb7a",
+    "content_type": "image/png"
+  },
+  "src/assets/images/site/images/clients/openclaw.svg": {
+    "source": "https://composio.dev/images/clients/openclaw.svg",
+    "bytes": 7967,
+    "sha256": "0a44cb9a52437fa4c6963936697bcf991ded283c8f97b8091cbe1bc4fc7a7c75",
+    "content_type": "image/svg+xml"
+  },
+  "src/assets/images/site/logos/composio-full-black.svg": {
+    "source": "https://composio.dev/logos/composio-full-black.svg",
+    "bytes": 9265,
+    "sha256": "15a0fb8c7f8d165d84f56790b73aa59c5ad78baf13ef69aa37ce758f260dcb33",
+    "content_type": "image/svg+xml"
+  },
+  "src/assets/images/site/logos/composio-full-white.svg": {
+    "source": "https://composio.dev/logos/composio-full-white.svg",
+    "bytes": 9267,
+    "sha256": "411c14e78e1eddf6d91eef989990eaa799b9b310f48884f96f95033b42beddae",
+    "content_type": "image/svg+xml"
+  },
+  "src/assets/images/site/logos/composio-white.svg": {
+    "source": "https://composio.dev/logos/composio-white.svg",
+    "bytes": 2046,
+    "sha256": "3098224dc94d53aa934c716936c02ff229ef63f6aab34f217c805e1e81379289",
+    "content_type": "image/svg+xml"
+  }
+}

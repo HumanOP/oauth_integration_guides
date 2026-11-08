@@ -1,0 +1,8 @@
+---
+import template from './fragments/guide-header.html?raw';
+const { title, readTime = 3 } = Astro.props;
+const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const originalTitle = 'How to connect Canva to Composio with your own OAuth app';
+const markup = template.replace(`data-page-title="${originalTitle}">${originalTitle}</h1>`, `data-page-title="${escapeHtml(title)}">${escapeHtml(title)}</h1>`).replace('>3<!-- --> min read</span>', `>${escapeHtml(readTime)}<!-- --> min read</span>`);
+---
+<Fragment set:html={markup} />

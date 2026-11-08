@@ -1,0 +1,7 @@
+---
+import opening from './fragments/article-open.html?raw';
+import closing from './fragments/article-close.html?raw';
+---
+<Fragment set:html={opening} />
+<slot />
+<Fragment set:html={closing} />
