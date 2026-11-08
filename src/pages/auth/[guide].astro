@@ -1,0 +1,18 @@
+---
+import GuideLayout from '../../layouts/GuideLayout.astro';
+export function getStaticPaths() {
+  const guides = import.meta.glob('../../content/guides/*.mdx', { eager: true });
+  return Object.entries(guides)
+    .map(([path, module]) => ({
+      params: { guide: path.split('/').at(-1).replace(/\.mdx$/, '') },
+      props: { module },
+    }))
+    .filter(({ props }) => !props.module.frontmatter?.draft);
+}
+const { module } = Astro.props;
+const Guide = module.default;
+const guide = module.frontmatter;
+---
+<GuideLayout title={guide.title} readTime={guide.readTime} toc={guide.toc}>
+  <Guide />
+</GuideLayout>

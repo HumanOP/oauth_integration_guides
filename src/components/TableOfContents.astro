@@ -1,0 +1,11 @@
+---
+import template from './fragments/table-of-contents.html?raw';
+const { items = [] } = Astro.props;
+const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const listItems = items.map(({ id, label }) => `<li><a class="block border-l-2 py-0.5 font-mono text-xs leading-snug transition-colors pl-5 border-transparent text-foreground/65 hover:text-foreground/90 dark:text-foreground/30 dark:hover:text-foreground/50" href="#${escapeHtml(id)}">${escapeHtml(label)}</a></li>`).join('');
+const opening = '<ul class="flex flex-col gap-1.5">';
+const start = template.indexOf(opening);
+const end = template.indexOf('</ul>', start) + '</ul>'.length;
+const markup = `${template.slice(0, start)}${opening}${listItems}</ul>${template.slice(end)}`;
+---
+<Fragment set:html={markup} />

@@ -1,24 +1,30 @@
-# Canva auth page replica
+# Composio provider guide template
+
+This repo uses one shared Astro guide layout for provider pages. Provider-specific text, headings, and table-of-contents entries live in MDX files; shared site chrome, article primitives, and global styles live in reusable components and stylesheets.
 
 ## Run locally
 
-From this directory, start a static HTTP server:
-
 ```sh
-python3 -m http.server 5173
+npm install
+npm run dev
 ```
 
-Open <http://localhost:5173/>. The page's stylesheets, fonts, and image assets are stored under `assets/`; no external static asset host is required to render it.
+Open <http://localhost:4321/> for the Canva reference page or <http://localhost:4321/auth/canva/> for its provider route.
 
-## Repository structure
+## Build
 
-- `index.html` — copied page structure, with the Firewall announcement omitted.
-- `app.js` — page interactions recreated from the live reference.
-- `assets/css/` — the two pinned production stylesheets, with their URLs rewritten to local assets.
-- `assets/fonts/` — font files referenced by those stylesheets.
-- `assets/images/` — article images, Composio marks, navigation icons, and the stylesheet background image.
-- `assets/sources.json` — original public source URL, byte size, and SHA-256 for each vendored asset.
+```sh
+npm run build
+npm run preview
+```
 
-The CSS bundle filenames correspond to Composio deployment `dpl_4YTxM4ZTx5Dvcukah5zGpptXy3Pg`. To refresh or compare a vendored asset, use its source URL and checksum in `assets/sources.json`, then recheck the page at the target viewport sizes.
+## Source structure
 
-Navigation destinations and the newsletter submission endpoint intentionally remain remote. The repository's MIT license applies to project code; third-party fonts, marks, and images retain their respective owners' terms.
+- `src/components/` — shared header, navigation, footer, guide heading, table of contents, article wrapper, and article blocks.
+- `src/layouts/GuideLayout.astro` — shared page shell and responsive layout.
+- `src/content/guides/` — provider-specific MDX content. `canva.mdx` is the current guide; `github.mdx` is an empty draft template until its guide is researched.
+- `src/styles/` — global design tokens and the production guide stylesheet, plus shell/article extension points. The original production CSS bundles are retained as generated bundles to preserve their exact rules and cascade.
+- `src/assets/` — local fonts, images, logos, icons, and source/checksum manifest.
+- `src/scripts/app.js` — existing menu, contents, copy-link, and scroll interactions.
+
+Navigation destinations and the newsletter submission endpoint remain remote. Third-party fonts, marks, and images retain their owners' terms.

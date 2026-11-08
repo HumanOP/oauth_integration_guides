@@ -1,0 +1,43 @@
+---
+import '../styles/tokens.css';
+import '../styles/shell.css';
+import '../styles/guide.css';
+import '../styles/article.css';
+import beforeHeader from './fragments/before-header.html?raw';
+import afterHeader from './fragments/after-header.html?raw';
+import afterGuideHeader from './fragments/after-guide-header.html?raw';
+import afterArticle from './fragments/after-article.html?raw';
+import afterToc from './fragments/after-toc.html?raw';
+import afterFooter from './fragments/after-footer.html?raw';
+import Header from '../components/Header.astro';
+import GuideHeader from '../components/GuideHeader.astro';
+import Article from '../components/Article.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import Footer from '../components/Footer.astro';
+const { title, readTime, toc = [] } = Astro.props;
+---
+<!doctype html>
+<html class="__variable_d57af7 __variable_4dc837 __variable_a06275" lang="en" style="--announcement-topbar-height:0px">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="preload" href="/fonts/next/0b78ff376f6b9734-s.p.woff2" as="font" crossorigin type="font/woff2" />
+    <link rel="preload" href="/fonts/next/5d0b6d7330e77053-s.p.woff2" as="font" crossorigin type="font/woff2" />
+    <link rel="preload" href="/fonts/next/bb3ef058b751a6ad-s.p.woff2" as="font" crossorigin type="font/woff2" />
+    <title>{title} | Composio</title>
+  </head>
+  <body class="overflow-x-hidden">
+    <Fragment set:html={beforeHeader} />
+    <Header />
+    <Fragment set:html={afterHeader} />
+    <GuideHeader title={title} readTime={readTime} />
+    <Fragment set:html={afterGuideHeader} />
+    <Article><slot /></Article>
+    <Fragment set:html={afterArticle} />
+    <TableOfContents items={toc} />
+    <Fragment set:html={afterToc} />
+    <Footer />
+    <Fragment set:html={afterFooter} />
+    <script src="../scripts/app.js"></script>
+  </body>
+</html>

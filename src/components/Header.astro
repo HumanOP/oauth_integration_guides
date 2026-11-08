@@ -1,0 +1,8 @@
+---
+import beforeNavigation from './fragments/header-prefix.html?raw';
+import afterNavigation from './fragments/header-suffix.html?raw';
+import Navigation from './Navigation.astro';
+---
+<Fragment set:html={beforeNavigation} />
+<Navigation />
+<Fragment set:html={afterNavigation} />
