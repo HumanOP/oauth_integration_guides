@@ -1,0 +1,42 @@
+---
+import '../../styles/auth-index.css';
+import '../../styles/tokens.css';
+import '../../styles/shell.css';
+import '../../styles/guide.css';
+import '../../styles/article.css';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import AuthGuideInput from '../../components/AuthGuideInput.astro';
+import AuthGuideList from '../../components/AuthGuideList.astro';
+import { authGuides } from '../../data/guides.js';
+---
+<!doctype html>
+<html class="__variable_d57af7 __variable_4dc837 __variable_a06275" lang="en" style="--announcement-topbar-height:0px">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="preload" href="/fonts/next/0b78ff376f6b9734-s.p.woff2" as="font" crossorigin type="font/woff2" />
+    <link rel="preload" href="/fonts/next/bb3ef058b751a6ad-s.p.woff2" as="font" crossorigin type="font/woff2" />
+    <title>OAuth2 Guides | Composio</title>
+  </head>
+  <body class="overflow-x-hidden">
+    <main class="dark bg-background text-white">
+      <Header />
+      <div class="relative">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-40 mx-auto hidden w-full max-w-page border-foreground/[0.06] border-x lg:block"></div>
+        <section class="dark min-h-screen bg-background pt-24 pb-16 md:pt-28 md:pb-20">
+          <div class="mx-auto w-full max-w-page px-6 lg:px-0">
+            <header class="mb-6 md:mb-10 lg:px-5">
+              <h1 class="text-balance font-normal font-sans text-5xl text-white leading-none md:text-7xl">OAuth2 Guides</h1>
+            </header>
+            <AuthGuideInput />
+            <AuthGuideList guides={authGuides} />
+          </div>
+        </section>
+      </div>
+      <Footer />
+    </main>
+    <script src="../../scripts/auth-input.js"></script>
+    <script src="../../scripts/app.js"></script>
+  </body>
+</html>
