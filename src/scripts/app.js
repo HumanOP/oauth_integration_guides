@@ -3,11 +3,26 @@ const navList = header?.querySelector('nav ul');
 const desktopRoot = navList?.querySelector(':scope > li.relative');
 const desktopButtons = desktopRoot ? [...desktopRoot.firstElementChild.querySelectorAll('button')] : [];
 const desktopMenus = desktopRoot ? [...desktopRoot.querySelectorAll(':scope > .absolute.top-full.left-0')] : [];
+let activeDesktopMenu = -1;
+let desktopMenuCloseTimer;
+let desktopMenuContentTimer;
+const menuEase = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
+
+desktopMenus.forEach(menu => {
+  const panel = menu.children[1];
+  const frame = panel?.firstElementChild;
+  menu.style.transition = `transform 220ms ${menuEase}`;
+  if (panel) panel.style.transition = `opacity 200ms ${menuEase}, transform 200ms ${menuEase}`;
+  if (frame) frame.style.transition = `width 220ms ${menuEase}, height 220ms ${menuEase}`;
+});
 
 function closeDesktopMenus() {
+  clearTimeout(desktopMenuCloseTimer);
+  clearTimeout(desktopMenuContentTimer);
   desktopMenus.forEach(menu => {
     menu.classList.remove('pointer-events-auto');
     menu.classList.add('pointer-events-none');
+    menu.style.transition = 'transform 0ms';
     menu.style.removeProperty('transform');
     const panel = menu.children[1];
     if (!panel) return;
@@ -19,27 +34,45 @@ function closeDesktopMenus() {
     if (frame) {
       frame.style.width = '0px';
       frame.style.height = '0px';
-      frame.firstElementChild?.replaceChildren();
     }
   });
   desktopButtons.forEach(button => button.querySelector('svg')?.classList.remove('rotate-180'));
+  activeDesktopMenu = -1;
+}
+
+function scheduleDesktopMenuClose() {
+  clearTimeout(desktopMenuCloseTimer);
+  desktopMenuCloseTimer = setTimeout(closeDesktopMenus, 120);
 }
 
 function openDesktopMenu(index) {
-  closeDesktopMenus();
-  const menu = desktopMenus[index];
+  clearTimeout(desktopMenuCloseTimer);
+  clearTimeout(desktopMenuContentTimer);
+  // The production header uses one shared mega-menu panel for all three
+  // desktop navigation triggers. Its position follows the trigger being used.
+  const menu = desktopMenus[0];
   const button = desktopButtons[index];
   if (!menu || !button) return;
-  const template = menu.firstElementChild?.querySelector('.w-max');
+  if (activeDesktopMenu === index) return;
+  // The hidden production markup contains one direct template per trigger:
+  // Products, Solutions, then Resources. Avoid the nested .w-max used inside
+  // the Solutions layout when selecting the top-level template.
+  const template = menu.firstElementChild?.children[index];
   const panel = menu.children[1];
   const frame = panel?.firstElementChild;
   const inner = frame?.firstElementChild;
   if (!template || !panel || !frame || !inner) return;
+  const switching = activeDesktopMenu >= 0 && activeDesktopMenu !== index;
+  const direction = switching ? index - activeDesktopMenu : 0;
 
+  desktopButtons.forEach((item, itemIndex) => {
+    if (itemIndex !== index) item.querySelector('svg')?.classList.remove('rotate-180');
+  });
   const measured = template.getBoundingClientRect();
   const listRect = desktopRoot.getBoundingClientRect();
   const buttonRect = button.getBoundingClientRect();
   const x = buttonRect.left + buttonRect.width / 2 - listRect.left;
+  menu.style.transition = switching ? `transform 220ms ${menuEase}` : 'transform 0ms';
   menu.style.transform = `translateX(${x}px)`;
   frame.style.width = `${measured.width}px`;
   frame.style.height = `${Math.ceil(measured.height)}px`;
@@ -50,18 +83,62 @@ function openDesktopMenu(index) {
   panel.classList.add('pointer-events-auto');
   panel.style.opacity = '1';
   panel.style.transform = 'translateY(0px)';
+
+  if (switching) {
+    const previous = inner.querySelector('[data-menu-current="true"]') || inner.firstElementChild;
+    const outgoing = document.createElement('div');
+    outgoing.dataset.menuOutgoing = 'true';
+    Object.assign(outgoing.style, {
+      position: 'absolute', top: '0', left: '0', width: `${frame.getBoundingClientRect().width}px`,
+      opacity: '1', transform: 'translateX(0px)', pointerEvents: 'none',
+      transition: `opacity 180ms ${menuEase}, transform 180ms ${menuEase}`,
+    });
+    if (previous) outgoing.append(previous.cloneNode(true));
+
+    const incoming = document.createElement('div');
+    incoming.dataset.menuCurrent = 'true';
+    Object.assign(incoming.style, {
+      position: 'absolute', top: '0', left: `${direction > 0 ? 10 : -10}px`,
+      width: `${measured.width}px`, opacity: '0', pointerEvents: 'auto',
+      transition: `opacity 180ms ${menuEase}, transform 180ms ${menuEase}`,
+    });
+    incoming.append(template.cloneNode(true));
+    inner.replaceChildren(outgoing, incoming);
+    requestAnimationFrame(() => {
+      incoming.style.opacity = '1';
+      incoming.style.transform = 'translateX(0px)';
+      outgoing.style.opacity = '0';
+      outgoing.style.transform = `translateX(${direction > 0 ? -10 : 10}px)`;
+    });
+    desktopMenuContentTimer = setTimeout(() => {
+      if (activeDesktopMenu !== index) return;
+      incoming.style.position = 'relative';
+      incoming.style.left = '0px';
+      inner.replaceChildren(incoming);
+    }, 190);
+  } else {
+    const content = template.cloneNode(true);
+    content.dataset.menuCurrent = 'true';
+    inner.replaceChildren(content);
+  }
   button.querySelector('svg')?.classList.add('rotate-180');
+  activeDesktopMenu = index;
 }
 
-desktopButtons.forEach((button, index) => button.addEventListener('click', event => {
-  event.stopPropagation();
-  const isOpen = desktopMenus[index]?.classList.contains('pointer-events-auto');
-  if (isOpen) closeDesktopMenus();
-  else openDesktopMenu(index);
-}));
+desktopRoot?.addEventListener('pointerenter', () => clearTimeout(desktopMenuCloseTimer));
+desktopButtons.forEach((button, index) => {
+  button.addEventListener('pointerenter', () => openDesktopMenu(index));
+  button.addEventListener('focus', () => openDesktopMenu(index));
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    openDesktopMenu(index);
+  });
+});
+
+desktopRoot?.addEventListener('pointerleave', scheduleDesktopMenuClose);
 
 document.addEventListener('click', event => {
-  if (desktopRoot && !desktopRoot.contains(event.target)) closeDesktopMenus();
+  if (desktopRoot && !desktopRoot.contains(event.target)) scheduleDesktopMenuClose();
 });
 const mobileToggle = header?.querySelector('button[aria-label="Toggle menu"]');
 const mobileMenu = header?.querySelector('nav + div.w-full');
