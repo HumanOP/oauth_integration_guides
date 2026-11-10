@@ -1,6 +1,193 @@
 ---
 title: "How to connect PagerDuty to Composio with your own OAuth app"
 order: 47
-destination: external
+destination: internal
+readTime: 7
 draft: false
+toc:
+  - id: overview
+    label: "Overview"
+  - id: what-you-will-set-up
+    label: "What You Will Set Up"
+  - id: step-1-open-the-pagerduty-incidents-dashboard
+    label: "1. Open the PagerDuty Incidents Dashboard"
+  - id: step-2-navigate-to-app-registration-via-integrations
+    label: "2. Navigate to App Registration via Integrations"
+  - id: step-3-create-a-new-app-in-app-registration
+    label: "3. Create a New App in App Registration"
+  - id: step-4-fill-in-app-information
+    label: "4. Fill In App Information"
+  - id: step-5-enable-oauth-2-functionality-and-click-next
+    label: "5. Enable OAuth 2.0 Functionality and Click Next"
+  - id: app-information
+    label: "App Information"
+  - id: step-6-choose-the-authorization-type
+    label: "6. Choose the Authorization Type"
+  - id: step-7-set-the-redirect-url-and-permission-scope
+    label: "7. Set the Redirect URL and Permission Scope"
+  - id: redirect-url
+    label: "Redirect URL"
+  - id: permission-scope
+    label: "Permission Scope"
+  - id: step-8-register-the-app-and-save-your-credentials
+    label: "8. Register the App and Save Your Credentials"
+  - id: step-9-create-the-pagerduty-auth-config-in-composio
+    label: "9. Create the PagerDuty Auth Config in Composio"
+  - id: step-10-configure-the-auth-config-with-your-credentials
+    label: "10. Configure the Auth Config with Your Credentials"
+  - id: step-11-connect-a-user-account-pagerduty-login-flow
+    label: "11 Connect a User Account - PagerDuty Login Flow"
+  - id: step-12-select-the-pagerduty-account
+    label: "12 Select the PagerDuty Account"
+  - id: multiple-accounts
+    label: "Multiple Accounts"
+  - id: step-13-review-permissions-and-submit-consent
+    label: "13 Review Permissions and Submit Consent"
+  - id: consent-review
+    label: "Consent Review"
+  - id: step-14-verify-the-active-connection-in-composio
+    label: "14 Verify the Active Connection in Composio"
 ---
+
+import Note from "../../components/ArticleBlocks/Note.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+<p>A step-by-step walkthrough for registering a PagerDuty OAuth 2.0 App and connecting it to Composio with your own developer credentials.</p>
+
+<InteractiveWalkthrough
+  title="Register a PagerDuty OAuth app and connect it to Composio"
+  steps={[
+    { image: "/images/article/pagerduty/pagerduty-01-incidents-dashboard.png", alt: "PagerDuty Incidents dashboard", title: "PagerDuty: Open the incidents dashboard" },
+    { image: "/images/article/pagerduty/pagerduty-02-integrations-menu.png", alt: "PagerDuty Integrations menu with App Registration under Developer Tools", title: "PagerDuty: Open App Registration" },
+    { image: "/images/article/pagerduty/pagerduty-03-app-registration.png", alt: "PagerDuty App Registration page with the New App button", title: "PagerDuty: Start a new app" },
+    { image: "/images/article/pagerduty/pagerduty-04-app-information.png", alt: "PagerDuty Add New App information form", title: "PagerDuty: Enter app information" },
+    { image: "/images/article/pagerduty/pagerduty-05-oauth-functionality.png", alt: "PagerDuty app form with OAuth 2.0 functionality enabled", title: "PagerDuty: Enable OAuth 2.0" },
+    { image: "/images/article/pagerduty/pagerduty-06-authorization-type.png", alt: "PagerDuty OAuth authorization type options", title: "PagerDuty: Choose Classic User OAuth" },
+    { image: "/images/article/pagerduty/pagerduty-07-redirect-scope.png", alt: "PagerDuty form for redirect URL and permission scope", title: "PagerDuty: Set redirect URL and scope" },
+    { image: "/images/article/pagerduty/pagerduty-08-register-app.png", alt: "PagerDuty registration confirmation showing OAuth credentials", title: "PagerDuty: Register the app and save credentials" },
+    { image: "/images/article/pagerduty/pagerduty-09-app-list.png", alt: "PagerDuty App Registration list with the new app", title: "PagerDuty: Confirm the registered app" },
+    { image: "/images/article/pagerduty/pagerduty-10-create-auth-config.png", alt: "Composio create Auth Config drawer with PagerDuty search result", title: "Composio: Find PagerDuty" },
+    { image: "/images/article/pagerduty/pagerduty-11-auth-config-form.png", alt: "Composio PagerDuty Auth Config form", title: "Composio: Enter OAuth credentials" },
+    { image: "/images/article/pagerduty/pagerduty-12-login.png", alt: "PagerDuty login page for account authorization", title: "PagerDuty: Sign in to authorize" },
+    { image: "/images/article/pagerduty/pagerduty-13-login-password.png", alt: "PagerDuty password screen for the account being authorized", title: "PagerDuty: Enter your password" },
+    { image: "/images/article/pagerduty/pagerduty-14-select-account.png", alt: "PagerDuty account selection screen", title: "PagerDuty: Select an account" },
+    { image: "/images/article/pagerduty/pagerduty-15-consent.png", alt: "PagerDuty user consent screen for the Composio app", title: "PagerDuty: Review and submit consent" },
+  ]}
+ />
+
+<h2 id="overview">Overview</h2>
+<p>This guide walks you through the complete process of creating a PagerDuty OAuth 2.0 App and wiring it up to Composio using your own developer credentials. By the end, you will have a registered PagerDuty app, a Composio Auth Config backed by that app, and a live connected account ready for agents or automations.</p>
+
+<h2 id="what-you-will-set-up">What You Will Set Up</h2>
+<ul>
+  <li>Navigate to PagerDuty’s Integrations menu and open App Registration.</li>
+  <li>Register a new OAuth 2.0 app with the correct redirect URL and scopes.</li>
+  <li>Save the Client ID and Client Secret shown after registration.</li>
+  <li>Create a PagerDuty Auth Config in Composio using OAuth2.</li>
+  <li>Connect a user account and approve the PagerDuty consent screen.</li>
+</ul>
+<Note label="IMPORTANT:" text="PagerDuty’s OAuth 2.0 App Registration supports two authorization types: Scoped OAuth (granular, resource-level permissions, recommended for new integrations) and Classic User OAuth (broad read/write access acting on behalf of users). This guide uses Classic User OAuth to match the Composio integration flow shown in the screenshots." />
+
+<h2 id="step-1-open-the-pagerduty-incidents-dashboard">1. Open the PagerDuty Incidents Dashboard</h2>
+<p>Sign in to your <a href="https://www.pagerduty.com/">PagerDuty</a> account. You will land on the Incidents dashboard, which shows open and recent incidents across your teams. From here, navigate to the App Registration area.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-01-incidents-dashboard.png" alt="PagerDuty Incidents dashboard" />
+<p>The PagerDuty Incidents dashboard. Note the navigation bar at the top.</p>
+<Note label="PERMISSION NOTE:" text="Your PagerDuty account must have the Admin or Account Owner role to access App Registration under Developer Tools. If you do not see this option, contact your PagerDuty account owner." />
+
+<h2 id="step-2-navigate-to-app-registration-via-integrations">2. Navigate to App Registration via Integrations</h2>
+<p>Click <strong>Integrations</strong> in the top navigation bar. A dropdown menu will appear with three sections: Your Integrations, Integrations, and Developer Tools. Under Developer Tools, click <strong>App Registration</strong>.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-02-integrations-menu.png" alt="PagerDuty Integrations dropdown with App Registration under Developer Tools" />
+<p>The Integrations dropdown - App Registration is under Developer Tools.</p>
+<p>The Developer Tools section also contains API Access Keys, API Documentation, and Generic Webhooks. Select App Registration specifically - this is where OAuth 2.0 apps are managed.</p>
+
+<h2 id="step-3-create-a-new-app-in-app-registration">3. Create a New App in App Registration</h2>
+<p>PagerDuty’s App Registration page lists apps you have already created. Click the <strong>+ New App</strong> button in the top right to begin registering your OAuth app.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-03-app-registration.png" alt="PagerDuty App Registration page with the + New App button" />
+<p>The App Registration page - click ‘+ New App’ to get started.</p>
+<Note label="NOTE:" text="Apps registered here are private to your PagerDuty account by default. They will not appear in the PagerDuty app directory unless you explicitly publish them. For a Composio integration, keeping the app private is the correct choice." />
+
+<h2 id="step-4-fill-in-app-information">4. Fill In App Information</h2>
+<p>PagerDuty opens the Add New App form, starting with Step 1: Info &amp; Functionality. Fill in the required fields carefully - this metadata represents your integration’s identity.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-04-app-information.png" alt="PagerDuty Add New App form for application information" />
+
+<h2 id="step-5-enable-oauth-2-functionality-and-click-next">5. Enable OAuth 2.0 Functionality and Click Next</h2>
+<p>Below the app description, the Functionality section lets you choose what capabilities your app needs. Check the <strong>OAuth 2.0</strong> checkbox. This tells PagerDuty that your app will use OAuth to authenticate users and access PagerDuty resources through the REST API. Leave Events Integration unchecked unless you also need to receive PagerDuty events. Then click <strong>Next</strong>.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-05-oauth-functionality.png" alt="PagerDuty Add New App form with OAuth 2.0 functionality selected" />
+
+<h3 id="app-information">App Information</h3>
+<GuideImage src="/images/article/pagerduty/pagerduty-05-oauth-functionality.png" alt="PagerDuty application information and functionality settings" />
+<Note label="WHAT HAPPENS NEXT:" text="Once you check OAuth 2.0, the wizard adds a second step: Configure OAuth 2.0. This is where you choose between Scoped OAuth and Classic User OAuth, set your redirect URL, and define the permission scope." />
+
+<h2 id="step-6-choose-the-authorization-type">6. Choose the Authorization Type</h2>
+<p>In Step 2 of the wizard - Configure OAuth 2.0 - PagerDuty presents two authorization types:</p>
+<ul>
+  <li><strong>Scoped OAuth</strong> - a new OAuth client that allows granular read or write access to specific PagerDuty resources (incidents, services, users, and more) with fine-grained control. PagerDuty recommends it for most new integrations.</li>
+  <li><strong>Classic User OAuth</strong> - an existing-style OAuth client that allows apps to act on behalf of users with broad read/write access to PagerDuty resources. This is what Composio’s integration flow uses, as shown in the screenshots.</li>
+</ul>
+<GuideImage src="/images/article/pagerduty/pagerduty-06-authorization-type.png" alt="PagerDuty OAuth 2.0 authorization type choices" />
+<Note label="DECISION GUIDE:" text="Select Classic User OAuth for this Composio setup. It provides the broad access Composio needs to manage incidents, services, and other PagerDuty resources on behalf of the authenticated user. For a narrow use case, such as reading incidents only, Scoped OAuth offers tighter permissions but requires configuring Composio accordingly." />
+
+<h2 id="step-7-set-the-redirect-url-and-permission-scope">7. Set the Redirect URL and Permission Scope</h2>
+<p>With Classic User OAuth selected, two required fields appear: the Redirect URL and the Permission Scope. Configure these precisely - PagerDuty will reject OAuth flows if the redirect URL does not match exactly.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-07-redirect-scope.png" alt="PagerDuty OAuth form for redirect URL and permission scope" />
+
+<h3 id="redirect-url">Redirect URL</h3>
+<p>Enter the Composio OAuth callback URL. The example in the screenshots uses:</p>
+<CodeBlock code="https://backend.composio.dev/api/v1/auth-apps/add" />
+<Note label="IMPORTANT - URL VERSION:" text="Always verify the redirect URI in your current Composio Auth Config form - it may differ from older documentation. The value shown in your Composio dashboard is authoritative. Copy it from there and paste it into PagerDuty." />
+
+<h3 id="permission-scope">Permission Scope</h3>
+<p>From the Permission Scope dropdown, select <strong>Read &amp; Write</strong>. This grants the Composio connector read and write access to PagerDuty resources on behalf of the authorized user. The Selected Permission Scope field will show <code>write</code>, which implicitly includes read access in PagerDuty’s model.</p>
+
+<h2 id="step-8-register-the-app-and-save-your-credentials">8. Register the App and Save Your Credentials</h2>
+<p>Once the Redirect URL and Permission Scope are set, click <strong>Register App</strong>. PagerDuty immediately displays a modal with your Client ID and Client Secret. These are the two values you will enter in Composio.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-08-register-app.png" alt="PagerDuty modal showing the new app's OAuth credentials" />
+<Note label="CRITICAL SECURITY NOTE:" text="This is the only time the Client Secret is shown. PagerDuty will not display it again after you close this dialog. Copy both the Client ID and Client Secret now and store them securely in a password manager, secrets vault, or encrypted environment variable. If you lose the secret, generate a new one and update Composio." />
+<GuideImage src="/images/article/pagerduty/pagerduty-09-app-list.png" alt="PagerDuty App Registration list showing the newly registered app" />
+<p>After closing the modal, the app appears in your App Registration list.</p>
+
+<h2 id="step-9-create-the-pagerduty-auth-config-in-composio">9. Create the PagerDuty Auth Config in Composio</h2>
+<p>Switch to your <a href="https://dashboard.composio.dev/">Composio dashboard</a>. Navigate to Auth Configs and click the <strong>+</strong> (create) button. In the search drawer, type <code>pagerduty</code> and select PagerDuty with the OAuth2 badge.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-10-create-auth-config.png" alt="Composio Create Auth Config drawer showing the PagerDuty OAuth2 toolkit" />
+<p>Search for PagerDuty in the Create Auth Config drawer.</p>
+<p>An Auth Config is Composio’s reusable authentication blueprint for a toolkit. It stores the authentication method, scopes, and app-level credentials that user connections to PagerDuty will rely on.</p>
+
+<h2 id="step-10-configure-the-auth-config-with-your-credentials">10. Configure the Auth Config with Your Credentials</h2>
+<p>The PagerDuty Auth Config form opens in a side panel. Enter the Client ID and Client Secret you copied from PagerDuty, then save the Auth Config.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-11-auth-config-form.png" alt="Composio PagerDuty Auth Config form with Client ID and Client Secret fields" />
+<p>The Composio PagerDuty Auth Config form - enter your Client ID and Client Secret.</p>
+
+<h2 id="step-11-connect-a-user-account-pagerduty-login-flow">11 Connect a User Account - PagerDuty Login Flow</h2>
+<p>After saving the Auth Config, open it in Composio and click <strong>Connect Account</strong>. Composio will ask for an External User ID and then redirect to PagerDuty’s login page. The user signs in to authorize the connection.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-12-login.png" alt="PagerDuty sign-in screen during account authorization" />
+<p>PagerDuty sign-in page - enter the email address for the account you want to connect, then click <strong>Next</strong>. PagerDuty will prompt for the password on the following screen.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-13-login-password.png" alt="PagerDuty password screen for the account being authorized" />
+<p>Enter the password for the account, then click <strong>Sign In</strong>.</p>
+
+<h2 id="step-12-select-the-pagerduty-account">12 Select the PagerDuty Account</h2>
+<p>If the user is associated with multiple PagerDuty accounts (subdomains), PagerDuty will display a Welcome back! screen listing the available accounts. Select the account you want to connect to Composio.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-14-select-account.png" alt="PagerDuty account selection screen" />
+<p>If you have multiple accounts, select the correct PagerDuty subdomain.</p>
+
+<h3 id="multiple-accounts">Multiple Accounts</h3>
+<p>In the example screenshots, the user has two accounts: <code>usefulagents.pagerduty.com</code> and <code>usefulagents-1.pagerduty.com</code>. Select the account whose incidents and services you want the Composio agent to manage.</p>
+
+<h2 id="step-13-review-permissions-and-submit-consent">13 Review Permissions and Submit Consent</h2>
+<p>PagerDuty now shows the Request for user consent screen. It displays your app name (<code>composio-pagerduty-connector</code>), the account being authorized, and the permissions being requested. Review them, then click <strong>Submit Consent</strong> to complete the connection.</p>
+<GuideImage src="/images/article/pagerduty/pagerduty-15-consent.png" alt="PagerDuty user consent screen for the Composio app" />
+<p>The PagerDuty consent screen - click Submit Consent to authorize.</p>
+
+<h3 id="consent-review">Consent Review</h3>
+<p>Expand <strong>Show All</strong> on the consent screen to review the exact permissions granted to the app. After consent is submitted, PagerDuty redirects the user back through the Composio callback URL, and the connection becomes active.</p>
+
+<h2 id="step-14-verify-the-active-connection-in-composio">14 Verify the Active Connection in Composio</h2>
+<p>After successful authorization, Composio redirects back to the Auth Config’s Connected Accounts tab. You should see your new connection listed with status <strong>ACTIVE</strong>. The connection is now ready for use by agents and automations.</p>
+<p>Confirm the following before using the connection:</p>
+<ul>
+  <li>The Account ID appears in the Connected Accounts list with status <strong>ACTIVE</strong>.</li>
+  <li>The Authentication Method on the right panel shows <strong>OAUTH2</strong>.</li>
+  <li>The Toolkit Slug shows <strong>PAGERDUTY</strong>.</li>
+  <li>Copy the Auth Config ID if you plan to reference it from Composio Sessions, SDK code, or API calls.</li>
+</ul>
