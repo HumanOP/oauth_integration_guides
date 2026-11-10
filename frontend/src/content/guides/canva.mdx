@@ -23,11 +23,10 @@ toc:
     label: "Verify the connection"
   - id: use-composio-managed-oauth
     label: "Use Composio-managed OAuth"
-  - id: production-and-references
-    label: "Production and references"
+  - id: production-readiness
+    label: "Production readiness"
 ---
 
-import Note from "../../components/ArticleBlocks/Note.astro"
 import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
 import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
 import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
@@ -54,17 +53,14 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
 <h2 id="before-you-start">Before you start</h2>
 
 <ul>
-  <li><strong>Composio access:</strong> Sign in to the Composio project where this Auth Config will live. <em>Confirmed prerequisite; you can prepare the Canva app while you wait for project access.</em></li>
-  <li><strong>Canva developer access:</strong> You need access to Canva's Developer Portal to create or manage an integration. If your team controls the developer account, ask its owner or administrator to create the app or grant access. <em>Required; account-specific access is unverified.</em></li>
-  <li><strong>Private integration plan:</strong> Canva's current guide says private integrations require an Enterprise plan. Otherwise, use a public integration and account for Canva's review before release. <em>Plan eligibility is account-specific.</em></li>
+  <li>Sign in to the Composio project where this Auth Config will live.</li>
+  <li>Open Canva's Developer Portal. If you do not have access, ask the team owner or administrator to grant it.</li>
+  <li>Private Canva integrations require an Enterprise plan. Public integrations go through Canva's <a href="https://www.canva.dev/docs/apps/app-review-process/">review process</a>.</li>
 </ul>
-
-<p>Canva does not publish a reliable average duration for public-app review. You can complete the Composio configuration while review is pending, but the public app cannot be released until Canva approves it.</p>
-<p><strong>Evidence:</strong> Canva's <a href="https://www.canva.dev/docs/apps/app-review-process/">app review process</a> and <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">OAuth prerequisites</a>.</p>
 
 <h2 id="choose-a-setup-path">Choose a setup path</h2>
 
-<p>Both OAuth paths are supported for Canva. Choose one to jump to its instructions:</p>
+<p>You can also use Composio Managed OAuth to simply test the feature.</p>
 <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-block:1rem 2rem">
   <a href="#use-your-own-oauth-app" style="display:inline-flex; align-items:center; min-height:2.75rem; padding:0.65rem 1rem; border:1px solid #3a3a3a; color:inherit; text-decoration:none">Use your own OAuth app →</a>
   <a href="#use-composio-managed-oauth" style="display:inline-flex; align-items:center; min-height:2.75rem; padding:0.65rem 1rem; border:1px solid #3a3a3a; color:inherit; text-decoration:none">Use Composio-managed OAuth →</a>
@@ -77,52 +73,52 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
 <h3 id="set-up-canva">Set up Canva</h3>
 
 <p><strong>Step 1: Create an integration.</strong> In the <a href="https://www.canva.com/developers/">Canva Developer Portal</a>, open <a href="https://www.canva.com/developers/integrations">Your Integrations</a> and select <strong>Create an integration</strong>.</p>
-<p><strong>Who:</strong> Developer with Canva developer access. <strong>Effort:</strong> Portal setup; no reliable duration is published. <strong>Evidence:</strong> Existing Canva guide, checked November 10, 2026. <strong>Done when:</strong> The new integration appears in Your Integrations.</p>
+<p><strong>Developer or developer-managed agent</strong></p>
 <GuideImage src="/images/article/JymofGj19PplB5wRc5mOoiVKeoM.png" alt="Canva Developer Portal with Create an integration highlighted" />
 
 <p>Choose the integration visibility:</p>
 <ul>
-  <li><strong>Public:</strong> Intended for use by Canva users generally. Canva review is required before release. Canva does not provide a typical review duration.</li>
-  <li><strong>Private:</strong> Limited to your team; the existing guide reports that this requires Canva Enterprise. Confirm plan eligibility in your Canva account.</li>
+  <li><strong>Public:</strong> Intended for use by Canva users generally and reviewed by Canva before release.</li>
+  <li><strong>Private:</strong> Limited to your team and requires Canva Enterprise, as described in the <a href="https://composio.dev/auth/canva">Canva integration guide</a>.</li>
 </ul>
-<p>For the public integration, request only the scopes needed for your use case in the <strong>Scopes</strong> tab. The public-app review is a release gate, not a prerequisite for drafting the Composio Auth Config.</p>
-<p><strong>Who:</strong> Developer with access to the Canva app. <strong>Done when:</strong> The integration type and scope set match the intended audience and required actions. <strong>Evidence:</strong> Canva's app review and scopes documentation; approval timing varies and is not reliably estimated.</p>
+<p>For the public integration, request only the scopes needed for your use case in the <strong>Scopes</strong> tab.</p>
+<p><strong>Developer or developer-managed agent</strong></p>
 <GuideImage src="/images/article/v1se9T3p04GSPdIhAUd5kmFeT0.png" alt="Canva integration setup screen" />
 
-<p><strong>Step 2: Retrieve the credentials.</strong> Open the integration's <strong>Configuration</strong> tab and copy its Client ID and Client Secret. Store the secret securely; do not put it in client-side code or share it in a guide link.</p>
-<p><strong>Who:</strong> Developer with access to the Canva integration. <strong>Done when:</strong> You have both credential values available for the Composio form. Canva's authentication documentation confirms that an app needs a generated client secret.</p>
+<p><strong>Step 2: Retrieve the credentials.</strong> Open the integration's <strong>Configuration</strong> tab and copy its Client ID and Client Secret. Store the secret securely; do not put it in client-side code or share it in a guide link. Canva's <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">OAuth setup</a> requires an app client secret.</p>
+<p><strong>Developer or developer-managed agent</strong></p>
 <GuideImage src="/images/article/D7u6F8HdsHzu2LAxmP4fpAli0.png" alt="Canva configuration page showing the OAuth credentials" />
 
 <p><strong>Step 3: Add Composio's callback URL.</strong> In Canva's <strong>Authentication</strong> settings, add this value under <strong>Authorized Redirects</strong>:</p>
 <CodeBlock code="https://backend.composio.dev/api/v3/toolkits/auth/callback" />
-<p><strong>Who:</strong> Developer with permission to edit the Canva app. <strong>Done when:</strong> Canva lists the callback URL exactly as provided. A mismatch prevents the OAuth redirect from completing.</p>
+<p><strong>Developer or developer-managed agent</strong> · Add the callback URL exactly as shown; a mismatch prevents the OAuth redirect from completing. <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">Canva OAuth redirect requirements</a>.</p>
 <GuideImage src="/images/article/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png" alt="Canva authorized redirects configuration" />
 
-<p>Review the requested scopes before submitting a public app for review. The approval requirement and wait apply to the public app and its submitted configuration; no reliable review-time estimate is available. You can continue to configure Composio while Canva reviews it.</p>
+<p>Review the requested scopes before submitting a public app for review. Canva does not provide an average review duration; you can continue the Composio setup while it is pending. <a href="https://www.canva.dev/docs/apps/app-review-process/">Canva app review process</a>.</p>
 <GuideImage src="/images/article/CuEzVb4ywksgRRqSneHEmgXFzc0.png" alt="Canva integration scopes and review controls" />
+<p>That's all you need to set up on the Canva side.</p>
 
 <h3 id="configure-composio">Configure Composio</h3>
 
 <p><strong>Step 4: Create a Canva Auth Config.</strong> In your Composio project, select <strong>Create Auth Config</strong>, choose the Canva toolkit, and use <strong>OAuth2</strong>. Canva does not support the Bearer Token method in this configuration.</p>
-<p><strong>Who:</strong> Developer with access to the Composio project. <strong>Effort:</strong> Form configuration; no external approval wait for this step. <strong>Evidence:</strong> Current Composio Canva toolkit page. <strong>Done when:</strong> The credential form for Canva OAuth2 is open.</p>
+<p><strong>Developer or developer-managed agent</strong></p>
 <GuideImage src="/images/article/oBB281zBx2iD4M5JVYog0Fmy8g.png" alt="Composio dashboard starting a new Canva auth configuration" />
 <GuideImage src="/images/article/RlLy1443ej6lpxemY0O38c8Vc.png" alt="Composio auth configuration set to OAuth2" />
 
 <p>Enter the Canva Client ID and Client Secret. Keep the default scopes unless your use case requires a narrower or different set; ensure the Canva app is configured for every requested scope.</p>
-<p><strong>Done when:</strong> Composio accepts the form and displays the saved Auth Config. Copy its <code>ac_</code> ID and keep it in server-side configuration or a secret manager.</p>
+<p>After Composio saves the Auth Config, copy its <code>ac_</code> ID and keep it in server-side configuration or a secret manager. <a href="https://docs.composio.dev/toolkits/canva">Canva OAuth2 configuration details</a>.</p>
 <GuideImage src="/images/article/u1yfe06NaaOFT7gbzBpQCq8Upk.png" alt="Composio form for entering Canva client credentials" />
 <GuideImage src="/images/article/BRFiqAX1PO34tCHPS0cm8tCBid0.png" alt="Composio page showing the completed Canva auth configuration" />
 
 <h3 id="connect-your-canva-account">Connect your Canva account</h3>
 
 <p>Open the saved Auth Config and start a connection for the intended Composio user. Sign in to Canva if prompted, review the requested access, and approve only if the account and permissions are correct.</p>
-<p><strong>Who:</strong> The Canva account owner completes sign-in and consent. <strong>Wait:</strong> User interaction; no separate public-app review wait is involved in the consent action. <strong>Done when:</strong> Composio shows a connected Canva account. Access is limited to the permissions the user grants.</p>
-<p><strong>Evidence:</strong> Composio's <a href="https://docs.composio.dev/toolkits/canva">Canva toolkit</a> confirms managed OAuth support and OAuth2; the provider consent flow is described in Canva's <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">authentication documentation</a>.</p>
+<p><strong>Developer or developer-managed agent</strong> starts the connection; the <strong>Canva account owner</strong> signs in and consents. Access is limited to the permissions granted. <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">Canva consent flow</a>.</p>
 
 <h3 id="verify-the-connection">Verify the connection</h3>
 
 <p>In Composio, confirm the connected account status is <strong>Active</strong>. If your project exposes a safe read-only Canva action such as <strong>Who Am I</strong>, run it and confirm it returns the expected Canva account. Stop if it returns data for a different account or fails for a permissions reason; recheck the selected account and granted scopes before reconnecting.</p>
-<p><strong>Who:</strong> Developer. <strong>Done when:</strong> The account is Active and, when a read-only action is available, its result matches the intended account. <strong>Evidence:</strong> Composio's connection statuses and Canva toolkit actions.</p>
+<p><strong>Developer or developer-managed agent</strong> · <a href="https://docs.composio.dev/toolkits/canva">Canva actions in Composio</a>.</p>
 
 <h2 id="use-composio-managed-oauth">Use Composio-managed OAuth</h2>
 
@@ -133,21 +129,8 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
   <li>Save the Auth Config, then start a connection and complete Canva sign-in and consent.</li>
   <li>Confirm the connected account is <strong>Active</strong>. Where available, run a safe read-only Canva action to check the selected account.</li>
 </ol>
-<p><strong>Who:</strong> A Composio project developer creates the config; the Canva account owner signs in and grants access. <strong>Effort:</strong> Config and consent steps; no public-app registration or Canva review for your own app. <strong>Evidence:</strong> Composio documents managed OAuth for Canva. Exact scopes are shown in the current Auth Config and may vary with toolkit configuration.</p>
-<p>To switch methods, return to <a href="#choose-a-setup-path">Choose a setup path</a>.</p>
+<p><strong>Developer or developer-managed agent</strong> creates the config and starts the connection; the <strong>Canva account owner</strong> signs in and consents. Composio-managed OAuth for Canva is listed in the <a href="https://docs.composio.dev/toolkits/canva">Canva toolkit documentation</a>.</p>
 
-<h2 id="production-and-references">Production and references</h2>
+<h2 id="production-readiness">Production readiness</h2>
 
-<p>Before production, keep client secrets and Composio project keys on the server, use only the scopes the product needs, and verify the connected account with a safe read-only action. Treat Canva's public-app review as mandatory only when releasing a public app; it does not apply to Composio-managed OAuth. Revoke or disconnect accounts when access should end.</p>
-
-<details>
-  <summary>Sources and review notes</summary>
-  <ul>
-    <li><a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">Canva OAuth authentication</a> — app credentials, redirect URL, authorization, and user consent.</li>
-    <li><a href="https://www.canva.dev/docs/apps/app-review-process/">Canva app review process</a> — public-app release review; Canva says timing depends on complexity and feedback and does not provide an average estimate.</li>
-    <li><a href="https://docs.composio.dev/toolkits/canva">Composio Canva toolkit</a> — OAuth2 and Composio-managed OAuth availability, plus supported actions.</li>
-    <li><a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a> — server-side keys, environment separation, choosing managed versus custom auth, and real-account failure-path checks.</li>
-    <li><a href="https://composio.dev/auth/canva">Original Canva guide</a> — existing screenshots, callback URL, and current custom OAuth walkthrough steps.</li>
-  </ul>
-  <p>Canva review timing and your account's access or plan eligibility are not verified here. Confirm those in the Canva Developer Portal before committing to a release date.</p>
-</details>
+<p>Keep client secrets and Composio project keys on the server, request only the scopes your product needs, and revoke the connection when access should end. See Composio's <a href="https://docs.composio.dev/docs/production-readiness">production-readiness guidance</a>.</p>
