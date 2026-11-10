@@ -1,6 +1,132 @@
 ---
 title: "How to connect Fathom to Composio with Composio-managed auth"
 order: 27
-destination: external
+destination: internal
+readTime: 2
 draft: false
+toc:
+  - id: connect-with-composio-managed-oauth
+    label: "Connect with Composio-managed OAuth"
+  - id: step-1-sign-in-to-fathom
+    label: "Step 1: Sign in to Fathom"
+  - id: step-2-open-composio
+    label: "Step 2: Open Composio"
+  - id: step-3-find-the-fathom-toolkit
+    label: "Step 3: Find the Fathom toolkit"
+  - id: step-4-add-fathom-to-your-project
+    label: "Step 4: Add Fathom to your project"
+  - id: step-5-name-your-auth-config
+    label: "Step 5: Name your auth config"
+  - id: step-6-choose-composio-managed-oauth
+    label: "Step 6: Choose Composio-managed OAuth"
+  - id: step-7-connect-your-fathom-account
+    label: "Step 7: Connect your Fathom account"
+  - id: step-8-authorize-composio-in-fathom
+    label: "Step 8: Authorize Composio in Fathom"
+  - id: step-9-confirm-the-connection
+    label: "Step 9: Confirm the connection"
+  - id: optional-find-fathom-api-settings
+    label: "Optional: Find Fathom API settings"
 ---
+
+import Note from "../../components/ArticleBlocks/Note.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+<p>Use this guide to connect your Fathom account to Composio with OAuth 2.0. Follow the steps below to create an auth config, authorize access, and confirm your connection.</p>
+
+<InteractiveWalkthrough
+  title="Connect Fathom with Composio-managed OAuth"
+  steps={[
+    { image: "https://framerusercontent.com/images/pGbyoMFWaLunO8thezspnKgDvI.png", alt: "Fathom homepage with Log In", title: "Fathom: Sign in", fit: "cover" },
+    { image: "https://framerusercontent.com/images/X8hY6JLUsiw26iEXpfMtmU4Fl2A.png", alt: "Fathom dashboard after signing in", title: "Fathom: Open your dashboard" },
+    { image: "https://framerusercontent.com/images/vdAuW3DRJqYH0fFNhwXNfMuzyXI.png", alt: "Composio homepage", title: "Composio: Open your workspace" },
+    { image: "https://framerusercontent.com/images/iTsJkZUSvulL7Jsliw6wG2BWqjQ.png", alt: "Composio Dashboard with the project selector and sidebar", title: "Composio: Select a project" },
+    { image: "https://framerusercontent.com/images/Gvm7UiLKuqZC0FWJu3SqtrTjtU.png", alt: "Composio Toolkits page", title: "Composio: Open Toolkits" },
+    { image: "https://framerusercontent.com/images/WwBUz45ZRbso74m87bFIYovyXc.png", alt: "Search results for the Fathom toolkit", title: "Composio: Find Fathom" },
+    { image: "https://framerusercontent.com/images/RmexaKxlkuu4alaEFdzQwkyZf0.png", alt: "Fathom toolkit panel with Add to Project", title: "Composio: Add Fathom to your project" },
+    { image: "https://framerusercontent.com/images/taV92Q71nBhHzCS40AT1NaD54A.png", alt: "Name a Fathom auth config", title: "Composio: Name the auth config" },
+    { image: "https://framerusercontent.com/images/BBN1u1hDAgMOugXlxGFrZVZ6HY.png", alt: "Select OAuth 2.0, Composio Managed, and the public_api scope", title: "Composio: Choose managed OAuth" },
+    { image: "https://framerusercontent.com/images/EW1w1q0DZiWUdFNnlLEFEkxB40I.png", alt: "Fathom auth config with Connect Account", title: "Composio: Connect your Fathom account" },
+    { image: "https://framerusercontent.com/images/BEb6bHiGCIAbiT1Y2MQMjWwpck.png", alt: "Fathom authorization screen with Allow Access", title: "Fathom: Authorize Composio" },
+    { image: "https://framerusercontent.com/images/9x96wgUt5xU1XEZSWLZP3xc9JY.png", alt: "Active Fathom connected account in Composio", title: "Composio: Confirm the connection" },
+  ]}
+ />
+
+<h2 id="connect-with-composio-managed-oauth">Connect with Composio-managed OAuth</h2>
+<Note text="This guide uses Composio-managed credentials. You do not need to create your own Fathom OAuth app or generate an API key for this flow." />
+
+<h2 id="step-1-sign-in-to-fathom">Step 1: Sign in to Fathom</h2>
+<ol>
+  <li>Open <a href="https://www.fathom.ai/">Fathom</a> and click <strong>Log In</strong>. Sign in to the account you want to connect.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/pGbyoMFWaLunO8thezspnKgDvI.png" alt="Fathom homepage with Log In" />
+<p>After signing in, you will see your Fathom dashboard.</p>
+<GuideImage src="https://framerusercontent.com/images/X8hY6JLUsiw26iEXpfMtmU4Fl2A.png" alt="Fathom dashboard after signing in" />
+
+<h2 id="step-2-open-composio">Step 2: Open Composio</h2>
+<ol>
+  <li>Go to <a href="https://composio.dev/">Composio</a> and sign in to the <a href="https://dashboard.composio.dev/">Composio Dashboard</a>.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/vdAuW3DRJqYH0fFNhwXNfMuzyXI.png" alt="Composio homepage" />
+<ol>
+  <li>Select <strong>Platform</strong> and choose the project you want to use.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/iTsJkZUSvulL7Jsliw6wG2BWqjQ.png" alt="Composio Dashboard with the project selector and sidebar" />
+
+<h2 id="step-3-find-the-fathom-toolkit">Step 3: Find the Fathom toolkit</h2>
+<ol>
+  <li>Open <strong>Toolkits</strong> from the sidebar.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/Gvm7UiLKuqZC0FWJu3SqtrTjtU.png" alt="Composio Toolkits page" />
+<ol>
+  <li>Search for <strong>Fathom</strong>, then select it from the results.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/WwBUz45ZRbso74m87bFIYovyXc.png" alt="Search results for the Fathom toolkit" />
+
+<h2 id="step-4-add-fathom-to-your-project">Step 4: Add Fathom to your project</h2>
+<ol>
+  <li>In the Fathom panel, click <strong>Add to Project</strong>.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/RmexaKxlkuu4alaEFdzQwkyZf0.png" alt="Fathom toolkit panel with Add to Project" />
+
+<h2 id="step-5-name-your-auth-config">Step 5: Name your auth config</h2>
+<ol>
+  <li>Enter a descriptive name in <strong>Config Name</strong>, then click <strong>Next</strong>.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/taV92Q71nBhHzCS40AT1NaD54A.png" alt="Name a Fathom auth config" />
+
+<h2 id="step-6-choose-composio-managed-oauth">Step 6: Choose Composio-managed OAuth</h2>
+<ol>
+  <li>Select <strong>OAuth 2.0</strong> as the authentication method.</li>
+  <li>Under <strong>Credentials</strong>, select <strong>Composio Managed</strong>.</li>
+  <li>Keep the <code>public_api</code> scope shown in the form selected, then click <strong>Create Auth Config</strong>.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/BBN1u1hDAgMOugXlxGFrZVZ6HY.png" alt="Select OAuth 2.0, Composio Managed, and the public_api scope" />
+
+<h2 id="step-7-connect-your-fathom-account">Step 7: Connect your Fathom account</h2>
+<ol>
+  <li>Open the new auth config and click <strong>Connect Account</strong>.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/EW1w1q0DZiWUdFNnlLEFEkxB40I.png" alt="Fathom auth config with Connect Account" />
+
+<h2 id="step-8-authorize-composio-in-fathom">Step 8: Authorize Composio in Fathom</h2>
+<ol>
+  <li>Review the access request and confirm that the correct Fathom account is signed in. Use <strong>Change</strong> if you need a different account.</li>
+  <li>Click <strong>Allow Access</strong> to authorize Composio.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/BEb6bHiGCIAbiT1Y2MQMjWwpck.png" alt="Fathom authorization screen with Allow Access" />
+
+<h2 id="step-9-confirm-the-connection">Step 9: Confirm the connection</h2>
+<ol>
+  <li>Return to the Fathom auth config in Composio.</li>
+  <li>Under <strong>Accounts</strong>, confirm that your connected account has an <strong>Active</strong> status.</li>
+</ol>
+<GuideImage src="https://framerusercontent.com/images/9x96wgUt5xU1XEZSWLZP3xc9JY.png" alt="Active Fathom connected account in Composio" />
+<p>Your Fathom account is now connected to Composio.</p>
+<Note text="Check the connected account's Active status under Accounts. The auth config's Enabled status alone does not confirm an account connection." />
+
+<h2 id="optional-find-fathom-api-settings">Optional: Find Fathom API settings</h2>
+<p>In Fathom, open <strong>Settings</strong> and scroll to <strong>API Access</strong>. This is where Fathom provides API-key and OAuth-app setup options. You do not need to create credentials here if you followed the Composio-managed flow above.</p>
+<GuideImage src="https://framerusercontent.com/images/IQsr9BpQvwbRxiSYWFOXmgaWkfs.png" alt="Fathom Settings with the API Access section" />
+<p>For details about these options, see the <a href="https://developers.fathom.ai/">Fathom developer documentation</a>.</p>

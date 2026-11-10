@@ -1,0 +1,301 @@
+---
+const { title, steps = [] } = Astro.props;
+const firstStep = steps[0];
+---
+
+{firstStep && (
+  <section class="guide-walkthrough" data-interactive-walkthrough aria-label={title}>
+    <div class="guide-walkthrough__player">
+      <div class="guide-walkthrough__media">
+        <img
+          data-walkthrough-image
+          src={firstStep.image}
+          alt={firstStep.alt}
+          data-fit={firstStep.fit ?? 'contain'}
+          loading="eager"
+        />
+
+        <button
+          class="guide-walkthrough__arrow guide-walkthrough__arrow--previous"
+          type="button"
+          aria-label="Previous walkthrough step"
+          data-walkthrough-previous
+          disabled
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path d="m14.5 5-7 7 7 7" />
+          </svg>
+        </button>
+        <button
+          class="guide-walkthrough__arrow guide-walkthrough__arrow--next"
+          type="button"
+          aria-label="Next walkthrough step"
+          data-walkthrough-next
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path d="m9.5 5 7 7-7 7" />
+          </svg>
+        </button>
+
+        <div
+          class="guide-walkthrough__progress"
+          role="progressbar"
+          aria-label="Walkthrough progress"
+          aria-valuemin="1"
+          aria-valuemax={steps.length}
+          aria-valuenow="1"
+          data-walkthrough-progress
+        >
+          <span style={`width: ${100 / steps.length}%`} data-walkthrough-progress-fill></span>
+        </div>
+      </div>
+
+      <div class="guide-walkthrough__bottom">
+        <div class="guide-walkthrough__step-copy">
+          <p class="guide-walkthrough__counter" data-walkthrough-counter role="status" aria-live="polite">
+            Step 1 of {steps.length}
+          </p>
+          <h3 data-walkthrough-title>{firstStep.title}</h3>
+        </div>
+      </div>
+    </div>
+
+    {steps.map((step) => (
+      <template
+        data-walkthrough-step
+        data-image={step.image}
+        data-alt={step.alt}
+        data-title={step.title}
+        data-fit={step.fit ?? 'contain'}
+      />
+    ))}
+  </section>
+)}
+
+<script>
+  document.querySelectorAll('[data-interactive-walkthrough]').forEach((root) => {
+    if (root.dataset.walkthroughInitialized === 'true') return;
+    root.dataset.walkthroughInitialized = 'true';
+
+    const steps = [...root.querySelectorAll('[data-walkthrough-step]')].map((step) => ({
+      image: step.dataset.image,
+      alt: step.dataset.alt,
+      title: step.dataset.title,
+      fit: step.dataset.fit,
+    }));
+    const image = root.querySelector('[data-walkthrough-image]');
+    const counter = root.querySelector('[data-walkthrough-counter]');
+    const title = root.querySelector('[data-walkthrough-title]');
+    const progress = root.querySelector('[data-walkthrough-progress]');
+    const progressFill = root.querySelector('[data-walkthrough-progress-fill]');
+    const previous = root.querySelector('[data-walkthrough-previous]');
+    const next = root.querySelector('[data-walkthrough-next]');
+    let activeIndex = 0;
+
+    const renderStep = (index) => {
+      const step = steps[index];
+      if (!step) return;
+
+      activeIndex = index;
+      image.src = step.image;
+      image.alt = step.alt;
+      image.dataset.fit = step.fit || 'contain';
+      title.textContent = step.title;
+      counter.textContent = `Step ${index + 1} of ${steps.length}`;
+      progress.setAttribute('aria-valuenow', String(index + 1));
+      progressFill.style.width = `${((index + 1) / steps.length) * 100}%`;
+      previous.disabled = index === 0;
+      next.disabled = index === steps.length - 1;
+    };
+
+    previous.addEventListener('click', () => renderStep(activeIndex - 1));
+    next.addEventListener('click', () => renderStep(activeIndex + 1));
+    renderStep(0);
+  });
+</script>
+
+<style>
+  .guide-walkthrough {
+    margin-block: 2rem 2.5rem;
+    border: 1px solid var(--border);
+    background: var(--background);
+  }
+
+  .guide-walkthrough__player {
+    isolation: isolate;
+    overflow: hidden;
+    background: #070809;
+  }
+
+  .guide-walkthrough__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #070809;
+  }
+
+  .guide-walkthrough__media > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    background: #070809;
+    filter: none;
+    opacity: 1;
+  }
+
+  .guide-walkthrough__media > img[data-fit="cover"] {
+    object-fit: cover;
+  }
+
+  .guide-walkthrough__media:hover > img {
+    filter: none;
+    opacity: 1;
+  }
+
+  .guide-walkthrough__arrow {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: 0.2rem;
+    background: rgb(0 0 0 / 30%);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+    opacity: 1;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .guide-walkthrough__arrow svg {
+    display: block;
+    width: 1.35rem;
+    height: 1.35rem;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .guide-walkthrough__arrow--previous {
+    left: 0.75rem;
+  }
+
+  .guide-walkthrough__arrow--next {
+    right: 0.75rem;
+  }
+
+  .guide-walkthrough__arrow:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 30%);
+    background: rgb(0 0 0 / 42%);
+  }
+
+  .guide-walkthrough__arrow:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .guide-walkthrough__arrow:disabled {
+    display: none;
+  }
+
+  .guide-walkthrough__progress {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    height: 0.2rem;
+    overflow: hidden;
+    background: rgb(0 0 0 / 64%);
+    box-shadow: 0 -0.65rem 1rem rgb(0 0 0 / 12%);
+  }
+
+  .guide-walkthrough__progress span {
+    display: block;
+    height: 100%;
+    background: #fff;
+    transition: width 180ms ease;
+  }
+
+  .guide-walkthrough__bottom {
+    padding: 0.7rem 0.9rem 0.65rem;
+    border-top: 1px solid rgb(255 255 255 / 12%);
+    background: rgb(14 15 17 / 96%);
+    color: #fff;
+  }
+
+  .guide-walkthrough__step-copy {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.15rem 0.7rem;
+    align-items: baseline;
+  }
+
+  .guide-walkthrough__counter {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    color: rgb(255 255 255 / 58%);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .guide-walkthrough__step-copy h3 {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    color: #fff;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 480px) {
+    .guide-walkthrough__arrow {
+      width: 2rem;
+      height: 2.25rem;
+    }
+
+    .guide-walkthrough__arrow svg {
+      width: 1.2rem;
+      height: 1.2rem;
+    }
+
+    .guide-walkthrough__arrow--previous {
+      left: 0.45rem;
+    }
+
+    .guide-walkthrough__arrow--next {
+      right: 0.45rem;
+    }
+
+    .guide-walkthrough__bottom {
+      padding: 0.55rem 0.65rem 0.5rem;
+    }
+
+    .guide-walkthrough__step-copy {
+      gap: 0.1rem 0.5rem;
+    }
+
+    .guide-walkthrough__step-copy h3 {
+      font-size: 0.82rem;
+    }
+
+    .guide-walkthrough__counter {
+      font-size: 0.66rem;
+    }
+  }
+
+  @media (hover: none) {
+    .guide-walkthrough__arrow:hover:not(:disabled) {
+      background: rgb(0 0 0 / 30%);
+    }
+  }
+</style>
