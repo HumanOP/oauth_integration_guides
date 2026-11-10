@@ -100,15 +100,18 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
 
 <h3 id="configure-composio">Configure Composio</h3>
 
-<p><strong>Step 4: Create a Canva Auth Config.</strong> In your Composio project, select <strong>Create Auth Config</strong>, choose the Canva toolkit, and use <strong>OAuth2</strong>. Canva does not support the Bearer Token method in this configuration.</p>
+<p><strong>Step 4: Select Canva and OAuth2.</strong> In your Composio project, click <strong>Create Auth Config</strong>. In the sidebar that opens, select Canva as your toolkit and ensure the authentication method is set to <strong>OAuth2</strong>. Canva does not support the Bearer Token method.</p>
 <p><strong>Developer or developer-managed agent</strong></p>
 <GuideImage src="/images/article/oBB281zBx2iD4M5JVYog0Fmy8g.png" alt="Composio dashboard starting a new Canva auth configuration" />
 <GuideImage src="/images/article/RlLy1443ej6lpxemY0O38c8Vc.png" alt="Composio auth configuration set to OAuth2" />
 
-<p>Enter the Canva Client ID and Client Secret. Keep the default scopes unless your use case requires a narrower or different set; ensure the Canva app is configured for every requested scope.</p>
-<p>After Composio saves the Auth Config, copy its <code>ac_</code> ID and keep it in server-side configuration or a secret manager. <a href="https://docs.composio.dev/toolkits/canva">Canva OAuth2 configuration details</a>.</p>
+<p><strong>Step 5: Enter your Canva credentials.</strong> Paste the Client ID and Client Secret you copied from Canva into their respective fields. Keep the default scopes unless your use case needs a narrower or different set, and make sure the Canva app allows each requested scope. Then click <strong>Create Canva Auth Config</strong>.</p>
+<p><strong>Developer or developer-managed agent</strong></p>
 <GuideImage src="/images/article/u1yfe06NaaOFT7gbzBpQCq8Upk.png" alt="Composio form for entering Canva client credentials" />
+<p>After the Auth Config is created, use <strong>Manage Auth Config</strong> to edit its fields or scopes. Default scopes are prefilled.</p>
 <GuideImage src="/images/article/BRFiqAX1PO34tCHPS0cm8tCBid0.png" alt="Composio page showing the completed Canva auth configuration" />
+<p>Copy the Auth Config ID, which starts with <code>ac_</code>, and store it in your server-side configuration or secret manager.</p>
+<p>Your custom Canva auth config is now ready to go! 🚀</p>
 
 <h3 id="connect-your-canva-account">Connect your Canva account</h3>
 
