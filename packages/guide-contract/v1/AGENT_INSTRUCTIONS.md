@@ -37,6 +37,8 @@ Keep image paths and filenames stable and descriptive. Do not embed screenshots 
 
 ## Guide structure and reader-facing style
 
+The reasoning behind these choices, including the nine template decisions and the 18 Canva annotations that refined them, is recorded in [`EDITORIAL_DECISIONS.md`](./EDITORIAL_DECISIONS.md). Use that record to preserve intent when applying the template to another provider; the provider-specific examples there are not universal requirements.
+
 - Preserve the provider guide's existing title unless the requester explicitly asks to change it. Keep the opening short; use `readTime` for reading length instead of adding a long summary block, so the reader reaches the setup quickly.
 - When an interactive walkthrough is present, keep it as a distinct section after the short introduction. If there are multiple supported setup methods, keep common walkthrough steps before a method choice and branch into method-specific steps only when the shared walkthrough component supports it. Do not move the walkthrough into one method's article section.
 - Place `Before you start` after the walkthrough. Include only prerequisites that can block the setup, stated plainly with the next practical action. Avoid reassurance or status language such as “confirmed prerequisite,” “unverified,” or “account-specific” when it does not help the reader act; these labels can make routine setup sound uncertain.
