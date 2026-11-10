@@ -1,30 +1,21 @@
-# Composio provider guide template
+# OAuth Integration Guides
 
-This repo uses one shared Astro guide layout for provider pages. Provider-specific text, headings, and table-of-contents entries live in MDX files; shared site chrome, article primitives, and global styles live in reusable components and stylesheets.
+Monorepo for the public guide website and the separate guide-generation service.
 
-## Run locally
+## Applications and shared format
+
+- [`frontend/`](frontend/README.md) — Astro static site containing the auth directory, published guide pages, shared UI, and guide assets. Deploy this directory to Cloudflare Pages. Build command: `npm run build`; output directory: `dist`.
+- [`backend/`](backend/README.md) — isolated home for the guide-generation API and workers. Deploy this service independently (for example, on AWS EC2 or Render). It should not include or bundle the frontend's published guide library.
+- [`packages/guide-contract/`](packages/guide-contract/README.md) — versioned guide output format shared by the authoring agent, backend validation, and frontend publishing checks.
+
+The frontend remains statically available when the backend is unavailable. After a guide is generated and reviewed, the publishing workflow adds its MDX and images to `frontend/`; merging that change triggers the static deployment.
+
+## Local frontend development
 
 ```sh
+cd frontend
 npm install
 npm run dev
 ```
 
-Open <http://localhost:4321/> for the Canva reference page or <http://localhost:4321/auth/canva/> for its provider route.
-
-## Build
-
-```sh
-npm run build
-npm run preview
-```
-
-## Source structure
-
-- `src/components/` — shared header, navigation, footer, guide heading, table of contents, article wrapper, and article blocks.
-- `src/layouts/GuideLayout.astro` — shared page shell and responsive layout.
-- `src/content/guides/` — provider-specific MDX content. `canva.mdx` is the current guide; `github.mdx` is an empty draft template until its guide is researched.
-- `src/styles/` — global design tokens and the production guide stylesheet, plus shell/article extension points. The original production CSS bundles are retained as generated bundles to preserve their exact rules and cascade.
-- `src/assets/` — local fonts, images, logos, icons, and source/checksum manifest.
-- `src/scripts/app.js` — existing menu, contents, copy-link, and scroll interactions.
-
-Navigation destinations and the newsletter submission endpoint remain remote. Third-party fonts, marks, and images retain their owners' terms.
+Frontend and backend deployments use separate roots and dependency installations. The backend should query a small published-guide index and fetch or publish only requested guide artifacts; it should not copy the complete frontend guide library into its runtime image.

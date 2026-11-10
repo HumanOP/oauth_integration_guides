@@ -1,0 +1,15 @@
+---
+import GuideLayout from '../../layouts/GuideLayout.astro';
+import { internalGuides } from '../../data/guides.js';
+export function getStaticPaths() {
+  return internalGuides.map(({ slug, module, metadata }) => ({
+    params: { guide: slug },
+    props: { module, guide: metadata },
+  }));
+}
+const { module, guide } = Astro.props;
+const Guide = module.default;
+---
+<GuideLayout title={guide.title} readTime={guide.readTime} toc={guide.toc}>
+  <Guide />
+</GuideLayout>

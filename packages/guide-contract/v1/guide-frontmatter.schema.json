@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:oauth-integration-guides:guide-frontmatter:v1",
+  "title": "OAuth Integration Guide frontmatter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "order", "destination", "readTime", "draft", "toc"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Guide page title, used in the auth directory and page header."
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Directory sort position supplied by the guide intake/publishing workflow."
+    },
+    "destination": {
+      "const": "internal",
+      "description": "Generated guide pages are published on this site."
+    },
+    "readTime": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Estimated reading time in minutes."
+    },
+    "draft": {
+      "type": "boolean",
+      "description": "True while under review; set false only when approved for publication."
+    },
+    "toc": {
+      "type": "array",
+      "description": "Table of contents entries, in the same order as the article headings.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

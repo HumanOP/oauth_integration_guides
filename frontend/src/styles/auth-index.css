@@ -1,0 +1,238 @@
+.auth-guide-input {
+  display: grid;
+  grid-template-areas:
+    "field"
+    "suggestions";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 56%, var(--background));
+}
+
+.auth-guide-input__field-group {
+  grid-area: field;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.auth-guide-input__label {
+  color: color-mix(in srgb, var(--foreground) 58%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-size: 0.8125rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.auth-guide-input__label-compact {
+  display: none;
+}
+
+.auth-guide-input__text-field {
+  width: 100%;
+  min-width: 0;
+  height: 3.5rem;
+  padding: 0 3.5rem 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  outline: none;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.25;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.auth-guide-input__text-field::placeholder {
+  color: color-mix(in srgb, var(--foreground) 35%, transparent);
+}
+
+.auth-guide-input__text-field:focus {
+  border-color: color-mix(in srgb, var(--foreground) 35%, transparent);
+}
+
+.auth-guide-input__suggestions {
+  grid-area: suggestions;
+  min-width: 0;
+}
+
+.auth-guide-input__suggestion-logo-list {
+  display: flex;
+  width: 100%;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.auth-guide-input__logo-choice {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  transition: background-color 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+
+.auth-guide-input__logo-choice[hidden] {
+  display: none;
+}
+
+.auth-guide-input__logo-choice img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+
+.auth-guide-input__logo-choice--linkedin img {
+  filter: brightness(0) invert(1);
+}
+
+.auth-guide-input__logo-choice--twitter img {
+  filter: brightness(0) invert(1);
+}
+
+.auth-guide-input__logo-choice--stripe img {
+  box-sizing: border-box;
+  padding: 3px;
+  background: #635bff;
+}
+
+.auth-guide-input__logo-choice:hover,
+.auth-guide-input__logo-choice[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
+  background-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.auth-guide-input__logo-choice:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.auth-guide-input__url-field {
+  position: relative;
+}
+
+.auth-guide-input__url-field > svg {
+  position: absolute;
+  top: 50%;
+  left: 0.875rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: color-mix(in srgb, var(--foreground) 42%, transparent);
+  transition: opacity 150ms ease;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.auth-guide-input__url-field .auth-guide-input__text-field {
+  padding-left: 3rem;
+  transition: border-color 150ms ease, background-color 150ms ease, padding 150ms ease;
+}
+
+.auth-guide-input.has-provider-value .auth-guide-input__url-field > svg {
+  opacity: 0;
+}
+
+.auth-guide-input.has-provider-value .auth-guide-input__url-field .auth-guide-input__text-field {
+  padding-left: 1rem;
+}
+
+.auth-guide-input__submit {
+  grid-area: submit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  align-self: end;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--foreground);
+  color: var(--background);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  transition: opacity 150ms ease, background-color 150ms ease;
+  cursor: pointer;
+}
+
+.auth-guide-input__submit--inline {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  transform: translateY(-50%);
+}
+
+.auth-guide-input__submit--inline:disabled {
+  background: transparent;
+  color: color-mix(in srgb, var(--foreground) 36%, transparent);
+}
+
+.auth-guide-input__submit--inline:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.auth-guide-input__submit--inline:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+
+.auth-guide-input__submit svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.auth-guide-input__submit:disabled {
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  color: color-mix(in srgb, var(--foreground) 36%, transparent);
+  cursor: not-allowed;
+}
+
+@media (max-width: 40rem) {
+  .auth-guide-input {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "field"
+      "suggestions";
+    gap: 0.75rem;
+  }
+
+  .auth-guide-input__label-wide {
+    display: none;
+  }
+
+  .auth-guide-input__label-compact {
+    display: inline;
+  }
+
+  .auth-guide-input__suggestion-logo-list {
+    width: 100%;
+  }
+
+  .auth-guide-input__logo-choice {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 2.5rem;
+  }
+}
