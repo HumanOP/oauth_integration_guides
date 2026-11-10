@@ -14,9 +14,9 @@ This record preserves the reasoning behind the current guide structure. It was a
 8. **Make troubleshooting optional.** Include only recurring, actionable blockers that matter for the provider and help the reader decide what to do next. Keep a fix beside its relevant step when possible; do not add a long checklist for completeness alone.
 9. **Make production guidance and references contextual.** Include production advice only when it changes a real decision for this provider, and link official material beside the claim it supports. An initial idea to place references in a collapsed section was later corrected by annotation 18: do not append a generic or collapsed source list, because detached references make it harder to tell which claim they support.
 
-## What the 18 Canva annotations changed
+## What the Canva annotations changed
 
-The numbering below follows the browser annotations in order. Repeated annotations are retained because they show that the underlying preference applies across different steps, rather than to one isolated paragraph.
+The first 18 entries preserve the initial browser review; entries 19–21 preserve the next review pass. Repeated annotations are retained because they show that the underlying preference applies across different steps, rather than to one isolated paragraph.
 
 1. Remove “confirmed prerequisite” and advice about preparing Canva while waiting for Composio access. Those statements did not help the developer perform the next action and made a routine prerequisite sound uncertain.
 2. State Canva Developer Portal access plainly. Remove “required,” “account-specific,” and “unverified” qualifiers; tell the reader what access is needed and what to do if they lack it.
@@ -36,12 +36,16 @@ The numbering below follows the browser annotations in order. Repeated annotatio
 16. Apply the same actor cue to the managed OAuth route. Identify that the Canva account owner completes sign-in and consent.
 17. Remove the repeated “switch methods” paragraph. The method selector should appear once as the entry point, not as a repeated downstream prompt.
 18. Remove the “Sources and review notes” disclosure. This is a setup guide, not a research paper; put each source link beside the relevant statement so the reader can see what it supports.
+19. Replace the generic production-readiness paragraph with concrete actions. Broad advice such as “keep secrets on the server” is too abstract on its own; tell the reader where to store which credentials, where to check scopes, and what Composio action to take when an account is disconnected.
+20. Replace “Developer or developer-managed agent” with a reader-facing action cue inside a left-border callout: “You have to do this manually” for tasks requiring the developer, and “This can be done via an agent” where an agent can perform the action. This guide is addressed directly to developers, so abstract actor labels make the steps harder to interpret.
+21. For the managed OAuth route, use the concise phrasing “You or your agent can create” for the Auth Config, then separately say that the Canva account owner must sign in and consent. This keeps agent capability distinct from human authorization.
 
 ## Reusable writing rules derived from those decisions
 
 - Favor direct instructions over classifications about the instruction. Avoid reader-facing labels such as “confirmed prerequisite,” “unverified,” “account-specific,” “Who,” “Effort,” “Evidence,” and “Done when” when they do not help the reader act. Such labels can make routine steps feel uncertain or make the article resemble an internal agent prompt.
-- Use a short actor cue, such as “Developer or developer-managed agent.” Name the account owner separately when that person must personally authorize access.
+- Phrase actor cues directly to the reader and render them as the existing left-border callout: “You have to do this manually” or “This can be done via an agent.” For managed setup, “You or your agent can create …” is appropriate; keep provider sign-in and consent with the account owner.
 - Put useful success checks into the step itself. Keep a troubleshooting fix beside the step that causes the issue; keep approval timing beside the exact app type/scope review it concerns.
 - Keep sources attached to their claims. Do not add detached reference dumps or repeat source and approval caveats across sections.
 - Preserve intentional content and useful explanatory lines from the current guide unless the requester asks to remove them. For Canva, the “That's all you need to set up on the Canva side” sentence belongs immediately after the final Canva-side setup screenshot.
 - Keep the guide compact. Include optional verification, troubleshooting, and production material only when it changes a decision or gives the developer a concrete next step.
+- Production guidance must name specific operations, credentials, settings, and locations; replace broad security advice with actions a developer can carry out.
