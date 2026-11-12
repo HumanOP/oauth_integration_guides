@@ -1,0 +1,283 @@
+---
+type TimelineUnit = 'minute' | 'hour' | 'calendar-day' | 'business-day' | 'week';
+type TimelineKind = 'agent' | 'manual' | 'provider';
+type EstimateEvidence = 'provider-published' | 'observed' | 'provider-community-report' | 'comparable-workflow' | 'model-estimate';
+
+interface TimelineEstimate {
+  low: number;
+  high: number;
+  unit: TimelineUnit;
+  mode: 'active' | 'elapsed';
+  evidence: EstimateEvidence;
+  confidence: 'low' | 'medium' | 'high';
+  factors: { low: string; high: string };
+  sources: string[];
+  display?: string;
+  scopeApprovalDays?: number[];
+}
+
+interface TimelineStep {
+  number: string;
+  title: string;
+  kind: TimelineKind;
+  estimate: TimelineEstimate;
+  dependency: string;
+  parallelizableWith: string[];
+  appliesWhen?: string;
+}
+
+interface TimelinePath {
+  id: string;
+  label: string;
+  steps: TimelineStep[];
+  link?: { label: string; href: string };
+}
+
+interface SetupTimelineConfig {
+  id?: string;
+  showLegend?: boolean;
+  legend?: { agent?: string; manual?: string; provider?: string };
+  paths: TimelinePath[];
+}
+
+interface Props {
+  timeline: SetupTimelineConfig;
+}
+
+const { timeline } = Astro.props;
+const paths = timeline.paths;
+if (!Array.isArray(paths) || !paths.length || paths.some((path) => !path.id || !path.label || !Array.isArray(path.steps) || !path.steps.length)) {
+  throw new Error('A setup timeline needs at least one labeled path with one or more steps.');
+}
+const supportedUnits: TimelineUnit[] = ['minute', 'hour', 'calendar-day', 'business-day', 'week'];
+const supportedKinds: TimelineKind[] = ['agent', 'manual', 'provider'];
+const supportedEvidence: EstimateEvidence[] = ['provider-published', 'observed', 'provider-community-report', 'comparable-workflow', 'model-estimate'];
+for (const path of paths) {
+  for (const step of path.steps) {
+    const { estimate } = step;
+    if (!step.number || !step.title || !supportedKinds.includes(step.kind)) {
+      throw new Error(`Setup timeline path "${path.id}" has a step missing its number, title, or valid owner kind.`);
+    }
+    if (!estimate || !Number.isFinite(estimate.low) || !Number.isFinite(estimate.high) || estimate.low < 0 || estimate.high < estimate.low || !supportedUnits.includes(estimate.unit)) {
+      throw new Error(`Setup timeline step "${step.number}: ${step.title}" has an invalid time range or unit.`);
+    }
+    if (!['active', 'elapsed'].includes(estimate.mode) || !supportedEvidence.includes(estimate.evidence) || !['low', 'medium', 'high'].includes(estimate.confidence) || !estimate.factors?.low || !estimate.factors?.high || !Array.isArray(estimate.sources) || !step.dependency || !Array.isArray(step.parallelizableWith)) {
+      throw new Error(`Setup timeline step "${step.number}: ${step.title}" is missing evidence, confidence, estimate factors, sources, dependency, or parallelization data.`);
+    }
+  }
+}
+
+const units = {
+  minute: { minutes: 1, label: 'min' },
+  hour: { minutes: 60, label: 'hr' },
+  'calendar-day': { minutes: 1440, label: 'calendar days' },
+  'business-day': { minutes: 480, label: 'business days' },
+  week: { minutes: 10080, label: 'weeks' },
+} as const;
+
+const durationText = (estimate: TimelineEstimate) => {
+  if (estimate.display) return estimate.display;
+  const { label } = units[estimate.unit];
+  return `${estimate.low}–${estimate.high} ${label}`;
+};
+
+// Compressed log scale keeps short active steps visible beside long waits.
+const weightFor = (estimate: TimelineEstimate) => {
+  const midpoint = ((estimate.low + estimate.high) / 2) * units[estimate.unit].minutes;
+  return Math.log2(Math.max(midpoint, 0) + 1) ** 1.5;
+};
+
+const groupSteps = (steps: TimelineStep[]) => steps.reduce<{ kind: TimelineKind; steps: TimelineStep[]; weight: number }[]>((groups, step) => {
+  const weight = weightFor(step.estimate);
+  const previous = groups.at(-1);
+  if (previous?.kind === step.kind) {
+    previous.steps.push(step);
+    previous.weight += weight;
+  } else {
+    groups.push({ kind: step.kind, steps: [step], weight });
+  }
+  return groups;
+}, []);
+
+const renderedPaths = paths.map((path) => {
+  const groups = groupSteps(path.steps);
+  const weight = groups.reduce((total, group) => total + group.weight, 0);
+  return { ...path, groups, weight };
+});
+const maxPathWeight = Math.max(...renderedPaths.map((path) => path.weight));
+const gridColumns = (groups: ReturnType<typeof groupSteps>) => groups.map((group) => `minmax(.55rem, ${group.weight}fr)`).join(' ');
+const detailPayload = (steps: TimelineStep[]) => JSON.stringify(steps.map((step) => ({
+  n: step.number,
+  title: step.title,
+  duration: durationText(step.estimate),
+})));
+const ariaLabel = (steps: TimelineStep[]) => steps.map((step) => `${step.number}: ${step.title}, ${durationText(step.estimate)}`).join('; ');
+const id = timeline.id ?? 'setup-timeline';
+const tooltipId = `${id}-tooltip`;
+const showLegend = timeline.showLegend ?? true;
+const legend = {
+  agent: 'Can be done by agent',
+  manual: 'Manual step',
+  provider: 'Provider wait',
+  ...timeline.legend,
+};
+const kindLabels: Record<TimelineKind, string> = { agent: 'Agent', manual: 'Manual', provider: 'Wait' };
+const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
+---
+
+<section class="setup-timeline" id={id} aria-label="OAuth setup timelines">
+  {showLegend && (
+    <p class="setup-timeline__legend" aria-label="Estimate legend">
+      <span><i class="setup-timeline__swatch setup-timeline__swatch--agent"></i>{legend.agent}</span>
+      <span><i class="setup-timeline__swatch setup-timeline__swatch--manual"></i>{legend.manual}</span>
+      <span><i class="setup-timeline__swatch setup-timeline__swatch--provider"></i>{legend.provider}</span>
+    </p>
+  )}
+
+  {renderedPaths.map((path) => (
+    <div class="setup-timeline__path-group">
+      <p class="setup-timeline__path-label">{path.label}</p>
+      <div
+        class="setup-timeline__track"
+        style={`width:${path.weight / maxPathWeight * 100}%;grid-template-columns:${gridColumns(path.groups)}`}
+        aria-label={`${path.label} time estimates`}
+      >
+        {path.groups.map((group) => (
+          <button
+            type="button"
+            class={`setup-timeline__item setup-timeline__item--${group.kind}`}
+            data-kind-label={kindLabels[group.kind]}
+            data-step-details={detailPayload(group.steps)}
+            data-scope-approval-days={group.steps.find((step) => step.estimate.scopeApprovalDays)?.estimate.scopeApprovalDays?.join(',')}
+            aria-describedby={tooltipId}
+            aria-label={ariaLabel(group.steps)}
+          >
+            <span>{group.kind === 'provider' ? legend.provider : ''}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  ))}
+
+  {links.length > 0 && (
+    <nav class="setup-timeline__links" aria-label="Choose a setup path">
+      {links.map((path) => (
+        <a href={path.link!.href}>{path.link!.label}</a>
+      ))}
+    </nav>
+  )}
+
+  <div class="setup-timeline__tooltip" id={tooltipId} role="tooltip" hidden>
+    <span class="setup-timeline__tooltip-kind"></span>
+    <ol class="setup-timeline__tooltip-steps"></ol>
+  </div>
+</section>
+
+<style>
+  .setup-timeline { display: flex; flex-direction: column; gap: var(--guide-space-3, 12px); margin: 0; }
+  .setup-timeline__legend { display: flex; flex-wrap: wrap; gap: var(--guide-space-3, 12px); margin: 0; color: #888; font-size: .82em; }
+  .setup-timeline__legend span { display: inline-flex; align-items: center; gap: var(--guide-space-2, 8px); }
+  .setup-timeline__swatch { display: inline-block; width: .85rem; height: .85rem; border: 1px solid #555; border-radius: .2rem; }
+  .setup-timeline__swatch--agent { background: var(--brand, #0007cd); }
+  .setup-timeline__swatch--manual { background: var(--brand-readable, #51a2ff); }
+  .setup-timeline__swatch--provider { background: repeating-linear-gradient(135deg, #272727 0, #272727 4px, #444 4px, #444 8px); }
+  .setup-timeline__path-group { display: flex; flex-direction: column; gap: var(--guide-space-1, 4px); }
+  .setup-timeline__path-label { margin: 0; color: #aaa; font-size: .9rem; font-weight: 550; line-height: 1.35; }
+  .setup-timeline__track { display: grid; align-items: stretch; gap: .35rem; min-height: 2rem; }
+  .setup-timeline__item { position: relative; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; cursor: help; }
+  .setup-timeline__item > span:first-child {
+    display: grid; place-items: center; min-height: 2rem; height: 100%;
+    border: 1px solid #383838; border-radius: .45rem;
+    font-family: var(--font-mono, 'Geist Mono', monospace); font-size: .9rem;
+    transition: border-color .18s ease, filter .18s ease;
+  }
+  .setup-timeline__item:hover > span:first-child,
+  .setup-timeline__item:focus-visible > span:first-child { border-color: #aaa; filter: brightness(1.2); }
+  .setup-timeline__item:focus-visible { outline: none; }
+  .setup-timeline__item--agent > span:first-child { background: var(--brand, #0007cd); border-color: var(--brand, #0007cd); color: #fff; }
+  .setup-timeline__item--manual > span:first-child { background: var(--brand-readable, #51a2ff); border-color: var(--brand-readable, #51a2ff); color: #101010; }
+  .setup-timeline__item--provider > span:first-child {
+    border-color: #383838; color: #b7b7b7;
+    background: repeating-linear-gradient(135deg, #272727 0, #272727 9px, #323232 9px, #323232 18px);
+  }
+  .setup-timeline__links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--guide-space-3, 12px); margin-top: var(--guide-space-3, 12px); }
+  .setup-timeline__links a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .65rem 1rem; border: 1px solid #3a3a3a; color: inherit; text-decoration: none; }
+  .setup-timeline__links a:hover, .setup-timeline__links a:focus-visible { border-color: #888; }
+  .setup-timeline__tooltip { position: fixed; z-index: 50; display: grid; grid-template-columns: max-content; gap: var(--guide-space-2, 8px); width: max-content; max-width: min(34rem, calc(100vw - 1.5rem)); max-height: min(24rem, calc(100vh - 1rem)); overflow: auto; padding: var(--guide-space-2, 8px) var(--guide-space-3, 12px); border: 1px solid #414141; border-radius: .4rem; background: #171717; color: #eee; box-shadow: 0 10px 28px #0009; font-size: .86rem; line-height: 1.35; pointer-events: none; }
+  .setup-timeline__tooltip[hidden] { display: none; }
+  .setup-timeline__tooltip-kind { justify-self: start; display: inline-flex; width: max-content; padding: .14rem .45rem; border: 1px solid #414141; border-radius: 999px; color: #d7e3ff; font-family: var(--font-mono, 'Geist Mono', monospace); font-size: .78em; text-transform: uppercase; white-space: nowrap; }
+  .setup-timeline__tooltip-steps { display: grid; gap: var(--guide-space-1, 4px); width: max-content; min-width: max-content; margin: 0; padding: 0; list-style: none; }
+  .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step) { display: grid; grid-template-columns: 2rem max-content auto; align-items: start; gap: var(--guide-space-2, 8px); white-space: nowrap; }
+  .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step-number) { color: #aaa; font-family: var(--font-mono, 'Geist Mono', monospace); white-space: nowrap; }
+  .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step-title) { min-width: 0; white-space: nowrap; }
+  .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step-duration) { padding-left: .45rem; border-left: 1px solid #414141; color: #bbb; white-space: nowrap; }
+  @media (max-width: 600px) { .setup-timeline__track { overflow-x: auto; padding-bottom: .4rem; } }
+  @media (prefers-reduced-motion: reduce) { .setup-timeline__item > span:first-child { transition: none; } }
+</style>
+
+<script>
+  document.querySelectorAll('.setup-timeline').forEach((widget) => {
+    const tooltip = widget.querySelector('.setup-timeline__tooltip');
+    const kind = tooltip?.querySelector('.setup-timeline__tooltip-kind');
+    const stepsList = tooltip?.querySelector('.setup-timeline__tooltip-steps');
+    if (!tooltip || !kind || !stepsList) return;
+    let activeItem;
+    const positionTooltip = () => {
+      if (!activeItem || tooltip.hidden) return;
+      const anchor = activeItem.getBoundingClientRect();
+      const bounds = tooltip.getBoundingClientRect();
+      const gutter = 8;
+      const left = Math.max(gutter, Math.min(anchor.left, window.innerWidth - bounds.width - gutter));
+      const below = anchor.bottom + gutter;
+      const top = below + bounds.height <= window.innerHeight - gutter
+        ? below
+        : Math.max(gutter, anchor.top - bounds.height - gutter);
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    };
+    const showStep = (item) => {
+      activeItem = item;
+      kind.textContent = item.dataset.kindLabel || '';
+      stepsList.replaceChildren();
+      const steps = JSON.parse(item.dataset.stepDetails || '[]');
+      for (const step of steps) {
+        const row = document.createElement('li');
+        row.className = 'setup-timeline__tooltip-step';
+        const number = document.createElement('span');
+        number.className = 'setup-timeline__tooltip-step-number';
+        number.textContent = `${step.n}.`;
+        const title = document.createElement('span');
+        title.className = 'setup-timeline__tooltip-step-title';
+        title.textContent = step.title;
+        const duration = document.createElement('span');
+        duration.className = 'setup-timeline__tooltip-step-duration';
+        duration.textContent = step.duration;
+        row.append(number, title, duration);
+        stepsList.append(row);
+      }
+      tooltip.hidden = false;
+      positionTooltip();
+    };
+    const clearStep = () => {
+      activeItem = undefined;
+      kind.textContent = '';
+      stepsList.replaceChildren();
+      tooltip.hidden = true;
+    };
+    widget.addEventListener('pointerover', (event) => {
+      const item = event.target.closest('.setup-timeline__item');
+      if (item && widget.contains(item)) showStep(item);
+      else clearStep();
+    });
+    widget.addEventListener('pointerleave', clearStep);
+    widget.addEventListener('focusin', (event) => {
+      const item = event.target.closest('.setup-timeline__item');
+      if (item && widget.contains(item)) showStep(item);
+    });
+    widget.addEventListener('focusout', (event) => {
+      if (!widget.contains(event.relatedTarget)) clearStep();
+    });
+    window.addEventListener('scroll', clearStep, { capture: true, passive: true });
+    window.addEventListener('resize', positionTooltip);
+  });
+</script>

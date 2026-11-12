@@ -286,7 +286,7 @@ document.querySelectorAll('[data-copy-link-label]').forEach(label => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       label.textContent = 'Copied link';
-      if (icon) icon.hidden = true;
+      icon?.remove();
     } catch {
       label.textContent = 'Copy failed';
     }
@@ -294,7 +294,7 @@ document.querySelectorAll('[data-copy-link-label]').forEach(label => {
     window.clearTimeout(resetCopyLabel);
     resetCopyLabel = window.setTimeout(() => {
       label.textContent = 'Copy link';
-      if (icon) icon.hidden = false;
+      if (icon && !icon.isConnected) button.insertBefore(icon, label);
     }, 1600);
   });
 });
@@ -322,24 +322,4 @@ document.querySelectorAll('button[data-copy-btn]').forEach(button => {
       button.innerHTML = originalIcon;
     }, 1500);
   });
-});
-
-document.querySelectorAll('[data-canva-scope-impact]').forEach(impactSummary => {
-  const scopePreview = impactSummary.closest('.cms-prose');
-  const checkboxes = [...(scopePreview?.querySelectorAll('input[data-canva-scope]') || [])];
-  if (!checkboxes.length) return;
-
-  const updateImpact = () => {
-    const highest = checkboxes.filter(input => input.checked).reduce((result, input) => {
-      const level = Number(input.dataset.severityLevel);
-      return level > result.level
-        ? { level, label: input.dataset.severityLabel }
-        : result;
-    }, { level: 0, label: '' });
-    impactSummary.textContent = highest.label || 'None selected.';
-    impactSummary.className = 'canva-scope-summary';
-  };
-
-  checkboxes.forEach(input => input.addEventListener('change', updateImpact));
-  updateImpact();
 });

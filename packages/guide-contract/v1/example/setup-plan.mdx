@@ -1,0 +1,64 @@
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+
+export const setupPlan = {
+  id: "setup-time",
+  timelineTitle: "Estimated setup time",
+  paths: [
+    {
+      id: "public-oauth",
+      label: "Use your own OAuth app · Public",
+      steps: [
+        {
+          number: "1",
+          title: "Create the provider app",
+          kind: "manual",
+          estimate: {
+            low: 5,
+            high: 15,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: { low: "The provider account is ready.", high: "Account setup or verification adds time." },
+            sources: [],
+          },
+          dependency: "Provider developer access is available.",
+          parallelizableWith: [],
+        },
+        {
+          id: "provider-review",
+          number: "2",
+          title: "Provider app review",
+          kind: "provider",
+          reviewEstimateRef: "oauth-permission-review",
+          dependency: "Starts after the public app is submitted.",
+          parallelizableWith: [],
+        },
+      ],
+    },
+  ],
+  permissionReview: {
+    id: "oauth-permission-review",
+    summary: "Want to compare permissions and approval time?",
+    appliesToPathIds: ["public-oauth"],
+    estimateModel: {
+      aggregation: "catalog-range",
+      unit: "calendar-day",
+      mode: "elapsed",
+      evidence: "model-estimate",
+      confidence: "low",
+      factors: { low: "The lowest listed permission estimate.", high: "The highest listed permission estimate." },
+    },
+    note: "Planning estimate; the provider publishes no fixed review duration.",
+    references: [{ label: "Provider review guidance", href: "https://provider.example/docs/review" }],
+    permissions: [
+      { id: "profile-read", name: "profile:read", description: "Read basic profile information.", impactLevel: 1, approvalEstimate: { low: 7, high: 7 } },
+      { id: "files-write", name: "files:write", description: "Create or update the user's files.", impactLevel: 3, approvalEstimate: { low: 14, high: 21 } },
+    ],
+  },
+};
+
+<SetupPlan plan={setupPlan} view="timeline" />
+
+<!-- Place the same plan's permission view inside its relevant procedure step. -->
+<SetupPlan plan={setupPlan} view="permission-review" />

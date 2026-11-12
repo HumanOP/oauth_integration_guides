@@ -1,0 +1,227 @@
+---
+import SetupTimelineBars from "./SetupTimelineBars.astro"
+
+type EstimateUnit = 'minute' | 'hour' | 'calendar-day' | 'business-day' | 'week';
+type EstimateMode = 'active' | 'elapsed';
+type EstimateEvidence = 'provider-published' | 'observed' | 'provider-community-report' | 'comparable-workflow' | 'model-estimate';
+
+interface Estimate {
+  low: number;
+  high: number;
+  unit: EstimateUnit;
+  mode: EstimateMode;
+  evidence: EstimateEvidence;
+  confidence: 'low' | 'medium' | 'high';
+  factors: { low: string; high: string };
+  sources: string[];
+  display?: string;
+}
+
+interface PermissionEntry {
+  id: string;
+  name: string;
+  description: string;
+  impactLevel?: number;
+  approvalEstimate?: { low: number; high: number };
+}
+
+interface PermissionReview {
+  id: string;
+  summary?: string;
+  note?: string;
+  appliesToPathIds?: string[];
+  estimateModel?: {
+    aggregation: 'catalog-range' | 'catalog-maximum';
+    unit: EstimateUnit;
+    mode: EstimateMode;
+    evidence: EstimateEvidence;
+    confidence: 'low' | 'medium' | 'high';
+    factors: { low: string; high: string };
+  };
+  references?: { label: string; href: string }[];
+  permissions: PermissionEntry[];
+}
+
+interface SetupPlan {
+  id?: string;
+  showLegend?: boolean;
+  legend?: { agent?: string; manual?: string; provider?: string };
+  timelineTitle?: string;
+  paths?: {
+    id: string;
+    label: string;
+    link?: { label: string; href: string };
+    steps: {
+      id?: string;
+      number: string;
+      title: string;
+      kind: 'agent' | 'manual' | 'provider';
+      estimate?: Estimate;
+      reviewEstimateRef?: string;
+      dependency: string;
+      parallelizableWith: string[];
+      appliesWhen?: string;
+    }[];
+  }[];
+  permissionReview?: PermissionReview;
+}
+
+interface Props {
+  plan: SetupPlan;
+  view?: 'timeline' | 'permission-review' | 'all';
+}
+
+const { plan, view = 'all' } = Astro.props;
+const review = plan.permissionReview;
+if ((!plan.paths || plan.paths.length === 0) && !review) {
+  throw new Error('A setup plan needs at least one timeline path or permission review.');
+}
+if (review && (!review.permissions.length || new Set(review.permissions.map(({ id }) => id)).size !== review.permissions.length)) {
+  throw new Error(`Permission review "${review.id}" needs permissions with unique IDs.`);
+}
+if (review?.estimateModel && !review.references?.length) {
+  throw new Error(`Permission review estimate model "${review.id}" needs at least one visible reference.`);
+}
+if (review?.permissions.some(({ approvalEstimate }) => approvalEstimate) && !review.estimateModel) {
+  throw new Error(`Permission review "${review.id}" has approval estimates but no shared estimate model.`);
+}
+for (const permission of review?.permissions ?? []) {
+  if (permission.impactLevel !== undefined && (!Number.isInteger(permission.impactLevel) || permission.impactLevel < 1 || permission.impactLevel > 5)) {
+    throw new Error(`Permission "${permission.name}" has an impact level outside the supported 1–5 range.`);
+  }
+  if (permission.approvalEstimate && (permission.approvalEstimate.low < 0 || permission.approvalEstimate.high < permission.approvalEstimate.low)) {
+    throw new Error(`Permission "${permission.name}" has an invalid approval estimate range.`);
+  }
+}
+const knownPathIds = new Set((plan.paths ?? []).map(({ id }) => id));
+for (const pathId of review?.appliesToPathIds ?? []) {
+  if (!knownPathIds.has(pathId)) throw new Error(`Permission review "${review?.id}" references unknown path "${pathId}".`);
+}
+
+const deriveEstimate = (model: NonNullable<PermissionReview['estimateModel']>, entries: PermissionEntry[], sources: string[]): Estimate => {
+  const estimates = entries.flatMap((entry) => entry.approvalEstimate ? [entry.approvalEstimate] : []);
+  if (estimates.length !== entries.length) throw new Error('A derived timeline estimate requires an approval estimate for every permission in its review model.');
+  const low = model.aggregation === 'catalog-range'
+    ? Math.min(...estimates.map(({ low }) => low))
+    : Math.max(...estimates.map(({ low }) => low));
+  const high = model.aggregation === 'catalog-range'
+    ? Math.max(...estimates.map(({ high }) => high))
+    : Math.max(...estimates.map(({ high }) => high));
+  return { low, high, ...model, sources };
+};
+
+const paths = (plan.paths ?? []).map((path) => ({
+  ...path,
+  steps: path.steps.map((step) => {
+    let estimate = step.estimate;
+    if (step.reviewEstimateRef) {
+      if (!review || step.reviewEstimateRef !== review.id || !review.estimateModel) {
+        throw new Error(`Timeline step "${step.number}: ${step.title}" references a missing permission review estimate model.`);
+      }
+      if (review.appliesToPathIds?.length && !review.appliesToPathIds.includes(path.id)) {
+        throw new Error(`Permission review "${review.id}" is not applicable to timeline path "${path.id}".`);
+      }
+      if (step.kind !== 'provider') {
+        throw new Error(`Timeline step "${step.number}: ${step.title}" must be a provider wait to derive from a permission review.`);
+      }
+      estimate = deriveEstimate(review.estimateModel, review.permissions, review.references?.map(({ href }) => href) ?? []);
+    }
+    if (!estimate) throw new Error(`Timeline step "${step.number}: ${step.title}" needs an estimate or permission-review reference.`);
+    return { ...step, estimate };
+  }),
+}));
+
+const timeline = plan.paths?.length ? {
+  id: plan.id,
+  showLegend: plan.showLegend,
+  legend: plan.legend,
+  paths,
+} : undefined;
+const approvalColumn = review?.permissions.some(({ approvalEstimate }) => Boolean(approvalEstimate)) ?? false;
+const maxApproval = Math.max(0, ...(review?.permissions.map(({ approvalEstimate }) => approvalEstimate?.high ?? 0) ?? []));
+const unitLabels: Record<EstimateUnit, string> = {
+  minute: 'minutes',
+  hour: 'hours',
+  'calendar-day': 'days',
+  'business-day': 'business days',
+  week: 'weeks',
+};
+const formatEstimate = (estimate: { low: number; high: number }, unit: EstimateUnit) =>
+  `${estimate.low === estimate.high ? estimate.low : `${estimate.low}–${estimate.high}`} ${unitLabels[unit]}`;
+const approvalWidth = (estimate: { low: number; high: number }) =>
+  `${Math.max(12, Math.min(100, (estimate.high / maxApproval) * 100))}%`;
+const permissionEstimateLabel = (estimate: { low: number; high: number }) =>
+  formatEstimate(estimate, review?.estimateModel?.unit ?? 'calendar-day');
+const permissionEstimateAria = (estimate: { low: number; high: number }) =>
+  `Estimated ${permissionEstimateLabel(estimate)}`;
+const permissionClass = (impactLevel?: number) => impactLevel
+  ? `permission-review__name permission-review__name--level-${impactLevel}`
+  : 'permission-review__name';
+const summary = review?.summary ?? (approvalColumn ? 'Want to compare permissions and approval time?' : 'Want to compare permissions?');
+const appliesToLabels = (review?.appliesToPathIds ?? []).map((id) => plan.paths?.find((path) => path.id === id)?.label).filter(Boolean);
+const titleId = (plan.id ?? 'setup-plan') + '-title';
+---
+
+<div class="setup-plan">
+  {timeline && view !== 'permission-review' && (
+    <section class="setup-plan__timeline" aria-labelledby={`${plan.id ?? 'setup-plan'}-title`}>
+      <h3 id={titleId}>{plan.timelineTitle ?? 'Estimated setup time'}</h3>
+      <SetupTimelineBars timeline={timeline} />
+    </section>
+  )}
+
+  {review && view !== 'timeline' && (
+    <details class="permission-review">
+      <summary>{summary}</summary>
+      <div class="permission-review__content">
+        {appliesToLabels.length > 0 && <p class="permission-review__context">Applies to: {appliesToLabels.join(', ')}.</p>}
+        <div class="permission-review__table-scroll">
+          <table class="permission-review__table" aria-label="Permission review comparison">
+            <thead>
+              <tr>
+                <th scope="col">Permission</th>
+                {approvalColumn && <th scope="col">Approval estimate</th>}
+                <th scope="col">What it permits</th>
+              </tr>
+            </thead>
+            <tbody>
+              {review.permissions.map((permission) => (
+                <tr>
+                  <td data-label="Permission">
+                    <code class={permissionClass(permission.impactLevel)}>
+                      {permission.name}
+                    </code>
+                  </td>
+                  {approvalColumn && (
+                    <td data-label="Approval estimate">
+                      {permission.approvalEstimate ? (
+                        <div class="permission-review__approval" aria-label={permissionEstimateAria(permission.approvalEstimate)}>
+                          <span class="permission-review__track">
+                            <span class="permission-review__bar" style={`--approval-width:${approvalWidth(permission.approvalEstimate)}`}></span>
+                            <span class="permission-review__label">{permissionEstimateLabel(permission.approvalEstimate)}</span>
+                          </span>
+                        </div>
+                      ) : <span class="permission-review__unspecified">Not estimated</span>}
+                    </td>
+                  )}
+                  <td data-label="What it permits">{permission.description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {(review.note || review.references?.length) && (
+          <blockquote class="permission-review__references">
+            <p>
+              {review.note}
+              {review.note && review.references?.length ? ' ' : ''}
+              {review.references?.map((reference, index) => (
+                <>{index > 0 ? ' · ' : ''}<a href={reference.href}>{reference.label}</a></>
+              ))}
+            </p>
+          </blockquote>
+        )}
+      </div>
+    </details>
+  )}
+</div>

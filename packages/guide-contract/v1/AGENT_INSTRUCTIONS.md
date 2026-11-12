@@ -27,6 +27,7 @@ Use normal Markdown/MDX for paragraphs, links, ordered and unordered lists, emph
 import Note from "../../components/ArticleBlocks/Note.astro"
 import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
 import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
 ```
 
 - Notes: `<Note text="..." />` (optional `label` prop defaults to `NOTE:`).
@@ -35,6 +36,42 @@ import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
 
 Keep image paths and filenames stable and descriptive. Do not embed screenshots as data URLs or use remote image URLs. Each referenced screenshot must be included in the returned `images/` directory. The publisher maps those files to `frontend/src/assets/images/article/<slug>/`, which is served at `/images/article/<slug>/` by the current Astro configuration.
 
+## Content structure and spacing
+
+The shared guide template owns the vertical space between content blocks. Components own only the spacing between their internal parts. Do not add spacer paragraphs, `<br>` elements, inline margins, padding, or one-off spacing classes to tune a guide.
+
+- Wrap each top-level `<h2>` section and its content in `<section className="guide-content-section" aria-labelledby="...">`. The heading ID must match `aria-labelledby`.
+- Put each numbered procedure step in its own `<section className="guide-step-section" aria-labelledby="...">`. Keep that step's explanation, lists, screenshots, code, and actor note inside the section.
+- Use `<div className="guide-step__details">` only to group closely related instructions within one step, such as an ordered list. Do not use it to create space around a component.
+- Keep blocks in their semantic order. The template supplies the gaps between headings, paragraphs, lists, steps, and components; do not insert empty elements to increase a gap.
+- Embedded components such as `SetupPlan`, `InteractiveWalkthrough`, `GuideImage`, `CodeBlock`, and `Note` must not need an outer margin from guide MDX. Their internal spacing is component-owned; the surrounding section or article stack supplies the space before and after them.
+- Before returning a guide, inspect the rendered page at desktop and narrow widths. Check that each heading is visually grouped with the content it introduces, list items remain grouped, each step reads as one unit, and embedded widgets do not create an extra gap on top of their parent section's gap.
+
+Spacing intent: body blocks use a compact 16px rhythm; related list items use 8px; step contents use 16px; separate numbered steps and major sections use 40px. Subsection headings have 40px before them and 16px before the step or content they introduce. A component may use 4px, 8px, or 12px gaps internally when those parts form one widget.
+
+## Shared setup plan and permission review
+
+For new guides, define one `setupPlan` object in `guide.mdx` and validate it against `setup-plan.schema.json`. Render that same object in both locations with the shared `SetupPlan` component:
+
+```mdx
+<SetupPlan plan={setupPlan} view="timeline" />
+<SetupPlan plan={setupPlan} view="permission-review" />
+```
+
+Put the timeline view in “Before you start.” Put the permission-review view inside the step where readers choose or review permissions. The two views are projections of one data object: never hand-author a second table or copy an approval duration into a separate timeline estimate.
+
+- Add one path per genuinely distinct setup method, including managed OAuth, API keys, or other methods only when that guide supports them. One path needs no chooser links. The shared timeline layout adapts to one or many paths.
+- Render path-navigation buttons only for multiple primary methods, and link each to its matching guide section. Present a secondary alternative as a short linked suggestion, not an equal-weight path button.
+- Each timed step records its number, concise title, owner (`agent`, `manual`, or `provider`), estimate, dependency, and parallel work. Each estimate includes a range, unit, active or elapsed mode, evidence, confidence, assumptions, and sources. Use a sourced estimate or a clearly identified model estimate; do not invent provider commitments.
+- A step whose duration is derived from a permission review uses `reviewEstimateRef` with the permission review's ID instead of duplicating an estimate. The review model explicitly defines its aggregation rule, units, evidence, assumptions, and sources. The component derives the timeline wait from the per-permission estimates and rejects missing or path-inapplicable references.
+- Add `permissionReview` only when permissions/scopes need comparison. Entries contain stable IDs, permission names, and plain-language descriptions. Add an impact level or approval estimate only when useful and supported. The approval column is hidden when no entries have estimates; rows with partial estimates are clearly marked.
+- `appliesToPathIds` limits the review model to relevant paths. This prevents a public app review estimate from appearing to apply to a managed OAuth or API-key path.
+- Add references in the review disclosure so readers can inspect where permission descriptions and estimates come from. State whether an estimate is provider-published, observed, or a planning model, and include the relevant caveat.
+- If a guide has no meaningful duration estimates, omit the timeline view. If it has no permission model, omit the review view. If permissions exist but approval timing is unknown, show the permissions without an approval estimate rather than guessing.
+- The shared review table owns its disclosure, source note, desktop table, and narrow-screen cards. Do not recreate or style the table in guide MDX.
+
+Use only `setup-plan.schema.json` and the shared `SetupPlan` component for setup timing and permission comparison. Do not import or render the internal timeline-bar renderer directly. See `example/setup-plan.mdx` for the canonical pattern.
+
 ## Quality requirements
 
 - Keep all provider-specific article content in `guide.mdx`; do not edit shared components or styles.
@@ -42,4 +79,4 @@ Keep image paths and filenames stable and descriptive. Do not embed screenshots 
 - Use meaningful screenshot alt text. Crop captures to the relevant UI and remove credentials, tokens, personal data, and unrelated browser chrome.
 - Return no fabricated steps or credentials. Mark uncertain provider behavior for human review instead of guessing.
 
-The consuming workflow must validate frontmatter against `guide-frontmatter.schema.json`, compile the MDX, verify local image references exist, and confirm the TOC IDs match the rendered headings before publication. The contract files define these checks; the validator itself is a separate implementation task.
+The consuming workflow must validate frontmatter against `guide-frontmatter.schema.json`, validate setup data against `setup-plan.schema.json`, compile the MDX, verify local image references exist, confirm the TOC IDs match the rendered headings, and check that content sections and numbered steps follow this spacing contract before publication. Cross-reference validation must confirm each `reviewEstimateRef` resolves to a model applicable to that path. The contract files define these checks; automated layout validation remains a separate implementation task.

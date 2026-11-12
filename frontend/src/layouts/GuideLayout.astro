@@ -16,6 +16,23 @@ import TableOfContents from '../components/TableOfContents.astro';
 import Footer from '../components/Footer.astro';
 const { title, readTime, toc = [] } = Astro.props;
 ---
+<style is:global>
+  /* Article flow owns component spacing; component styles own only internal spacing. */
+  article .cms-prose > section.guide-walkthrough {
+    margin-block:var(--guide-space-8, 32px) var(--guide-space-10, 40px);
+  }
+  .cms-prose .guide-content-section > .guide-walkthrough,
+  .cms-prose .guide-step-section > .guide-walkthrough {
+    margin:0;
+  }
+  .cms-prose > .setup-timeline {
+    margin-block-start:var(--guide-space-4, 16px);
+  }
+  .cms-prose .guide-content-section > .setup-timeline,
+  .cms-prose .guide-step-section > .setup-timeline {
+    margin:0;
+  }
+</style>
 <!doctype html>
 <html class="__variable_d57af7 __variable_4dc837 __variable_a06275" lang="en" style="--announcement-topbar-height:0px">
   <head>
@@ -30,7 +47,7 @@ const { title, readTime, toc = [] } = Astro.props;
     <link rel="preload" href="/fonts/next/bb3ef058b751a6ad-s.p.woff2" as="font" crossorigin type="font/woff2" />
     <title>{title} | Composio</title>
   </head>
-  <body class="overflow-x-hidden">
+  <body class="overflow-x-hidden guide-page">
     <Fragment set:html={beforeHeader} />
     <Header />
     <Fragment set:html={afterHeader} />
