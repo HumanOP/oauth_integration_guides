@@ -5,20 +5,263 @@ destination: internal
 readTime: 3
 draft: false
 toc:
-  - id: setting-up-canva
-    label: "Setting up Canva"
-  - id: step-1-create-an-integration
-    label: "Step 1: Create an integration"
-  - id: step-2-copy-the-oauth-credentials
-    label: "Step 2: Copy the OAuth Credentials"
-  - id: step-3-set-the-authorized-redirect-uri
-    label: "Step 3: Set the Authorized Redirect URI"
-  - id: creating-the-auth-config-in-composio
-    label: "Creating the Auth Config in Composio"
+  - id: interactive-walkthrough
+    label: "Interactive walkthrough"
+  - id: before-you-start
+    label: "Before you start"
+  - id: use-your-own-oauth-app
+    label: "Use your own OAuth app"
+  - id: set-up-canva
+    label: "Set up Canva"
+  - id: configure-composio
+    label: "Configure Composio"
+  - id: connect-your-canva-account
+    label: "Connect your Canva account"
+  - id: verify-the-connection
+    label: "Verify the connection"
+  - id: use-composio-managed-oauth
+    label: "Use Composio-managed OAuth"
+  - id: production-readiness
+    label: "Production readiness"
 ---
 
 import Note from "../../components/ArticleBlocks/Note.astro"
 import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
 import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
 
-<p>In this guide, I will share the process for customizing the auth config for Canva. So, let&#39;s begin.</p><h2 id="setting-up-canva">Setting up Canva</h2><p>In this section, we’ll go through the process of creating an integration and setting up Canva to access the Client ID and Client Secret.</p><Note text="If you already have an integration in Canva and can access the Client ID and Client Secret, you can skip to Step 3." /><h2 id="step-1-create-an-integration">Step 1: Create an integration</h2><p>Log in to the <a href="https://www.canva.com/developers/">Developer Portal</a>, navigate to the <a href="https://www.canva.com/developers/integrations">Your Integrations</a> page, and click on <strong>Create an integration</strong>.</p><GuideImage src="/images/article/JymofGj19PplB5wRc5mOoiVKeoM.png" /><p>We need to create an integration to obtain the Client ID and Client Secret.</p><p>You can create two different types of integrations:</p><ol><li><p><strong>Public Integration:</strong> This feature is accessible to anyone using Canva. It needs to be approved by the Canva team before you start using it.</p></li><li><p><strong>Private Integration:</strong> This is a private feature that can only be used by the team. You&#39;ll require a Canva Enterprise Plan to create this integration.</p></li></ol><GuideImage src="/images/article/v1se9T3p04GSPdIhAUd5kmFeT0.png" /><p>For this guide, we&#39;ll use a public integration, but you can also use a private integration if you have a Canva Enterprise Plan.</p><h2 id="step-2-copy-the-oauth-credentials">Step 2: Copy the OAuth Credentials</h2><p>Once your integration is created, you can easily access the Client ID and Client Secret.</p><ol><li><p>Navigate to your newly created integration.</p></li><li><p>Under the <strong>Configuration</strong> tab, under <strong>Credentials</strong>, you can find the Client ID and Client Secret.</p></li></ol><GuideImage src="/images/article/D7u6F8HdsHzu2LAxmP4fpAli0.png" /><h2 id="step-3-set-the-authorized-redirect-uri">Step 3: Set the Authorized Redirect URI</h2><p>You’ll also need to configure the Authorized Redirect URI of the application to point to Composio’s callback URL.</p><p>In the <strong>Authentication</strong> tab, under <strong>Authorized Redirects</strong>, add the following URL:</p><CodeBlock code="https://backend.composio.dev/api/v3/toolkits/auth/callback" /><GuideImage src="/images/article/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png" /><p>Now, you can configure some additional items like the integration scope in the <strong>Scopes</strong> tab as needed, and then submit it for review. If everything goes well, it will be accepted, and you&#39;ll be all set.</p><GuideImage src="/images/article/CuEzVb4ywksgRRqSneHEmgXFzc0.png" /><p>That&#39;s all you need to set up on the Canva side.</p><h2 id="creating-the-auth-config-in-composio">Creating the Auth Config in Composio</h2><p>With your OAuth credentials ready, navigate to the Composio dashboard for your project to configure the authentication settings for Canva.</p><ol><li><p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p></li></ol><GuideImage src="/images/article/oBB281zBx2iD4M5JVYog0Fmy8g.png" /><p>In the sidebar that opens, select Canva as your toolkit. Ensure the authentication is set to <strong>OAuth2</strong> as the default. There is no support for <strong>Bearer Token</strong> with Canva.</p><GuideImage src="/images/article/RlLy1443ej6lpxemY0O38c8Vc.png" /><ol><li><p>Paste the Client ID and Client Secret you just copied from Canva into their respective fields.</p></li></ol><GuideImage src="/images/article/u1yfe06NaaOFT7gbzBpQCq8Upk.png" /><p>Then, click <strong>Create Canva Auth Config</strong>.</p><p>Once you have set up the auth config for Canva, you can go to the <strong>Manage Auth Config</strong> tab to make changes to any auth config fields. Here, you can also customise the auth scopes if needed. Default scopes are already pre-filled for most apps.</p><GuideImage src="/images/article/BRFiqAX1PO34tCHPS0cm8tCBid0.png" /><p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p><p>Your custom Canva auth config is now ready to go! 🚀</p>
+export const canvaSetupPlan = {
+  id: "setup-time-estimates",
+  legend: {
+    agent: "Can be done by agent",
+    manual: "Manual step",
+    provider: "Canva approval wait",
+  },
+  paths: [
+    {
+      id: "public-oauth",
+      label: "Use your own OAuth app · Public",
+      steps: [
+        { number: "0", title: "Canva MFA setup", kind: "manual", estimate: { low: 5, high: 20, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "MFA is already enabled or the account can be verified quickly.", high: "A Canva password, email verification, MFA setup, and backup-code storage are needed." }, sources: ["https://www.canva.dev/docs/apps/prerequisites/"] }, dependency: "Required before using Canva REST APIs.", parallelizableWith: [] },
+        { number: "1", title: "Create the Canva integration", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Developer Portal is accessible and standard settings are sufficient.", high: "Portal navigation or account setup adds time." }, sources: [] }, dependency: "After access to Canva's Developer Portal.", parallelizableWith: [] },
+        { number: "2", title: "Retrieve OAuth credentials", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Client ID and secret are visible in the Configuration tab.", high: "Finding the integration or handling one-time secret visibility takes longer." }, sources: ["https://www.canva.dev/docs/apps/rest-apis/authentication/"] }, dependency: "After integration creation. Store the secret securely.", parallelizableWith: [] },
+        { number: "3", title: "Select the app scopes", kind: "agent", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The use case and minimum permissions are documented.", high: "Reviewing permission descriptions or mapping features to scopes takes longer." }, sources: ["https://www.canva.dev/docs/apps/app-review-process/"] }, dependency: "Requires the product's approved use case and minimum scopes.", parallelizableWith: [] },
+        { number: "4", title: "Add the callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Add the supplied Composio callback URL to Authorized Redirects.", high: "Locating settings or correcting a mismatch adds time." }, sources: ["https://www.canva.dev/docs/apps/rest-apis/authentication/"] }, dependency: "After integration creation; required before a successful OAuth redirect.", parallelizableWith: [] },
+        { number: "5", title: "Submit the public app", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "App details, redirect, and scopes are ready.", high: "Final checks and the submission confirmation take a few minutes." }, sources: ["https://www.canva.dev/docs/apps/app-review-process/"] }, dependency: "After app configuration. Review starts after submission.", parallelizableWith: [] },
+        { id: "public-app-review", number: "P", title: "Canva Public app approval", kind: "provider", reviewEstimateRef: "canva-public-scopes", dependency: "Starts after submission; public availability waits for approval.", parallelizableWith: ["Create the Composio Auth Config", "Enter credentials and save"], appliesWhen: "Public app path only." },
+        { number: "6", title: "Create the Composio Auth Config", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Select Canva and OAuth2 in the intended Composio project.", high: "Project navigation or toolkit selection takes extra time." }, sources: [] }, dependency: "Can be prepared while Canva reviews the public app.", parallelizableWith: ["Canva Public app review"] },
+        { number: "7", title: "Enter credentials and save", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Paste the Client ID and Client Secret and save the Auth Config.", high: "Credential retrieval, scope changes, or form corrections add time." }, sources: [] }, dependency: "Can be prepared during Public review; connect when the app is usable.", parallelizableWith: ["Canva Public app review"] },
+        { number: "8", title: "Connect the Canva account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The owner is signed in and approves the expected permissions.", high: "Sign-in, MFA, account selection, or consent review needs extra interaction." }, sources: [] }, dependency: "After the Auth Config is saved and the selected app path is usable.", parallelizableWith: [] },
+        { number: "9", title: "Verify the connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Confirm Active status in Composio.", high: "A safe read-only action or troubleshooting adds time." }, sources: [] }, dependency: "After account authorization.", parallelizableWith: [] },
+      ],
+    },
+    {
+      id: "managed-oauth",
+      label: "Use Composio-managed OAuth",
+      steps: [
+        { number: "1", title: "Create the managed Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Select Canva, OAuth2, and Composio Managed in the project.", high: "Project or scope configuration takes longer." }, sources: [] }, dependency: "No Canva registration, custom credentials, or Canva review wait.", parallelizableWith: [] },
+        { number: "2", title: "Review the permissions", kind: "manual", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Provided scopes match the intended use.", high: "Checking or adjusting permissions takes longer." }, sources: [] }, dependency: "Before saving the Auth Config.", parallelizableWith: [] },
+        { number: "3", title: "Connect the Canva account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The owner is signed in and approves consent.", high: "Sign-in, MFA, account selection, or consent review adds time." }, sources: [] }, dependency: "After saving the Auth Config; access is limited to granted permissions.", parallelizableWith: [] },
+        { number: "4", title: "Verify the connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Confirm Active status.", high: "A safe read-only action or troubleshooting adds time." }, sources: [] }, dependency: "After authorization.", parallelizableWith: [] },
+      ],
+    },
+  ],
+  permissionReview: {
+    id: "canva-public-scopes",
+    summary: "Want to compare permissions and approval time?",
+    appliesToPathIds: ["public-oauth"],
+    estimateModel: {
+      aggregation: "catalog-range",
+      unit: "calendar-day",
+      mode: "elapsed",
+      evidence: "model-estimate",
+      confidence: "low",
+      factors: {
+        low: "Lowest listed scope estimate in this guide's planning model.",
+        high: "Highest listed scope estimate; app complexity or review feedback may extend review.",
+      },
+    },
+    note: "Composio estimate; Canva publishes no fixed approval time.",
+    references: [{ label: "Canva app review details", href: "https://www.canva.dev/docs/apps/app-review-process/" }],
+    permissions: [
+      {"id":"asset-read","name":"asset:read","description":"View metadata for the user’s assets.","impactLevel":1,"approvalEstimate":{"low":14,"high":14}},
+      {"id":"asset-write","name":"asset:write","description":"Upload, update, or delete assets for the user.","impactLevel":5,"approvalEstimate":{"low":42,"high":42}},
+      {"id":"brandtemplate-content-read","name":"brandtemplate:content:read","description":"Read the content of the user’s brand templates.","impactLevel":4,"approvalEstimate":{"low":35,"high":35}},
+      {"id":"brandtemplate-content-write","name":"brandtemplate:content:write","description":"Publish brand templates associated with the user’s brand.","impactLevel":5,"approvalEstimate":{"low":42,"high":42}},
+      {"id":"brandtemplate-meta-read","name":"brandtemplate:meta:read","description":"View metadata for the user’s brand templates.","impactLevel":2,"approvalEstimate":{"low":21,"high":21}},
+      {"id":"collaboration-event","name":"collaboration:event","description":"Receive webhook notifications about events relevant to the user.","impactLevel":3,"approvalEstimate":{"low":28,"high":28}},
+      {"id":"comment-read","name":"comment:read","description":"View comments on the user’s designs and related metadata.","impactLevel":3,"approvalEstimate":{"low":28,"high":28}},
+      {"id":"comment-write","name":"comment:write","description":"Create comments and replies on the user’s designs.","impactLevel":4,"approvalEstimate":{"low":35,"high":35}},
+      {"id":"design-content-read","name":"design:content:read","description":"View the contents of the user’s designs.","impactLevel":4,"approvalEstimate":{"low":35,"high":35}},
+      {"id":"design-content-write","name":"design:content:write","description":"Create designs on the user’s behalf.","impactLevel":5,"approvalEstimate":{"low":42,"high":42}},
+      {"id":"design-meta-read","name":"design:meta:read","description":"View metadata for the user’s designs.","impactLevel":2,"approvalEstimate":{"low":21,"high":21}},
+      {"id":"email","name":"email","description":"Read the user’s email address through OpenID Connect.","impactLevel":2,"approvalEstimate":{"low":21,"high":21}},
+      {"id":"folder-permission-write","name":"folder:permission:write","description":"Set, update, or remove permissions on the user’s folders.","impactLevel":5,"approvalEstimate":{"low":42,"high":42}},
+      {"id":"folder-read","name":"folder:read","description":"View metadata and contents of the user’s folders, including Projects.","impactLevel":3,"approvalEstimate":{"low":28,"high":28}},
+      {"id":"folder-write","name":"folder:write","description":"Add, move, remove, or edit the user’s folders.","impactLevel":4,"approvalEstimate":{"low":35,"high":35}},
+      {"id":"openid","name":"openid","description":"Read user information through OpenID Connect.","impactLevel":1,"approvalEstimate":{"low":14,"high":14}},
+      {"id":"profile","name":"profile","description":"Read user profile information through OpenID Connect.","impactLevel":2,"approvalEstimate":{"low":21,"high":21}},
+      {"id":"profile-read","name":"profile:read","description":"Read the user’s profile and account information.","impactLevel":2,"approvalEstimate":{"low":21,"high":21}},
+    ],
+  },
+};
+
+<p>In this guide, I will share the process for customizing the auth config for Canva. So, let&#39;s begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="Create your Canva OAuth configuration"
+  steps={[
+    { image: "/images/article/canva/JymofGj19PplB5wRc5mOoiVKeoM.png", alt: "Canva developer portal with the Create an integration button highlighted", title: "Canva: Create an integration", fit: "contain" },
+    { image: "/images/article/canva/v1se9T3p04GSPdIhAUd5kmFeT0.png", alt: "Canva integration setup screen", title: "Canva: Choose an integration type" },
+    { image: "/images/article/canva/D7u6F8HdsHzu2LAxmP4fpAli0.png", alt: "Canva configuration page showing OAuth credentials", title: "Canva: Copy the OAuth credentials" },
+    { image: "/images/article/canva/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png", alt: "Canva authorized redirects configuration", title: "Canva: Set the redirect URL" },
+    { image: "/images/article/canva/CuEzVb4ywksgRRqSneHEmgXFzc0.png", alt: "Canva integration scopes and review controls", title: "Canva: Review scopes and submit" },
+    { image: "/images/article/canva/oBB281zBx2iD4M5JVYog0Fmy8g.png", alt: "Composio dashboard starting a new Canva auth configuration", title: "Composio: Start an auth configuration" },
+    { image: "/images/article/canva/RlLy1443ej6lpxemY0O38c8Vc.png", alt: "Composio auth configuration set to OAuth2", title: "Composio: Select OAuth2" },
+    { image: "/images/article/canva/u1yfe06NaaOFT7gbzBpQCq8Upk.png", alt: "Composio form for entering Canva client credentials", title: "Composio: Enter the credentials" },
+    { image: "/images/article/canva/BRFiqAX1PO34tCHPS0cm8tCBid0.png", alt: "Composio page showing the completed Canva auth configuration", title: "Composio: Create and save the configuration" },
+  ]}
+ />
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<ul>
+  <li>Sign in to the Composio project where this Auth Config will live.</li>
+  <li>Open Canva's Developer Portal. If you do not have access, ask the team owner or administrator to grant it.</li>
+  <li>For the “Use your own OAuth app” path, complete <a href="#canva-account-security">Step 0</a> before using Canva REST APIs.</li>
+  <li>Public integrations go through Canva's <a href="https://www.canva.dev/docs/apps/app-review-process/">review process</a>.</li>
+</ul>
+
+  <SetupPlan plan={canvaSetupPlan} view="timeline" />
+  {canvaSetupPlan.paths.length > 1 && <blockquote><p>You can also use <a href="#use-composio-managed-oauth">Composio Managed OAuth</a> to simply test the feature.</p></blockquote>}
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own OAuth app</h2>
+
+<p>Choose this path when you need to control the Canva app registration and credentials. You will create the Canva integration, configure its redirect and scopes, then add your credentials to a Composio Auth Config.</p>
+
+<h3 id="set-up-canva">Set up Canva</h3>
+
+<section className="guide-step-section" aria-labelledby="canva-step-0">
+<p id="canva-account-security" className="guide-step"><strong id="canva-step-0" className="guide-step__title">Step 0: Set up Canva account security</strong>{' '}Canva requires MFA before you use its REST APIs. If MFA isn’t enabled on your account, complete these steps first:</p>
+<div className="guide-step__details">
+<ol>
+  <li>If you use Google sign-in, open <strong>Your account → Account and security → Password</strong> and create a Canva password.</li>
+  <li>Verify your Canva account using the confirmation email.</li>
+  <li>Open <strong>Account and security → Multi-Factor Authentication (MFA)</strong>, choose an authenticator app or SMS, confirm your password, and enter the verification code.</li>
+  <li>Finish setup, then copy your backup codes and store them securely.</li>
+</ol>
+</div>
+<p>MFA isn’t available for SSO-managed accounts; follow your organization’s sign-in policy. See Canva’s <a href="https://www.canva.dev/docs/apps/prerequisites/">developer prerequisites</a> and <a href="https://www.canva.com/help/login-verification/">MFA setup instructions</a>.</p>
+<Note text="You have to do this manually." label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="canva-step-1">
+<p className="guide-step"><strong id="canva-step-1" className="guide-step__title">Step 1: Create an integration</strong>{' '}In the <a href="https://www.canva.com/developers/">Canva Developer Portal</a>, open <a href="https://www.canva.com/developers/integrations">Your Integrations</a> and select <strong>Create an integration</strong>.</p>
+<GuideImage src="/images/article/canva/JymofGj19PplB5wRc5mOoiVKeoM.png" alt="Canva Developer Portal with Create an integration highlighted" />
+
+<div className="guide-step__details">
+<p>Canva offers two integration types:</p>
+<ul>
+  <li><strong>Public:</strong> Available to Canva users generally; Canva reviews it before release.</li>
+  <li><strong>Private:</strong> Available only to your team and requires a Canva Enterprise plan.</li>
+</ul>
+<p>Choose <strong>Public</strong> for this guide.</p>
+</div>
+<GuideImage src="/images/article/canva/v1se9T3p04GSPdIhAUd5kmFeT0.png" alt="Canva integration setup screen for choosing visibility" />
+<Note text="This can be done by an authorized agent." label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="canva-step-2">
+<p className="guide-step"><strong id="canva-step-2" className="guide-step__title">Step 2: Retrieve the credentials</strong>{' '}Open the integration's <strong>Configuration</strong> tab and copy its Client ID and Client Secret. Store the secret securely; do not put it in client-side code or share it in a guide link. Canva's <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">OAuth setup</a> requires an app client secret.</p>
+<GuideImage src="/images/article/canva/D7u6F8HdsHzu2LAxmP4fpAli0.png" alt="Canva configuration page showing the OAuth credentials" />
+<Note text="This can be done by an authorized agent." label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="canva-step-3">
+<p id="scope-access-and-review" className="guide-step"><strong id="canva-step-3" className="guide-step__title">Step 3: Choose scopes</strong>{' '}In Canva’s <strong>Scopes</strong> tab, select the minimum permissions your integration needs. The table is a reference; choose scopes in your Canva app.</p>
+
+<SetupPlan plan={canvaSetupPlan} view="permission-review" />
+
+<Note text="You have to do this manually." label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="canva-step-4">
+<p className="guide-step"><strong id="canva-step-4" className="guide-step__title">Step 4: Add Composio's callback URL</strong>{' '}In Canva's <strong>Authentication</strong> settings, add this value under <strong>Authorized Redirects</strong>:</p>
+<CodeBlock code="https://backend.composio.dev/api/v3/toolkits/auth/callback" />
+<p>Add the callback URL exactly as shown; a mismatch prevents the OAuth redirect from completing. <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">Canva OAuth redirect requirements</a>.</p>
+<GuideImage src="/images/article/canva/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png" alt="Canva authorized redirects configuration" />
+<Note text="This can be done by an authorized agent." label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="canva-step-5">
+<p className="guide-step"><strong id="canva-step-5" className="guide-step__title">Step 5: Submit the public integration for review</strong>{' '}After choosing the required scopes, submit the public integration for review. Canva says review duration varies with app complexity and feedback and does not publish an average. <a href="https://www.canva.dev/docs/apps/app-review-process/">Canva app review process</a>.</p>
+<GuideImage src="/images/article/canva/CuEzVb4ywksgRRqSneHEmgXFzc0.png" alt="Canva integration scopes and review controls" />
+<Note text="This can be done by an authorized agent." label="" />
+<p>That's all you need to set up on the Canva side.</p>
+
+</section>
+
+<h3 id="configure-composio">Configure Composio</h3>
+
+<section className="guide-step-section" aria-labelledby="canva-step-6">
+<p className="guide-step"><strong id="canva-step-6" className="guide-step__title">Step 6: Select Canva and OAuth2</strong>{' '}In your Composio project, click <strong>Create Auth Config</strong>. In the sidebar that opens, select Canva as your toolkit and ensure the authentication method is set to <strong>OAuth2</strong>. Canva does not support the Bearer Token method.</p>
+<GuideImage src="/images/article/canva/oBB281zBx2iD4M5JVYog0Fmy8g.png" alt="Composio dashboard starting a new Canva auth configuration" />
+<GuideImage src="/images/article/canva/RlLy1443ej6lpxemY0O38c8Vc.png" alt="Composio auth configuration set to OAuth2" />
+<Note text="This can be done by an authorized agent." label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="canva-step-7">
+<p className="guide-step"><strong id="canva-step-7" className="guide-step__title">Step 7: Enter your Canva credentials</strong>{' '}Paste the Client ID and Client Secret you copied from Canva into their respective fields. Keep the default scopes unless your use case needs a narrower or different set, and make sure the Canva app allows each requested scope. Then click <strong>Create Canva Auth Config</strong>.</p>
+<GuideImage src="/images/article/canva/u1yfe06NaaOFT7gbzBpQCq8Upk.png" alt="Composio form for entering Canva client credentials" />
+<p>After the Auth Config is created, use <strong>Manage Auth Config</strong> to edit its fields or scopes. Default scopes are prefilled.</p>
+<GuideImage src="/images/article/canva/BRFiqAX1PO34tCHPS0cm8tCBid0.png" alt="Composio page showing the completed Canva auth configuration" />
+<p>Copy the Auth Config ID, which starts with <code>ac_</code>, and store it in your server-side configuration or secret manager.</p>
+<Note text="This can be done by an authorized agent." label="" />
+<p>Your custom Canva auth config is now ready to go! 🚀</p>
+
+</section>
+
+<h3 id="connect-your-canva-account">Connect your Canva account</h3>
+
+<p>Open the saved Auth Config and start a connection for the intended Composio user. Sign in to Canva if prompted, review the requested access, and approve only if the account and permissions are correct.</p>
+<p>Access is limited to the permissions granted.</p>
+<p><a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">Canva OAuth consent flow</a>.</p>
+<Note text="You have to sign in as the Canva account owner and approve the requested access manually." label="" />
+
+<h3 id="verify-the-connection">Verify the connection</h3>
+
+<p>In Composio, confirm the connected account status is <strong>Active</strong>. If your project exposes a safe read-only Canva action such as <strong>Who Am I</strong>, run it and confirm it returns the expected Canva account. Stop if it returns data for a different account or fails for a permissions reason; recheck the selected account and granted scopes before reconnecting.</p>
+<p><a href="https://docs.composio.dev/toolkits/canva">Canva actions in Composio</a>.</p>
+<Note text="This can be done by an authorized agent." label="" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-composio-managed-oauth">
+<h2 id="use-composio-managed-oauth">Use Composio-managed OAuth</h2>
+
+<p>Choose this path if you do not need to register your own Canva OAuth app or control its consent-screen identity. Composio provides the OAuth app; you do not create Canva credentials or add the custom callback URL.</p>
+<ol>
+  <li>In the Composio project, create an Auth Config and select the Canva toolkit.</li>
+  <li>Choose <strong>OAuth2</strong> and <strong>Composio Managed</strong>. Keep the provided scopes unless your use case requires a change, and check that those permissions fit the work you plan to do.</li>
+  <li>Save the Auth Config, then start a connection and complete Canva sign-in and consent.</li>
+  <li>Confirm the connected account is <strong>Active</strong>. Where available, run a safe read-only Canva action to check the selected account.</li>
+</ol>
+<p>Composio-managed OAuth for Canva is listed in the <a href="https://docs.composio.dev/toolkits/canva">Canva toolkit documentation</a>.</p>
+<Note text="This can be done by an authorized agent." label="" />
+<Note text="You have to sign in as the Canva account owner and approve access manually." label="" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+
+<ol>
+  <li>For the own OAuth path, add the Canva Client Secret and Composio project API key to your backend's secret manager. Read them from server-side code only; never bundle them into the browser app. See <a href="https://docs.composio.dev/docs/production-readiness">Composio's secret-storage guidance</a>.</li>
+  <li>Use separate Composio projects for development and production so their API keys, Auth Configs, connected accounts, and logs stay separate. <a href="https://docs.composio.dev/docs/production-readiness">Composio's environment guidance</a>.</li>
+  <li>In Canva's Scopes settings and Composio's <strong>Manage Auth Config</strong>, keep only the permissions your product's Canva actions need.</li>
+  <li>When a user disconnects Canva, revoke that connected account in Composio using the Connected Accounts revoke operation. Upstream token revocation is best effort and depends on toolkit support. See the <a href="https://docs.composio.dev/docs/auth-configuration/connected-accounts">Connected Accounts documentation</a>.</li>
+</ol>
+</section>

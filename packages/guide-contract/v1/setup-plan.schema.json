@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:oauth-integration-guides:setup-plan:v1",
+  "title": "Guide setup plan",
+  "description": "One structured source for estimated setup timelines and optional permission review tables. A permission review can provide estimates used by a referenced provider-wait step.",
+  "type": "object",
+  "additionalProperties": false,
+  "anyOf": [
+    { "required": ["paths"] },
+    { "required": ["permissionReview"] }
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "timelineTitle": { "type": "string", "minLength": 1 },
+    "showLegend": { "type": "boolean", "default": true },
+    "legend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": { "type": "string", "minLength": 1 },
+        "manual": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 }
+      }
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/path" }
+    },
+    "permissionReview": { "$ref": "#/$defs/permissionReview" }
+  },
+  "$defs": {
+    "estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["low", "high", "unit", "mode", "evidence", "confidence", "factors", "sources"],
+      "properties": {
+        "low": { "type": "number", "minimum": 0 },
+        "high": { "type": "number", "minimum": 0, "description": "Upper bound; must be greater than or equal to low." },
+        "unit": { "enum": ["minute", "hour", "calendar-day", "business-day", "week"] },
+        "mode": { "enum": ["active", "elapsed"], "description": "Hands-on work time or elapsed waiting time." },
+        "evidence": { "enum": ["provider-published", "observed", "provider-community-report", "comparable-workflow", "model-estimate"] },
+        "confidence": { "enum": ["low", "medium", "high"] },
+        "factors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["low", "high"],
+          "properties": {
+            "low": { "type": "string", "minLength": 1 },
+            "high": { "type": "string", "minLength": 1 }
+          }
+        },
+        "sources": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "display": { "type": "string", "minLength": 1, "description": "Optional concise duration label override; does not change width calculation." }
+      }
+    },
+    "path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "steps"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "label": { "type": "string", "minLength": 1 },
+        "link": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "href"],
+          "properties": {
+            "label": { "type": "string", "minLength": 1 },
+            "href": { "type": "string", "pattern": "^#[A-Za-z0-9][A-Za-z0-9._:-]*$" }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "title", "kind", "dependency", "parallelizableWith"],
+      "oneOf": [
+        { "required": ["estimate"], "not": { "required": ["reviewEstimateRef"] } },
+        { "required": ["reviewEstimateRef"], "not": { "required": ["estimate"] } }
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "number": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["agent", "manual", "provider"] },
+        "estimate": { "$ref": "#/$defs/estimate" },
+        "reviewEstimateRef": { "type": "string", "minLength": 1 },
+        "dependency": { "type": "string" },
+        "parallelizableWith": { "type": "array", "items": { "type": "string" } },
+        "appliesWhen": { "type": "string" }
+      }
+    },
+    "permissionReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "permissions"],
+      "allOf": [
+        {
+          "if": { "required": ["estimateModel"] },
+          "then": {
+            "required": ["references"],
+            "properties": { "references": { "minItems": 1 } }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "permissions": {
+                "contains": { "required": ["approvalEstimate"] }
+              }
+            }
+          },
+          "then": { "required": ["estimateModel"] }
+        }
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "note": { "type": "string", "minLength": 1 },
+        "appliesToPathIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "estimateModel": { "$ref": "#/$defs/estimateModel" },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "href"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "href": { "type": "string", "format": "uri" }
+            }
+          }
+        },
+        "permissions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/permission" }
+        }
+      }
+    },
+    "estimateModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aggregation", "unit", "mode", "evidence", "confidence", "factors"],
+      "properties": {
+        "aggregation": {
+          "enum": ["catalog-range", "catalog-maximum"],
+          "description": "catalog-range uses the smallest lower bound and largest upper bound across permission entries; catalog-maximum uses the largest lower and upper bounds. Never sum per-permission approval estimates."
+        },
+        "unit": { "enum": ["minute", "hour", "calendar-day", "business-day", "week"] },
+        "mode": { "enum": ["active", "elapsed"] },
+        "evidence": { "enum": ["provider-published", "observed", "provider-community-report", "comparable-workflow", "model-estimate"] },
+        "confidence": { "enum": ["low", "medium", "high"] },
+        "factors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["low", "high"],
+          "properties": {
+            "low": { "type": "string", "minLength": 1 },
+            "high": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "permission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "impactLevel": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "approvalEstimate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["low", "high"],
+          "properties": {
+            "low": { "type": "number", "minimum": 0 },
+            "high": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

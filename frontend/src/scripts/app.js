@@ -276,12 +276,26 @@ function openImagePreview(sourceImage) {
   imagePreview = dialog;
   document.body.style.overflow = 'hidden';
 }
-article?.querySelectorAll('img').forEach(image => image.addEventListener('click', () => openImagePreview(image)));
+article?.querySelectorAll('img:not([data-walkthrough-image])').forEach(image => image.addEventListener('click', () => openImagePreview(image)));
 
-document.querySelectorAll('button').forEach(button => {
-  if (button.textContent.trim() !== 'Copy link') return;
-  button.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(window.location.href); } catch {}
+document.querySelectorAll('[data-copy-link-label]').forEach(label => {
+  const button = label.closest('button');
+  const icon = button?.querySelector('svg');
+  let resetCopyLabel;
+  button?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      label.textContent = 'Copied link';
+      icon?.remove();
+    } catch {
+      label.textContent = 'Copy failed';
+    }
+
+    window.clearTimeout(resetCopyLabel);
+    resetCopyLabel = window.setTimeout(() => {
+      label.textContent = 'Copy link';
+      if (icon && !icon.isConnected) button.insertBefore(icon, label);
+    }, 1600);
   });
 });
 

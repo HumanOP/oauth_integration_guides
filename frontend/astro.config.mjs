@@ -4,7 +4,8 @@ import mdx from '@astrojs/mdx';
 export default defineConfig({
   integrations: [mdx()],
   output: 'static',
+  build: { format: 'file' },
   publicDir: './src/assets',
-  trailingSlash: 'always',
+  trailingSlash: 'never',
   devToolbar: { enabled: false },
 });

@@ -1,0 +1,479 @@
+---
+const { id, title, steps = [] } = Astro.props;
+const firstStep = steps[0];
+---
+
+{firstStep && (
+  <section id={id} class="guide-walkthrough" data-interactive-walkthrough aria-label={title}>
+    <div class="guide-walkthrough__player" data-intro="true">
+      <div class="guide-walkthrough__media">
+        <img
+          data-walkthrough-image
+          src={firstStep.image}
+          alt={firstStep.alt}
+          role="button"
+          tabindex="0"
+          aria-label="Open walkthrough in fullscreen"
+          data-fit={firstStep.fit ?? 'contain'}
+          loading="eager"
+        />
+
+        <div class="guide-walkthrough__intro" data-walkthrough-intro aria-hidden="false">
+          Interactive Walkthrough
+        </div>
+
+        <button
+          class="guide-walkthrough__arrow guide-walkthrough__arrow--previous"
+          type="button"
+          aria-label="Previous walkthrough step"
+          data-walkthrough-previous
+          disabled
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path d="m14.5 5-7 7 7 7" />
+          </svg>
+        </button>
+        <button
+          class="guide-walkthrough__arrow guide-walkthrough__arrow--next"
+          type="button"
+          aria-label="Next walkthrough step"
+          data-walkthrough-next
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path d="m9.5 5 7 7-7 7" />
+          </svg>
+        </button>
+
+        <div
+          class="guide-walkthrough__progress"
+          role="progressbar"
+          aria-label="Walkthrough progress"
+          aria-valuemin="1"
+          aria-valuemax={steps.length + 1}
+          aria-valuenow="1"
+          data-walkthrough-progress
+        >
+          <span style={`width: ${100 / (steps.length + 1)}%`} data-walkthrough-progress-fill></span>
+        </div>
+      </div>
+
+      <div class="guide-walkthrough__bottom">
+        <div class="guide-walkthrough__step-copy">
+          <h3 data-walkthrough-title>{firstStep.title}</h3>
+        </div>
+      </div>
+    </div>
+
+    <dialog class="guide-walkthrough__dialog" data-walkthrough-dialog aria-label={`${title} walkthrough`}>
+      <div class="guide-walkthrough__dialog-frame" data-walkthrough-dialog-frame>
+        <button
+          class="guide-walkthrough__close"
+          type="button"
+          aria-label="Close fullscreen walkthrough"
+          data-walkthrough-close
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+    </dialog>
+
+    {steps.map((step) => (
+      <template
+        data-walkthrough-step
+        data-image={step.image}
+        data-alt={step.alt}
+        data-title={step.title}
+        data-fit={step.fit ?? 'contain'}
+      />
+    ))}
+  </section>
+)}
+
+<script>
+  document.querySelectorAll('[data-interactive-walkthrough]').forEach((root) => {
+    if (root.dataset.walkthroughInitialized === 'true') return;
+    root.dataset.walkthroughInitialized = 'true';
+
+    const steps = [...root.querySelectorAll('[data-walkthrough-step]')].map((step) => ({
+      image: step.dataset.image,
+      alt: step.dataset.alt,
+      title: step.dataset.title,
+      fit: step.dataset.fit,
+    }));
+    const walkthroughSteps = [
+      { ...steps[0], title: 'Interactive Walkthrough', intro: true },
+      ...steps.map((step) => ({ ...step, intro: false })),
+    ];
+    const image = root.querySelector('[data-walkthrough-image]');
+    const media = root.querySelector('.guide-walkthrough__media');
+    const intro = root.querySelector('[data-walkthrough-intro]');
+    const title = root.querySelector('[data-walkthrough-title]');
+    const progress = root.querySelector('[data-walkthrough-progress]');
+    const progressFill = root.querySelector('[data-walkthrough-progress-fill]');
+    const previous = root.querySelector('[data-walkthrough-previous]');
+    const next = root.querySelector('[data-walkthrough-next]');
+    const dialog = root.querySelector('[data-walkthrough-dialog]');
+    const dialogFrame = root.querySelector('[data-walkthrough-dialog-frame]');
+    const closeButton = root.querySelector('[data-walkthrough-close]');
+    const player = root.querySelector('.guide-walkthrough__player');
+    let activeIndex = 0;
+    let playerPlaceholder;
+
+    Promise.all(steps.map(async (step) => {
+      const probe = new Image();
+      probe.src = step.image;
+      try {
+        await probe.decode();
+        return { width: probe.naturalWidth, height: probe.naturalHeight };
+      } catch {
+        return null;
+      }
+    })).then((dimensions) => {
+      const largestImage = dimensions
+        .filter((size) => size?.width && size?.height)
+        .reduce(
+          (largest, size) => size.width * size.height > largest.width * largest.height ? size : largest,
+          { width: 0, height: 0 }
+        );
+      if (largestImage.width && largestImage.height) {
+        media.style.aspectRatio = `${largestImage.width} / ${largestImage.height}`;
+      }
+    });
+
+    const closeFullscreen = () => {
+      if (!dialog.open) return;
+      dialog.close();
+    };
+
+    dialog.addEventListener('close', () => {
+      if (playerPlaceholder?.isConnected) {
+        playerPlaceholder.replaceWith(player);
+        playerPlaceholder = null;
+      }
+      image.focus();
+    });
+
+    const openFullscreen = () => {
+      if (dialog.open) return;
+      playerPlaceholder = document.createComment('walkthrough player position');
+      player.before(playerPlaceholder);
+      dialogFrame.append(player);
+      dialog.showModal();
+      closeButton.focus();
+    };
+
+    image.addEventListener('click', openFullscreen);
+    image.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      openFullscreen();
+    });
+    closeButton.addEventListener('click', closeFullscreen);
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeFullscreen();
+    });
+
+    const renderStep = (index) => {
+      const step = walkthroughSteps[index];
+      if (!step) return;
+
+      activeIndex = index;
+      player.dataset.intro = String(step.intro);
+      intro.hidden = !step.intro;
+      intro.setAttribute('aria-hidden', String(!step.intro));
+      image.src = step.image;
+      image.alt = step.alt;
+      image.dataset.fit = step.fit || 'contain';
+      title.textContent = step.title;
+      progress.setAttribute('aria-valuemax', String(walkthroughSteps.length));
+      progress.setAttribute('aria-valuenow', String(index + 1));
+      progressFill.style.width = `${((index + 1) / walkthroughSteps.length) * 100}%`;
+      previous.disabled = index === 0;
+      next.disabled = index === walkthroughSteps.length - 1;
+
+    };
+
+    previous.addEventListener('click', () => renderStep(activeIndex - 1));
+    next.addEventListener('click', () => renderStep(activeIndex + 1));
+    renderStep(0);
+  });
+</script>
+
+<style>
+  .guide-walkthrough {
+    margin: 0;
+    border: 1px solid var(--border);
+    background: var(--background);
+  }
+
+  .guide-walkthrough__player {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    background: #070809;
+  }
+
+  .guide-walkthrough__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #070809;
+  }
+
+  .guide-walkthrough__media > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    background: #070809;
+    filter: none;
+    opacity: 1;
+    cursor: zoom-in;
+  }
+
+  .guide-walkthrough__media:hover > img {
+    filter: none;
+    opacity: 1;
+  }
+
+  .guide-walkthrough__media > img:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+  }
+
+  .guide-walkthrough__intro {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(0 0 0 / 40%);
+    color: #fff;
+    font-size: clamp(var(--guide-type-subsection), 4vw, var(--guide-type-page-title));
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .guide-walkthrough__intro[hidden] {
+    display: none;
+  }
+
+  .guide-walkthrough__player[data-intro="true"] .guide-walkthrough__bottom {
+    display: none;
+  }
+
+  .guide-walkthrough__dialog {
+    position: fixed;
+    inset: 0;
+    width: min(94vw, 1440px);
+    max-width: none;
+    max-height: 90vh;
+    margin: auto;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    color: #fff;
+  }
+
+  .guide-walkthrough__dialog[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .guide-walkthrough__dialog::backdrop {
+    background: rgb(0 0 0 / 72%);
+    backdrop-filter: blur(6px);
+  }
+
+  .guide-walkthrough__dialog-frame {
+    position: relative;
+    width: 100%;
+    max-height: 90vh;
+    overflow: auto;
+    box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 42%);
+  }
+
+  .guide-walkthrough__dialog-frame .guide-walkthrough__media {
+    max-height: calc(90vh - 5rem);
+  }
+
+  .guide-walkthrough__close {
+    position: absolute;
+    z-index: 3;
+    top: 0.7rem;
+    right: 0.7rem;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: 0.2rem;
+    background: rgb(0 0 0 / 30%);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .guide-walkthrough__close svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  .guide-walkthrough__close:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .guide-walkthrough__arrow {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: 0.2rem;
+    background: rgb(0 0 0 / 30%);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+    opacity: 1;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .guide-walkthrough__arrow svg {
+    display: block;
+    width: 1.35rem;
+    height: 1.35rem;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .guide-walkthrough__arrow--previous {
+    left: 0.75rem;
+  }
+
+  .guide-walkthrough__arrow--next {
+    right: 0.75rem;
+  }
+
+  .guide-walkthrough__arrow:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 30%);
+    background: rgb(0 0 0 / 42%);
+  }
+
+  .guide-walkthrough__arrow:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .guide-walkthrough__arrow:disabled {
+    display: none;
+  }
+
+  .guide-walkthrough__progress {
+    position: absolute;
+    z-index: 3;
+    inset: auto 0 0;
+    height: 0.2rem;
+    overflow: hidden;
+    background: rgb(0 0 0 / 64%);
+    box-shadow: 0 -0.65rem 1rem rgb(0 0 0 / 12%);
+  }
+
+  .guide-walkthrough__progress span {
+    display: block;
+    height: 100%;
+    background: #fff;
+    transition: width 420ms cubic-bezier(0.15, 0.8, 0.65, 0.98);
+  }
+
+  .guide-walkthrough__bottom {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 0.7rem 0.9rem 0.65rem;
+    border-top: 1px solid rgb(255 255 255 / 18%);
+    background: rgb(0 0 0 / 70%);
+    color: #fff;
+    text-align: center;
+  }
+
+  .guide-walkthrough__step-copy {
+    display: block;
+    text-align: center;
+  }
+
+  .guide-walkthrough__step-copy h3 {
+    margin: 0;
+    color: #fff;
+    font-size: var(--guide-type-caption);
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  @media (max-width: 480px) {
+    .guide-walkthrough__dialog {
+      width: 96vw;
+    }
+
+    .guide-walkthrough__dialog-frame .guide-walkthrough__media {
+      max-height: calc(90vh - 4.5rem);
+    }
+
+    .guide-walkthrough__arrow {
+      width: 2rem;
+      height: 2.25rem;
+    }
+
+    .guide-walkthrough__arrow svg {
+      width: 1.2rem;
+      height: 1.2rem;
+    }
+
+    .guide-walkthrough__arrow--previous {
+      left: 0.45rem;
+    }
+
+    .guide-walkthrough__arrow--next {
+      right: 0.45rem;
+    }
+
+    .guide-walkthrough__bottom {
+      padding: 0.55rem 0.65rem 0.5rem;
+    }
+
+    .guide-walkthrough__step-copy h3 {
+      font-size: var(--guide-type-caption);
+    }
+
+  }
+
+  @media (hover: none) {
+    .guide-walkthrough__arrow:hover:not(:disabled) {
+      background: rgb(0 0 0 / 30%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guide-walkthrough__progress span {
+      transition: none;
+    }
+  }
+</style>
