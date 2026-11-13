@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:4321/> for the Canva reference page or <http://localhost:4321/auth/canva/> for its provider route.
+Open <http://localhost:4321/> for the Canva reference page or <http://localhost:4321/auth/canva> for its provider route.
 
 ## Build and preview
 

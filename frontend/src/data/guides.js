@@ -5,7 +5,7 @@ const allGuides = Object.entries(modules)
     const slug = path.split('/').at(-1).replace(/\.mdx$/, '');
     const metadata = module.frontmatter || {};
     const href = metadata.destination === 'internal'
-      ? `/auth/${slug}/`
+      ? `/auth/${slug}`
       : metadata.href || `https://composio.dev/auth/${slug}`;
 
     return { slug, href, metadata, module };

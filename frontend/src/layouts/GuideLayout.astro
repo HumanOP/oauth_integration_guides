@@ -1,8 +1,8 @@
 ---
 import '../styles/tokens.css';
 import '../styles/shell.css';
+import '../styles/site-bundle.css';
 import '../styles/guide.css';
-import '../styles/article.css';
 import beforeHeader from './fragments/before-header.html?raw';
 import afterHeader from './fragments/after-header.html?raw';
 import afterGuideHeader from './fragments/after-guide-header.html?raw';
@@ -19,14 +19,14 @@ const { title, readTime, toc = [] } = Astro.props;
 <style is:global>
   /* Article flow owns component spacing; component styles own only internal spacing. */
   article .cms-prose > section.guide-walkthrough {
-    margin-block:var(--guide-space-8, 32px) var(--guide-space-10, 40px);
+    margin-block:var(--guide-space-10) var(--guide-space-10);
   }
   .cms-prose .guide-content-section > .guide-walkthrough,
   .cms-prose .guide-step-section > .guide-walkthrough {
     margin:0;
   }
   .cms-prose > .setup-timeline {
-    margin-block-start:var(--guide-space-4, 16px);
+    margin-block-start:var(--guide-space-4);
   }
   .cms-prose .guide-content-section > .setup-timeline,
   .cms-prose .guide-step-section > .setup-timeline {

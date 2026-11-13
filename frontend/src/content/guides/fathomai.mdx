@@ -53,9 +53,12 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
   ]}
  />
 
+<section className="guide-content-section" aria-labelledby="connect-with-composio-managed-oauth">
 <h2 id="connect-with-composio-managed-oauth">Connect with Composio-managed OAuth</h2>
 <Note text="This guide uses Composio-managed credentials. You do not need to create your own Fathom OAuth app or generate an API key for this flow." />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-1-sign-in-to-fathom">
 <h2 id="step-1-sign-in-to-fathom">Step 1: Sign in to Fathom</h2>
 <ol>
   <li>Open <a href="https://www.fathom.ai/">Fathom</a> and click <strong>Log In</strong>. Sign in to the account you want to connect.</li>
@@ -63,7 +66,9 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
 <GuideImage src="/images/article/fathom/fathom-01-homepage.png" alt="Fathom homepage with Log In" />
 <p>After signing in, you will see your Fathom dashboard.</p>
 <GuideImage src="/images/article/fathom/fathom-02-dashboard.png" alt="Fathom dashboard after signing in" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-2-open-composio">
 <h2 id="step-2-open-composio">Step 2: Open Composio</h2>
 <ol>
   <li>Go to <a href="https://composio.dev/">Composio</a> and sign in to the <a href="https://dashboard.composio.dev/">Composio Dashboard</a>.</li>
@@ -73,7 +78,9 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
   <li>Select <strong>Platform</strong> and choose the project you want to use.</li>
 </ol>
 <GuideImage src="/images/article/fathom/fathom-04-project-select.png" alt="Composio Dashboard with the project selector and sidebar" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-3-find-the-fathom-toolkit">
 <h2 id="step-3-find-the-fathom-toolkit">Step 3: Find the Fathom toolkit</h2>
 <ol>
   <li>Open <strong>Toolkits</strong> from the sidebar.</li>
@@ -83,19 +90,25 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
   <li>Search for <strong>Fathom</strong>, then select it from the results.</li>
 </ol>
 <GuideImage src="/images/article/fathom/fathom-06-toolkit-search.png" alt="Search results for the Fathom toolkit" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-4-add-fathom-to-your-project">
 <h2 id="step-4-add-fathom-to-your-project">Step 4: Add Fathom to your project</h2>
 <ol>
   <li>In the Fathom panel, click <strong>Add to Project</strong>.</li>
 </ol>
 <GuideImage src="/images/article/fathom/fathom-07-add-project.png" alt="Fathom toolkit panel with Add to Project" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-5-name-your-auth-config">
 <h2 id="step-5-name-your-auth-config">Step 5: Name your auth config</h2>
 <ol>
   <li>Enter a descriptive name in <strong>Config Name</strong>, then click <strong>Next</strong>.</li>
 </ol>
 <GuideImage src="/images/article/fathom/fathom-08-config-name.png" alt="Name a Fathom auth config" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-6-choose-composio-managed-oauth">
 <h2 id="step-6-choose-composio-managed-oauth">Step 6: Choose Composio-managed OAuth</h2>
 <ol>
   <li>Select <strong>OAuth 2.0</strong> as the authentication method.</li>
@@ -103,20 +116,26 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
   <li>Keep the <code>public_api</code> scope shown in the form selected, then click <strong>Create Auth Config</strong>.</li>
 </ol>
 <GuideImage src="/images/article/fathom/fathom-09-managed-oauth.png" alt="Select OAuth 2.0, Composio Managed, and the public_api scope" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-7-connect-your-fathom-account">
 <h2 id="step-7-connect-your-fathom-account">Step 7: Connect your Fathom account</h2>
 <ol>
   <li>Open the new auth config and click <strong>Connect Account</strong>.</li>
 </ol>
 <GuideImage src="/images/article/fathom/fathom-10-connect-account.png" alt="Fathom auth config with Connect Account" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-8-authorize-composio-in-fathom">
 <h2 id="step-8-authorize-composio-in-fathom">Step 8: Authorize Composio in Fathom</h2>
 <ol>
   <li>Review the access request and confirm that the correct Fathom account is signed in. Use <strong>Change</strong> if you need a different account.</li>
   <li>Click <strong>Allow Access</strong> to authorize Composio.</li>
 </ol>
 <GuideImage src="/images/article/fathom/fathom-11-authorize.png" alt="Fathom authorization screen with Allow Access" />
+</section>
 
+<section className="guide-step-section" aria-labelledby="step-9-confirm-the-connection">
 <h2 id="step-9-confirm-the-connection">Step 9: Confirm the connection</h2>
 <ol>
   <li>Return to the Fathom auth config in Composio.</li>
@@ -125,8 +144,11 @@ import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWa
 <GuideImage src="/images/article/fathom/fathom-12-active-account.png" alt="Active Fathom connected account in Composio" />
 <p>Your Fathom account is now connected to Composio.</p>
 <Note text="Check the connected account's Active status under Accounts. The auth config's Enabled status alone does not confirm an account connection." />
+</section>
 
+<section className="guide-content-section" aria-labelledby="optional-find-fathom-api-settings">
 <h2 id="optional-find-fathom-api-settings">Optional: Find Fathom API settings</h2>
 <p>In Fathom, open <strong>Settings</strong> and scroll to <strong>API Access</strong>. This is where Fathom provides API-key and OAuth-app setup options. You do not need to create credentials here if you followed the Composio-managed flow above.</p>
 <GuideImage src="/images/article/fathom/fathom-13-api-settings.png" alt="Fathom Settings with the API Access section" />
 <p>For details about these options, see the <a href="https://developers.fathom.ai/">Fathom developer documentation</a>.</p>
+</section>

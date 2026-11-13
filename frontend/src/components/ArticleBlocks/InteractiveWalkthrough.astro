@@ -254,7 +254,7 @@ const firstStep = steps[0];
     padding: 1rem;
     background: rgb(0 0 0 / 40%);
     color: #fff;
-    font-size: clamp(1.5rem, 4vw, 3rem);
+    font-size: clamp(var(--guide-type-subsection), 4vw, var(--guide-type-page-title));
     font-weight: 600;
     line-height: 1.15;
     text-align: center;
@@ -423,7 +423,7 @@ const firstStep = steps[0];
   .guide-walkthrough__step-copy h3 {
     margin: 0;
     color: #fff;
-    font-size: 0.9rem;
+    font-size: var(--guide-type-caption);
     line-height: 1.4;
     text-align: center;
   }
@@ -460,7 +460,7 @@ const firstStep = steps[0];
     }
 
     .guide-walkthrough__step-copy h3 {
-      font-size: 0.82rem;
+      font-size: var(--guide-type-caption);
     }
 
   }
