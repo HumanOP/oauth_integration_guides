@@ -71,8 +71,11 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
         description.textContent = 'This attempt failed. You can request another attempt; the previous job and its Codex event log are retained locally.';
         button.textContent = 'Retry guide request'; button.disabled = false; button.hidden = false;
       } else timer(() => poll(job), 10000);
-    } catch {
-      showStatus('The request was accepted, but the status check failed. Retrying automatically…');
+    } catch (error) {
+      const reason = error.status ? `the status endpoint returned HTTP ${error.status}`
+        : error.name === 'TimeoutError' ? 'the status request timed out'
+          : `the guide API at ${apiBase} could not be reached`;
+      showStatus(`Request accepted (job ${job}), but ${reason}. Retrying automatically; verify the ngrok tunnel points to port 3001 if this continues.`);
       timer(() => poll(job), 10000);
     }
   };
