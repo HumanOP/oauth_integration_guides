@@ -14,6 +14,9 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
   const description = section.querySelector('[data-request-description]');
   const label = section.querySelector('[data-request-provider]');
   const status = section.querySelector('[data-request-status]');
+  const jobLabel = section.querySelector('[data-request-job]');
+  const details = section.querySelector('[data-request-details]');
+  const execution = section.querySelector('[data-request-execution]');
   const button = section.querySelector('[data-request-guide]');
   const guideLink = section.querySelector('[data-published-guide]');
   const params = new URLSearchParams(location.search);
@@ -27,7 +30,8 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
     const response = await fetcher(`${apiBase}${path}`, { ...options, signal: AbortSignal.timeout(15000) });
     let data; try { data = await response.json(); } catch { throw new Error('invalid response'); }
     if (!response.ok && !(response.status === 409 && data.status === 'failed')) {
-      const error = new Error('request failed');
+      const error = new Error(data.error || 'The request failed.');
+      error.data = data;
       error.status = response.status;
       error.retryAfter = Number(response.headers?.get?.('retry-after')) || Number(data.retryAfter) || 0;
       throw error;
@@ -42,10 +46,18 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
     button.hidden = true; description.textContent = 'A guide is available.';
     showStatus(''); return true;
   };
+  const showExecution = job => {
+    if (jobLabel) { jobLabel.textContent = `Job ID: ${job.id}`; jobLabel.hidden = false; }
+    if (details && execution && job.execution) {
+      execution.textContent = JSON.stringify(job.execution, null, 2);
+      details.hidden = false;
+    }
+  };
   const poll = async job => {
     try {
       const data = await api(`/v1/jobs/${encodeURIComponent(job)}`);
       if (data.provider?.id !== id) throw new Error('wrong provider');
+      showExecution(data);
       if (data.state === 'published') {
         // The API resolves the actual published URL; slugs need not be guide paths.
         const resolved = await api('/v1/resolve', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({input:id}) });
@@ -54,9 +66,15 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       }
       button.hidden = true;
       description.textContent = 'A shared guide request is in progress.';
-      showStatus(states[data.state] || 'Checking guide status…');
-      if (data.state !== 'failed') timer(() => poll(job), 10000);
-    } catch { showStatus('Unable to check the request status right now. Please refresh this page later.'); }
+      showStatus([states[data.state] || 'Checking guide status…', data.progress, data.error, ...(data.execution?.warnings || [])].filter(Boolean).join(' '));
+      if (data.state === 'failed') {
+        description.textContent = 'This attempt failed. You can request another attempt; the previous job and its Codex event log are retained locally.';
+        button.textContent = 'Retry guide request'; button.disabled = false; button.hidden = false;
+      } else timer(() => poll(job), 10000);
+    } catch {
+      showStatus('The request was accepted, but the status check failed. Retrying automatically…');
+      timer(() => poll(job), 10000);
+    }
   };
   const ready = async () => {
     if (!id || !/^_?[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(id)) {
@@ -90,13 +108,14 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       if (result.status === 'failed') { button.hidden = true; description.textContent = 'The guide request needs attention.'; showStatus(states.failed); return; }
       if (result.status !== 'requested' || !/^[0-9a-f-]{36}$/i.test(result.job?.id)) throw new Error('invalid job');
       const next = new URL(location.href); next.searchParams.set('job', result.job.id); history.replaceState(null, '', next);
-      button.hidden = true; description.textContent = 'Your request has been submitted.';
+      showExecution(result.job);
+      button.hidden = true; description.textContent = 'Your request was accepted. This page will keep checking its progress.';
       showStatus(states[result.job.state] || 'Checking guide status…');
       await poll(result.job.id);
     } catch (error) {
       showStatus(error.status === 429
-        ? `You’ve made several requests recently. Please wait${error.retryAfter ? ` about ${error.retryAfter} seconds` : ''} and try again.`
-        : 'We couldn’t submit your request. Please try again later.');
+        ? `${error.message}${error.retryAfter ? ` Please wait about ${error.retryAfter} seconds.` : ''}`
+        : error.status === 409 ? error.message : 'We couldn’t submit your request. Please try again later.');
       button.disabled = false;
     }
   });

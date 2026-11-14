@@ -5,10 +5,10 @@ Monorepo for the public guide website and the separate guide-generation service.
 ## Applications and shared format
 
 - [`frontend/`](frontend/README.md) — Astro static site containing the auth directory, published guide pages, shared UI, and guide assets. Deploy this directory to Cloudflare Pages. Build command: `npm run build`; output directory: `dist`.
-- [`backend/`](backend/README.md) — isolated home for the guide-generation API and workers. Deploy this service independently (for example, on AWS EC2 or Render). It should not include or bundle the frontend's published guide library.
+- [`backend/`](backend/README.md) — guide-generation API and sequential worker. It reads the local monorepo's published guide files and writes candidates into gitignored `backend/.local/` workspaces. Deploy the service independently while keeping the monorepo checkout available.
 - [`packages/guide-contract/`](packages/guide-contract/README.md) — versioned guide output format shared by the authoring agent, backend validation, and frontend publishing checks.
 
-The frontend remains statically available when the backend is unavailable. After a guide is generated and reviewed, the publishing workflow adds its MDX and images to `frontend/`; merging that change triggers the static deployment.
+The frontend remains statically available when the backend is unavailable. After a guide passes automated checks, the publishing workflow adds its MDX and referenced images to `frontend/`; merging that change triggers the static deployment. Temporary candidates, Codex logs, and per-job publishing clones live under the backend's ignored `.local/guide-jobs/` directory. The worker removes successful job folders after recording the PR and age-cleans failed/orphaned folders; see [`backend/README.md`](backend/README.md#workspace-and-generated-artifact-cleanup) for retention windows and what is kept.
 
 ## Local frontend development
 
