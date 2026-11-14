@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,mkdir,utimes,access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {processJob} from '../src/worker.js';
+import {processJob,cleanupWorkspaces} from '../src/worker.js';
 
 test('validated generation proceeds directly to publication without an approval pause',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
@@ -14,4 +14,16 @@ test('validated generation proceeds directly to publication without an approval 
 test('failed validation never publishes',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
  try {await processJob(job,{store:{update(id,owner,fields){events.push(fields.state);},heartbeat(){return true;}},github:{async publish(){events.push('pr');}},config:{work,leaseMs:120000},owner:'worker',runCodex:async()=>{},inspectCandidate:async()=>{throw Error('Invalid guide');}});assert.deepEqual(events,['generating','reviewing','failed']);} finally {await rm(work,{recursive:true,force:true});}
+});
+test('terminal and orphan job workspaces are cleaned after retention while active work stays',async()=>{
+ const work=await mkdtemp(path.join(tmpdir(),'worker-cleanup-'));const ids=['old-failed','fresh-failed','active','orphan'];
+ try {
+  for(const id of ids)await mkdir(path.join(work,id));
+  const day=24*60*60*1000,now=20*day;
+  await utimes(path.join(work,'orphan'),new Date(now-2*day),new Date(now-2*day));
+  const jobs=new Map([['old-failed',{state:'failed',updated_at:now-8*day}],['fresh-failed',{state:'failed',updated_at:now-2*day}],['active',{state:'generating',updated_at:now-20*day}]]);
+  await cleanupWorkspaces({work,now,db:{getJob:id=>jobs.get(id)||null}});
+  await assert.rejects(access(path.join(work,'old-failed')));await assert.rejects(access(path.join(work,'orphan')));
+  await access(path.join(work,'fresh-failed'));await access(path.join(work,'active'));
+ } finally {await rm(work,{recursive:true,force:true});}
 });
