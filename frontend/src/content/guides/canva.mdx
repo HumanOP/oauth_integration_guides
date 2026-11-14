@@ -162,7 +162,7 @@ export const canvaSetupPlan = {
 
 <section className="guide-step-section" aria-labelledby="canva-step-1">
 <p className="guide-step"><strong id="canva-step-1" className="guide-step__title">Step 1: Create an integration</strong>{' '}In the <a href="https://www.canva.com/developers/">Canva Developer Portal</a>, open <a href="https://www.canva.com/developers/integrations">Your Integrations</a> and select <strong>Create an integration</strong>.</p>
-<GuideImage src="/images/article/canva/JymofGj19PplB5wRc5mOoiVKeoM.png" alt="Canva Developer Portal with Create an integration highlighted" />
+<GuideImage src="/images/article/canva/JymofGj19PplB5wRc5mOoiVKeoM.png" alt="Canva Developer Portal with Create an integration highlighted" walkthroughTitle="Canva: Create an integration" />
 
 <div className="guide-step__details">
 <p>Canva offers two integration types:</p>
@@ -172,13 +172,13 @@ export const canvaSetupPlan = {
 </ul>
 <p>Choose <strong>Public</strong> for this guide.</p>
 </div>
-<GuideImage src="/images/article/canva/v1se9T3p04GSPdIhAUd5kmFeT0.png" alt="Canva integration setup screen for choosing visibility" />
+<GuideImage src="/images/article/canva/v1se9T3p04GSPdIhAUd5kmFeT0.png" alt="Canva integration setup screen for choosing visibility" walkthroughTitle="Canva: Choose an integration type" />
 <Note text="This can be done by an authorized agent." label="" />
 </section>
 
 <section className="guide-step-section" aria-labelledby="canva-step-2">
 <p className="guide-step"><strong id="canva-step-2" className="guide-step__title">Step 2: Retrieve the credentials</strong>{' '}Open the integration's <strong>Configuration</strong> tab and copy its Client ID and Client Secret. Store the secret securely; do not put it in client-side code or share it in a guide link. Canva's <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">OAuth setup</a> requires an app client secret.</p>
-<GuideImage src="/images/article/canva/D7u6F8HdsHzu2LAxmP4fpAli0.png" alt="Canva configuration page showing the OAuth credentials" />
+<GuideImage src="/images/article/canva/D7u6F8HdsHzu2LAxmP4fpAli0.png" alt="Canva configuration page showing the OAuth credentials" walkthroughTitle="Canva: Copy the OAuth credentials" />
 <Note text="This can be done by an authorized agent." label="" />
 </section>
 
@@ -194,13 +194,13 @@ export const canvaSetupPlan = {
 <p className="guide-step"><strong id="canva-step-4" className="guide-step__title">Step 4: Add Composio's callback URL</strong>{' '}In Canva's <strong>Authentication</strong> settings, add this value under <strong>Authorized Redirects</strong>:</p>
 <CodeBlock code="https://backend.composio.dev/api/v3/toolkits/auth/callback" />
 <p>Add the callback URL exactly as shown; a mismatch prevents the OAuth redirect from completing. <a href="https://www.canva.dev/docs/apps/rest-apis/authentication/">Canva OAuth redirect requirements</a>.</p>
-<GuideImage src="/images/article/canva/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png" alt="Canva authorized redirects configuration" />
+<GuideImage src="/images/article/canva/8qXbkhCCAZWCk3KLqNBmzfCFVtI.png" alt="Canva authorized redirects configuration" walkthroughTitle="Canva: Set the redirect URL" />
 <Note text="This can be done by an authorized agent." label="" />
 </section>
 
 <section className="guide-step-section" aria-labelledby="canva-step-5">
 <p className="guide-step"><strong id="canva-step-5" className="guide-step__title">Step 5: Submit the public integration for review</strong>{' '}After choosing the required scopes, submit the public integration for review. Canva says review duration varies with app complexity and feedback and does not publish an average. <a href="https://www.canva.dev/docs/apps/app-review-process/">Canva app review process</a>.</p>
-<GuideImage src="/images/article/canva/CuEzVb4ywksgRRqSneHEmgXFzc0.png" alt="Canva integration scopes and review controls" />
+<GuideImage src="/images/article/canva/CuEzVb4ywksgRRqSneHEmgXFzc0.png" alt="Canva integration scopes and review controls" walkthroughTitle="Canva: Review scopes and submit" />
 <Note text="This can be done by an authorized agent." label="" />
 <p>That's all you need to set up on the Canva side.</p>
 
@@ -210,16 +210,16 @@ export const canvaSetupPlan = {
 
 <section className="guide-step-section" aria-labelledby="canva-step-6">
 <p className="guide-step"><strong id="canva-step-6" className="guide-step__title">Step 6: Select Canva and OAuth2</strong>{' '}In your Composio project, click <strong>Create Auth Config</strong>. In the sidebar that opens, select Canva as your toolkit and ensure the authentication method is set to <strong>OAuth2</strong>. Canva does not support the Bearer Token method.</p>
-<GuideImage src="/images/article/canva/oBB281zBx2iD4M5JVYog0Fmy8g.png" alt="Composio dashboard starting a new Canva auth configuration" />
-<GuideImage src="/images/article/canva/RlLy1443ej6lpxemY0O38c8Vc.png" alt="Composio auth configuration set to OAuth2" />
+<GuideImage src="/images/article/canva/oBB281zBx2iD4M5JVYog0Fmy8g.png" alt="Composio dashboard starting a new Canva auth configuration" walkthroughTitle="Composio: Start an auth configuration" />
+<GuideImage src="/images/article/canva/RlLy1443ej6lpxemY0O38c8Vc.png" alt="Composio auth configuration set to OAuth2" walkthroughTitle="Composio: Select OAuth2" />
 <Note text="This can be done by an authorized agent." label="" />
 </section>
 
 <section className="guide-step-section" aria-labelledby="canva-step-7">
 <p className="guide-step"><strong id="canva-step-7" className="guide-step__title">Step 7: Enter your Canva credentials</strong>{' '}Paste the Client ID and Client Secret you copied from Canva into their respective fields. Keep the default scopes unless your use case needs a narrower or different set, and make sure the Canva app allows each requested scope. Then click <strong>Create Canva Auth Config</strong>.</p>
-<GuideImage src="/images/article/canva/u1yfe06NaaOFT7gbzBpQCq8Upk.png" alt="Composio form for entering Canva client credentials" />
+<GuideImage src="/images/article/canva/u1yfe06NaaOFT7gbzBpQCq8Upk.png" alt="Composio form for entering Canva client credentials" walkthroughTitle="Composio: Enter the credentials" />
 <p>After the Auth Config is created, use <strong>Manage Auth Config</strong> to edit its fields or scopes. Default scopes are prefilled.</p>
-<GuideImage src="/images/article/canva/BRFiqAX1PO34tCHPS0cm8tCBid0.png" alt="Composio page showing the completed Canva auth configuration" />
+<GuideImage src="/images/article/canva/BRFiqAX1PO34tCHPS0cm8tCBid0.png" alt="Composio page showing the completed Canva auth configuration" walkthroughTitle="Composio: Create and save the configuration" />
 <p>Copy the Auth Config ID, which starts with <code>ac_</code>, and store it in your server-side configuration or secret manager.</p>
 <Note text="This can be done by an authorized agent." label="" />
 <p>Your custom Canva auth config is now ready to go! 🚀</p>

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:oauth-integration-guides:setup-plan:v1",
   "title": "Guide setup plan",
-  "description": "One structured source for estimated setup timelines and optional permission review tables. A permission review can provide estimates used by a referenced provider-wait step.",
+  "description": "One structured source for the setup timeline and optional permission review. A permission review can provide a path-specific planning estimate for a referenced provider-wait step; model estimates are not provider commitments.",
   "type": "object",
   "additionalProperties": false,
   "anyOf": [
@@ -39,7 +39,7 @@
         "high": { "type": "number", "minimum": 0, "description": "Upper bound; must be greater than or equal to low." },
         "unit": { "enum": ["minute", "hour", "calendar-day", "business-day", "week"] },
         "mode": { "enum": ["active", "elapsed"], "description": "Hands-on work time or elapsed waiting time." },
-        "evidence": { "enum": ["provider-published", "observed", "provider-community-report", "comparable-workflow", "model-estimate"] },
+        "evidence": { "enum": ["provider-published", "observed", "provider-community-report", "comparable-workflow", "model-estimate"], "description": "Identify the basis for this estimate accurately. A model estimate is a planning range, not a provider commitment." },
         "confidence": { "enum": ["low", "medium", "high"] },
         "factors": {
           "type": "object",
@@ -177,7 +177,7 @@
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "name": { "type": "string", "minLength": 1 },
         "description": { "type": "string", "minLength": 1 },
-        "impactLevel": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "impactLevel": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Editorial impact level on the shared 1–5 scale, based on the data exposure or actions the permission allows; not a provider rating or review-time predictor." },
         "approvalEstimate": {
           "type": "object",
           "additionalProperties": false,

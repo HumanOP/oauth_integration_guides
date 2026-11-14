@@ -1,0 +1,22 @@
+{
+  "name": "guide-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.local/.env src/server.js",
+    "worker": "node --env-file-if-exists=.local/.env src/worker.js",
+    "test": "node --test",
+    "catalog:sync": "node --env-file-if-exists=.local/.env src/sync-catalog.js",
+    "catalog:watch": "node --env-file-if-exists=.local/.env src/sync-catalog.js --watch"
+  },
+  "dependencies": {
+    "@mdx-js/mdx": "^3.1.1",
+    "acorn": "^8.15.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "yaml": "^2.8.1"
+  }
+}

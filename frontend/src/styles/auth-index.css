@@ -236,3 +236,24 @@
     flex: 0 0 2.5rem;
   }
 }
+
+.auth-guide-input__catalog-results {
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+.auth-guide-input__catalog-results[hidden] { display: none; }
+.auth-guide-input__catalog-result {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.auth-guide-input__catalog-result:hover,
+.auth-guide-input__catalog-result:focus-visible { background: rgb(255 255 255 / 0.08); }
+.auth-guide-input__catalog-id { color: rgb(255 255 255 / 0.55); font-size: 0.8rem; }

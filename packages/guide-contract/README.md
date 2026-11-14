@@ -10,8 +10,9 @@ This package is the shared, versioned interface between guide generation and the
 ## Package contents
 
 - `v1/guide-frontmatter.schema.json` — machine-readable schema for guide frontmatter.
-- `v1/AGENT_INSTRUCTIONS.md` — authoring instructions, including the content structure and spacing contract for consistent section and component rhythm.
-- `v1/EDITORIAL_DECISIONS.md` — rationale behind the guide structure and reader-facing rules, including the nine template answers and 18 Canva annotations that shaped them.
+- `v1/AGENT_INSTRUCTIONS.md` — agent entrypoint, context map, output format, and validation workflow.
+- `v1/guide-spec.yaml` — research workflow and reader-facing guide requirements.
+- `v1/EDITORIAL_DECISIONS.md` — historical rationale; the agent contract does not depend on this file.
 - `v1/example/guide.mdx` — minimal example in the format used by the current frontend.
 - `v1/setup-plan.schema.json` — canonical structured input for estimated setup time and optional permission review comparisons.
 - `v1/example/setup-plan.mdx` — shared setup plan example with timeline and permission review projections.

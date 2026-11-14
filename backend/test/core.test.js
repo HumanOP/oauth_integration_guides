@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Store } from '../src/store.js';
+import { inputValue, resolveProvider } from '../src/catalog.js';
+import { validatePackage } from '../src/validate.js';
+import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+const provider={id:'canva',slug:'canva',name:'Canva'};
+test('requests share jobs, enforce a single worker and control retries',()=>{
+ const s=new Store(':memory:'); const a=s.request(provider), b=s.request(provider); assert.equal(a.job.id,b.job.id); assert.notEqual(a.requestId,b.requestId);
+ const job=s.claim('a',100000); assert.equal(job.id,a.job.id); assert.equal(s.claim('b',100000),null); assert.equal(s.heartbeat(job.id,'b',10000),false); s.update(job.id,'a',{state:'failed',error:'failed'}); assert.equal(s.request(provider).status,'failed'); assert.equal(s.request(provider,{retry:true}).job.id,job.id); assert.equal(s.claim('b',10000).id,job.id);
+});
+test('expired lease blocks all work until an explicit retry',()=>{const s=new Store(':memory:'); const a=s.request(provider); s.claim('one',-1); s.request({id:'slack',slug:'slack',name:'Slack'}); assert.equal(s.claim('two',1000),null); assert.match(s.getJob(a.job.id).error,/lease expired/); s.request(provider,{retry:true}); assert.ok(s.claim('two',1000));});
+test('published guides short circuit normal requests',()=>{const s=new Store(':memory:');s.upsertPublished({provider_id:'canva',slug:'canva',title:'Canva',url:'https://example.com/auth/canva'});assert.equal(s.request(provider).status,'available');assert.equal(s.request(provider,{revision:true}).job.kind,'revision');});
+test('catalog resolves exact names and only matching provider domains',async()=>{const fetcher=async()=>({ok:true,json:async()=>({items:[{slug:'canva',name:'Canva',meta:{app_url:'https://canva.com'}},{slug:'canvas',name:'Canvas',meta:{app_url:'https://canvas.com'}}]})}); const cfg={composioKey:'x',composioBase:'https://example.com'};assert.equal((await resolveProvider('Canva',cfg,fetcher)).provider.id,'canva');assert.equal((await resolveProvider('https://docs.canva.com/a',cfg,fetcher)).provider.id,'canva');assert.equal((await resolveProvider('https://evil.com',cfg,fetcher)).status,'unsupported');assert.throws(()=>inputValue('http://127.0.0.1/a'));assert.throws(()=>inputValue('https://u:p@example.com'));});
+test('validator checks walkthrough images, contents and section order',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'guide-test-'));
+ try {
+  await mkdir(path.join(dir,'images'));
+  const source=`---\ntitle: Example\norder: 1\ndestination: internal\nreadTime: 2\ndraft: true\ntoc:\n  - id: interactive-walkthrough\n    label: Interactive walkthrough\n  - id: setup\n    label: Setup\n---\n<InteractiveWalkthrough id="interactive-walkthrough" title="Example setup" steps={[{ image: "/images/article/example/step.png", alt: "Example settings", title: "Example: Open settings" }]} />\n<section className="guide-content-section" aria-labelledby="setup">\n<h2 id="setup">Setup</h2>\n<GuideImage src="/images/article/example/step.png" alt="Example settings" walkthroughTitle="Example: Open settings" />\n</section>\n`;
+  await writeFile(path.join(dir,'guide.mdx'),source);
+  await writeFile(path.join(dir,'images','step.png'),Buffer.from([137,80,78,71,13,10,26,10]));
+  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+  await rm(path.join(dir,'images','step.png'));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/Missing image: step.png/);
+  await writeFile(path.join(dir,'images','extra.png'),Buffer.from([137,80,78,71,13,10,26,10]));
+  await writeFile(path.join(dir,'guide.mdx'),source.replace('alt: "Example settings"','alt: ""')+'\n<a href="#missing">Link</a>');
+  const errors=(await validatePackage(dir,'example')).errors.join(' ');
+  assert.match(errors,/Invalid walkthrough image/); assert.match(errors,/Unexpected image file/); assert.match(errors,/Unresolved anchor/);
+  await writeFile(path.join(dir,'guide.mdx'),source.replace('  - id: interactive-walkthrough\n    label: Interactive walkthrough\n',''));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/TOC IDs must match walkthrough/);
+  await writeFile(path.join(dir,'guide.mdx'),source.replace('walkthroughTitle="Example: Open settings"','walkthroughTitle="Wrong title"'));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/different title/);
+  await writeFile(path.join(dir,'guide.mdx'),source.replace('<GuideImage src="/images/article/example/step.png" alt="Example settings" walkthroughTitle="Example: Open settings" />',''));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/not present in guide/);
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+test('validator accepts branched walkthroughs and requires path targets',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'guide-branch-test-'));
+ try {
+  await mkdir(path.join(dir,'images'));
+  const source=`---\ntitle: Example\norder: 1\ndestination: internal\nreadTime: 2\ndraft: true\ntoc:\n  - id: interactive-walkthrough\n    label: Interactive walkthrough\n  - id: custom\n    label: Custom\n  - id: managed\n    label: Managed\n---\n<InteractiveWalkthrough id="interactive-walkthrough" title="Example" steps={[]} paths={[{id:"custom",label:"Custom",href:"#custom",steps:[{image:"/images/article/example/step.png",alt:"Settings",title:"Open settings"}]},{id:"managed",label:"Managed",href:"#managed",steps:[]}]} />\n<section className="guide-content-section" aria-labelledby="custom">\n<h2 id="custom">Custom</h2>\n<GuideImage src="/images/article/example/step.png" alt="Settings" walkthroughTitle="Open settings" />\n</section>\n<section className="guide-content-section" aria-labelledby="managed">\n<h2 id="managed">Managed</h2>\n</section>\n`;
+  await writeFile(path.join(dir,'guide.mdx'),source);
+  await writeFile(path.join(dir,'images','step.png'),Buffer.from([137,80,78,71,13,10,26,10]));
+  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+  const shared=source.replace('href:"#managed",steps:[]','href:"#managed",steps:[{image:"/images/article/example/step.png",alt:"Settings",title:"Open settings"}]');
+  await writeFile(path.join(dir,'guide.mdx'),shared);
+  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+  await writeFile(path.join(dir,'guide.mdx'),source.replace('href:"#managed"','href:"#missing"'));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/Unresolved walkthrough path #missing/);
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+test('contract guide example passes candidate validation with its walkthrough images',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'guide-example-test-'));
+ try {
+  await mkdir(path.join(dir,'images'));
+  const source=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
+  await writeFile(path.join(dir,'guide.mdx'),source);
+  for(const name of ['01-create-app.png','02-configure-composio.png']) await writeFile(path.join(dir,'images',name),Buffer.from([137,80,78,71,13,10,26,10]));
+  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+test('GitHub merge rejects changes to the validated commit',async()=>{
+ const { GitHub }=await import('../src/github.js'); const calls=[]; let head='different';
+ const gh=new GitHub({owner:'o',repository:'r',branch:'main'}); gh.request=async(method,endpoint,body)=>{calls.push({method,endpoint,body});if(endpoint.endsWith('/pulls/7'))return {head:{sha:head},state:'open',merged:false};if(endpoint.endsWith('/merge'))return {merged:true};throw Error(endpoint)};
+ const job={pr_number:7,head_sha:'abc'}; assert.equal(await gh.review(job),'changed'); assert.equal(calls.some(c=>c.method==='PUT'),false); head='abc'; assert.equal(await gh.review(job),'merged'); assert.equal(calls.at(-1).body.sha,'abc');
+});
+
+test('catalog sync paginates and preserves the previous file on failed refresh',async()=>{
+ const {syncCatalog}=await import('../src/sync-catalog.js'); const dir=await mkdtemp(path.join(tmpdir(),'catalog-test-')); const destination=path.join(dir,'toolkits.json'); const cfg={composioKey:'secret',composioBase:'https://example.com'}; let n=0;
+ try {
+  const fetcher=async()=>({ok:true,json:async()=>++n===1?{items:[{slug:'canva',name:'Canva',meta:{app_url:'https://www.canva.com'}}],next_cursor:'next'}:{items:[{slug:'google_sheets',name:'Google Sheets',meta:{app_url:'https://sheets.google.com'}},{slug:'_1password',name:'1password',meta:{app_url:'https://1password.com'}}],next_cursor:null}});
+  const result=await syncCatalog(cfg,{destination,fetcher}); assert.equal(result.toolkits.length,3); assert.deepEqual(result.toolkits.find(x=>x.id==='canva').domains,['canva.com']); assert.equal(result.toolkits.find(x=>x.id==='_1password').slug,'1password');
+  const {readFile}=await import('node:fs/promises'); const before=await readFile(destination,'utf8');
+  await assert.rejects(syncCatalog(cfg,{destination,fetcher:async()=>({ok:false,status:503})}),/503/); assert.equal(await readFile(destination,'utf8'),before);
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+test('toolkit search supports partial names, IDs, slugs and website domains',async()=>{
+ const {searchToolkits}=await import('../../frontend/src/scripts/toolkit-search.js'); const catalog=[{id:'google_sheets',slug:'google-sheets',name:'Google Sheets',domains:['sheets.google.com']},{id:'canva',slug:'canva',name:'Canva',domains:['canva.com']}];
+ for(const query of ['goog','sheets','google-she','https://sheets.google.com/a','sheets.google']) assert.equal(searchToolkits(catalog,query)[0]?.id,'google_sheets',query);
+ assert.equal(searchToolkits(catalog,'https://canva.com.evil.com').length,0);
+ const related=[{id:'discord',slug:'discord',name:'Discord',domains:[]},{id:'discordbot',slug:'discordbot',name:'Discord Bot',domains:['discord.com']}]; assert.equal(searchToolkits(related,'https://discord.com').length,2);
+});
+
+test('CORS permits only configured frontend origins', async()=>{const {corsHeaders}=await import('../src/cors.js');assert.equal(corsHeaders('http://127.0.0.1:4321')['access-control-allow-origin'],'http://127.0.0.1:4321');assert.equal(corsHeaders('https://evil.example')['access-control-allow-origin'],undefined);assert.equal(corsHeaders('https://custom.example','https://custom.example')['access-control-allow-origin'],'https://custom.example');});
+
+test('local guide lookup finds published guides and ignores drafts',async()=>{
+ const {findPublishedGuide}=await import('../src/local-guides.js'); const dir=await mkdtemp(path.join(tmpdir(),'published-guides-'));
+ try {await writeFile(path.join(dir,'canva.mdx'),'---\ntitle: How to connect Canva to Composio\ndestination: internal\ndraft: false\n---\n'); await writeFile(path.join(dir,'slack.mdx'),'---\ntitle: How to connect Slack to Composio\ndraft: true\n---\n'); const cfg={publicBase:'https://guides.example'};assert.equal((await findPublishedGuide({id:'canva',name:'Canva'},cfg,dir)).url,'https://guides.example/auth/canva');assert.equal(await findPublishedGuide({id:'slack',name:'Slack'},cfg,dir),null);}finally{await rm(dir,{recursive:true,force:true});}
+});
