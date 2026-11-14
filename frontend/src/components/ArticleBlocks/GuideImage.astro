@@ -1,4 +1,4 @@
 ---
-const { src, alt = '' } = Astro.props;
+const { src, alt = '', walkthroughTitle } = Astro.props;
 ---
-<img alt={alt} src={src} />
+<img alt={alt} src={src} data-walkthrough-title={walkthroughTitle} />

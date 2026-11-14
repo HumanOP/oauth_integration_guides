@@ -1,0 +1,19 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const repo = path.resolve(root, '..');
+export const config = {
+  db: process.env.GUIDE_DB || path.join(root, '.local', 'jobs.sqlite'),
+  work: process.env.GUIDE_WORK_DIR || path.join(root, '.local', 'guide-jobs'),
+  composioKey: process.env.COMPOSIO_API_KEY,
+  composioBase: process.env.COMPOSIO_API_BASE || 'https://backend.composio.dev',
+  publicBase: (process.env.GUIDE_PUBLIC_BASE || 'https://composio.divyanshu.site').replace(/\/$/, ''),
+  appId: process.env.GITHUB_APP_ID, installationId: process.env.GITHUB_INSTALLATION_ID,
+  privateKey: process.env.GITHUB_APP_PRIVATE_KEY?.replaceAll('\\n', '\n'),
+  owner: process.env.GITHUB_OWNER, repository: process.env.GITHUB_REPO,
+  branch: process.env.GITHUB_BASE_BRANCH || 'main',
+  githubBase: process.env.GITHUB_API_BASE || 'https://api.github.com',
+  jobBase: process.env.GUIDE_JOB_BASE_URL,
+  codex: process.env.CODEX_BIN || 'codex',
+  leaseMs: 120000,
+};

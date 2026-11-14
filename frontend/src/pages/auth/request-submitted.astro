@@ -1,0 +1,25 @@
+---
+import GuideLayout from '../../layouts/GuideLayout.astro';
+---
+
+<GuideLayout title="Guide request status" readTime={null} toc={[{ id: 'request-status-title', label: 'Guide status' }]}>
+  <section class="guide-content-section" aria-labelledby="request-status-title">
+    <h2 id="request-status-title">Check your guide request</h2>
+    <p>Open your request status link to see the latest progress, or return to guide search to select a provider.</p>
+    <p><a href="/auth" data-request-status-link>Return to guide search</a></p>
+  </section>
+</GuideLayout>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const providerId = params.get('providerId');
+  const job = params.get('job');
+  const link = document.querySelector('[data-request-status-link]');
+  if (link && providerId && job) {
+    const url = new URL('/auth/request-guide', window.location.origin);
+    url.searchParams.set('providerId', providerId);
+    url.searchParams.set('job', job);
+    link.href = url.toString();
+    link.textContent = 'View request status';
+  }
+</script>

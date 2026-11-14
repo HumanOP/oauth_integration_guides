@@ -1,6 +1,6 @@
 ---
-const { id, title, steps = [] } = Astro.props;
-const firstStep = steps[0];
+const { id, title, steps = [], paths = [] } = Astro.props;
+const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
 ---
 
 {firstStep && (
@@ -20,6 +20,17 @@ const firstStep = steps[0];
 
         <div class="guide-walkthrough__intro" data-walkthrough-intro aria-hidden="false">
           Interactive Walkthrough
+        </div>
+
+        <div class="guide-walkthrough__choice" data-walkthrough-choice hidden>
+          <p>Choose your setup path</p>
+          <div class="guide-walkthrough__choices">
+            {paths.map((path) => path.steps?.length ? (
+              <button type="button" data-walkthrough-path={path.id}>{path.label}</button>
+            ) : (
+              <a href={path.href} data-walkthrough-written-path>{path.label} <span>View written guide</span></a>
+            ))}
+          </div>
         </div>
 
         <button
@@ -82,12 +93,23 @@ const firstStep = steps[0];
     {steps.map((step) => (
       <template
         data-walkthrough-step
+        data-path="shared"
         data-image={step.image}
         data-alt={step.alt}
         data-title={step.title}
         data-fit={step.fit ?? 'contain'}
       />
     ))}
+    {paths.map((path) => (path.steps ?? []).map((step) => (
+      <template
+        data-walkthrough-step
+        data-path={path.id}
+        data-image={step.image}
+        data-alt={step.alt}
+        data-title={step.title}
+        data-fit={step.fit ?? 'contain'}
+      />
+    )))}
   </section>
 )}
 
@@ -96,19 +118,24 @@ const firstStep = steps[0];
     if (root.dataset.walkthroughInitialized === 'true') return;
     root.dataset.walkthroughInitialized = 'true';
 
-    const steps = [...root.querySelectorAll('[data-walkthrough-step]')].map((step) => ({
+    const allSteps = [...root.querySelectorAll('[data-walkthrough-step]')].map((step) => ({
+      path: step.dataset.path,
       image: step.dataset.image,
       alt: step.dataset.alt,
       title: step.dataset.title,
       fit: step.dataset.fit,
     }));
+    const sharedSteps = allSteps.filter((step) => step.path === 'shared');
+    const hasChoices = Boolean(root.querySelector('[data-walkthrough-path], [data-walkthrough-written-path]'));
     const walkthroughSteps = [
-      { ...steps[0], title: 'Interactive Walkthrough', intro: true },
-      ...steps.map((step) => ({ ...step, intro: false })),
+      { ...allSteps[0], title: 'Interactive Walkthrough', intro: true },
+      ...sharedSteps.map((step) => ({ ...step, intro: false })),
+      ...(hasChoices ? [{ choice: true }] : []),
     ];
     const image = root.querySelector('[data-walkthrough-image]');
     const media = root.querySelector('.guide-walkthrough__media');
     const intro = root.querySelector('[data-walkthrough-intro]');
+    const choice = root.querySelector('[data-walkthrough-choice]');
     const title = root.querySelector('[data-walkthrough-title]');
     const progress = root.querySelector('[data-walkthrough-progress]');
     const progressFill = root.querySelector('[data-walkthrough-progress-fill]');
@@ -121,7 +148,7 @@ const firstStep = steps[0];
     let activeIndex = 0;
     let playerPlaceholder;
 
-    Promise.all(steps.map(async (step) => {
+    Promise.all(allSteps.map(async (step) => {
       const probe = new Image();
       probe.src = step.image;
       try {
@@ -181,22 +208,38 @@ const firstStep = steps[0];
 
       activeIndex = index;
       player.dataset.intro = String(step.intro);
+      player.dataset.choice = String(Boolean(step.choice));
       intro.hidden = !step.intro;
       intro.setAttribute('aria-hidden', String(!step.intro));
-      image.src = step.image;
-      image.alt = step.alt;
-      image.dataset.fit = step.fit || 'contain';
-      title.textContent = step.title;
+      choice.hidden = !step.choice;
+      if (step.image) {
+        image.src = step.image;
+        image.alt = step.alt;
+        image.dataset.fit = step.fit || 'contain';
+      }
+      title.textContent = step.title || '';
       progress.setAttribute('aria-valuemax', String(walkthroughSteps.length));
       progress.setAttribute('aria-valuenow', String(index + 1));
       progressFill.style.width = `${((index + 1) / walkthroughSteps.length) * 100}%`;
       previous.disabled = index === 0;
-      next.disabled = index === walkthroughSteps.length - 1;
+      next.disabled = Boolean(step.choice) || index === walkthroughSteps.length - 1;
+      if (step.choice) choice.querySelector('button, a')?.focus();
 
     };
 
     previous.addEventListener('click', () => renderStep(activeIndex - 1));
     next.addEventListener('click', () => renderStep(activeIndex + 1));
+    root.querySelectorAll('[data-walkthrough-path]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const choiceIndex = walkthroughSteps.findIndex((step) => step.choice);
+        walkthroughSteps.splice(choiceIndex + 1, walkthroughSteps.length, ...allSteps.filter((step) => step.path === button.dataset.walkthroughPath));
+        renderStep(choiceIndex + 1);
+        (next.disabled ? previous : next).focus();
+      });
+    });
+    root.querySelectorAll('[data-walkthrough-written-path]').forEach((link) => {
+      link.addEventListener('click', closeFullscreen);
+    });
     renderStep(0);
   });
 </script>
@@ -264,6 +307,33 @@ const firstStep = steps[0];
   .guide-walkthrough__intro[hidden] {
     display: none;
   }
+
+  .guide-walkthrough__choice {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem 3.5rem;
+    overflow-y: auto;
+    background: rgb(0 0 0 / 82%);
+    color: #fff;
+    text-align: center;
+  }
+
+  .guide-walkthrough__choice[hidden] { display: none; }
+  .guide-walkthrough__choice p { margin: 0; font-size: var(--guide-type-subsection); font-weight: 600; }
+  .guide-walkthrough__choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+  .guide-walkthrough__choices button, .guide-walkthrough__choices a {
+    padding: 0.7rem 1rem; border: 1px solid rgb(255 255 255 / 55%); background: #171717;
+    color: #fff; font: inherit; text-decoration: none; cursor: pointer;
+  }
+  .guide-walkthrough__choices span { display: block; font-size: var(--guide-type-caption); }
+  .guide-walkthrough__choices :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .guide-walkthrough__player[data-choice="true"] .guide-walkthrough__bottom { display: none; }
 
   .guide-walkthrough__player[data-intro="true"] .guide-walkthrough__bottom {
     display: none;
@@ -336,7 +406,7 @@ const firstStep = steps[0];
 
   .guide-walkthrough__arrow {
     position: absolute;
-    z-index: 1;
+    z-index: 4;
     top: 50%;
     display: grid;
     width: 2.5rem;

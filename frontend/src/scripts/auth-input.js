@@ -1,4 +1,18 @@
+import { searchToolkits } from './toolkit-search.js';
+
 const form = document.querySelector('[data-auth-guide-form]');
+const toolkitResults = form?.querySelector('[data-toolkit-results]');
+let toolkitCatalog = [];
+let catalogStatus = 'loading';
+const catalogReady = fetch('/data/toolkits.json')
+  .then(response => { if (!response.ok) throw new Error('Catalog unavailable'); return response.json(); })
+  .then(data => {
+    if (data.version !== 1 || !data.updatedAt || !Array.isArray(data.toolkits) || data.toolkits.length === 0) throw new Error('Catalog not populated');
+    toolkitCatalog = data.toolkits;
+    catalogStatus = 'ready';
+    renderToolkitResults();
+  })
+  .catch(() => { catalogStatus = 'unavailable'; });
 const providerInput = form?.querySelector('[data-application-name]');
 const getGuideButtons = form ? [...form.querySelectorAll('[data-generate-guide]')] : [];
 const suggestions = form ? [...form.querySelectorAll('[data-suggestion]')] : [];
@@ -82,6 +96,47 @@ function updateResponsivePlaceholder() {
     : providerInput.dataset.placeholderWide;
 }
 
+function openToolkit(toolkit) {
+  const normalized = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  let guide = guideRows.find(row => {
+    const pathname = new URL(row.href, window.location.origin).pathname;
+    const slug = pathname.split('/').filter(Boolean).at(-1) || '';
+    return normalized(slug) === normalized(toolkit.id);
+  });
+  if (!guide) {
+    const exactNames = guideRows.filter(row => {
+      const provider = row.textContent.trim().match(/^How to connect (.+?) to Composio(?:\b|$)/i)?.[1];
+      return provider && normalized(provider) === normalized(toolkit.name);
+    });
+    if (exactNames.length === 1) guide = exactNames[0];
+  }
+  if (guide) { window.location.href = guide.href; return; }
+  const requestUrl = new URL('/auth/request-guide', window.location.origin);
+  requestUrl.searchParams.set('provider', toolkit.name);
+  requestUrl.searchParams.set('providerId', toolkit.id);
+  window.location.href = requestUrl.toString();
+}
+
+function renderToolkitResults() {
+  if (!toolkitResults) return;
+  const matches = searchToolkits(toolkitCatalog, providerInput?.value || '');
+  toolkitResults.replaceChildren();
+  toolkitResults.hidden = matches.length === 0;
+  for (const toolkit of matches) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'auth-guide-input__catalog-result';
+    const name = document.createElement('span');
+    name.textContent = toolkit.name;
+    const id = document.createElement('span');
+    id.className = 'auth-guide-input__catalog-id';
+    id.textContent = toolkit.id;
+    button.append(name, id);
+    button.addEventListener('click', () => openToolkit(toolkit));
+    toolkitResults.append(button);
+  }
+}
+
 function updateInputState() {
   const value = providerInput?.value.trim() || '';
   form?.classList.toggle('has-provider-value', Boolean(value));
@@ -92,9 +147,10 @@ function updateInputState() {
   });
 
   showAllGuides();
+  renderToolkitResults();
 }
 
-function handleGuideSearch() {
+async function handleGuideSearch() {
   const value = providerInput?.value.trim();
   if (!value) return;
 
@@ -104,11 +160,27 @@ function handleGuideSearch() {
     return;
   }
 
+  if (matches.length === 0) {
+    await catalogReady;
+    if (providerInput?.value.trim() !== value) return;
+    const toolkitMatches = searchToolkits(toolkitCatalog, value);
+    if (toolkitMatches.length === 1) { openToolkit(toolkitMatches[0]); return; }
+    if (toolkitMatches.length > 1) { renderToolkitResults(); toolkitResults?.querySelector('button')?.focus(); return; }
+    guideRows.forEach(row => { row.hidden = true; });
+    if (noResults) {
+      noResults.textContent = catalogStatus === 'ready'
+        ? 'No matching provider app is available in Composio.'
+        : 'Provider search is temporarily unavailable. Please try again later.';
+      noResults.hidden = false;
+    }
+    resultCounts.forEach(count => { count.textContent = '0'; });
+    return;
+  }
+
   const matchedRows = new Set(matches);
   guideRows.forEach(row => { row.hidden = !matchedRows.has(row); });
   if (noResults) noResults.hidden = matches.length > 0;
   resultCounts.forEach(count => { count.textContent = String(matches.length); });
-  guideList?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 providerInput?.addEventListener('input', updateInputState);

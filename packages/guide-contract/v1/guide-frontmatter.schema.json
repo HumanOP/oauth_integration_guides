@@ -9,7 +9,7 @@
     "title": {
       "type": "string",
       "minLength": 1,
-      "description": "Guide page title, used in the auth directory and page header."
+      "description": "Reader-facing guide title, used in the auth directory and page header."
     },
     "order": {
       "type": "integer",
@@ -23,15 +23,15 @@
     "readTime": {
       "type": "integer",
       "minimum": 1,
-      "description": "Estimated reading time in minutes."
+      "description": "Estimated reading time in minutes; this is not the setup-time estimate."
     },
     "draft": {
       "type": "boolean",
-      "description": "True while under review; set false only when approved for publication."
+      "description": "True for an unpublished candidate. The publisher sets false when the guide is approved for publication."
     },
     "toc": {
       "type": "array",
-      "description": "Table of contents entries, in the same order as the article headings.",
+      "description": "Table of contents entries for the walkthrough (when present) and the article's h2 sections, in document order.",
       "items": {
         "type": "object",
         "additionalProperties": false,
