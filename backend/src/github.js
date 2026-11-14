@@ -26,7 +26,7 @@ export class GitHub {
     }
     // Authenticate with the GitHub App, then prepare and push a local branch.
     await api('GET','');
-    const local=await createLocalBranch(job,files,this.cfg,this.token,path.dirname(path.dirname(dir)));
+    const local=await createLocalBranch(job,files,this.cfg,this.token,dir);
     const body=`Automated contract checks passed.\n\nThe temporary candidate passed automated checks before this branch was created.\n\nJob: ${this.cfg.jobBase ? `${this.cfg.jobBase.replace(/\/$/,'')}/${job.id}` : job.id}`;
     const pr=await api('POST','/pulls',{title:`Add ${job.name} guide`,body,head:branch,base:this.cfg.branch}); if(pr.head.sha!==local.sha) throw Error('PR head does not match local validated commit'); return {number:pr.number,url:pr.html_url,sha:pr.head.sha};
   }
