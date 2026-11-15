@@ -32,9 +32,6 @@ export class Store {
       if (last?.state === 'failed') {
         if (last.pr_number) return {status:'retry_blocked', job:last, reason:'An existing pull request needs investigation before another attempt.'};
         if (/lease expired/i.test(last.error || '')) return {status:'retry_blocked', job:last, reason:'The previous worker lease expired. Stop the old worker and browser before retrying.'};
-        const cutoff=Date.now()-24*60*60*1000;
-        const recent=this.db.prepare('SELECT COUNT(*) AS count FROM jobs WHERE provider_id=? AND created_at>=?').get(provider.id,cutoff).count;
-        if (recent>=3) return {status:'retry_limited',job:last,retryAfter:Math.max(1,Math.ceil((this.db.prepare('SELECT MIN(created_at) AS first FROM jobs WHERE provider_id=? AND created_at>=?').get(provider.id,cutoff).first+24*60*60*1000-Date.now())/1000))};
       }
       {
         const now=Date.now(); const id=randomUUID();
@@ -57,7 +54,7 @@ export class Store {
     this.db.prepare("UPDATE jobs SET state=?,progress=?,lease_owner=?,lease_until=?,updated_at=?,attempts=attempts+1 WHERE id=?").run(next,next==='researching'?'Worker claimed the job; preparing the isolated Codex run.':'Worker claimed the validated candidate; preparing publication.',owner,now+leaseMs,now,job.id); return this.getJob(job.id);
   }); }
   heartbeat(id,owner,leaseMs) {const now=Date.now(); return this.db.prepare("UPDATE jobs SET lease_until=?,updated_at=? WHERE id=? AND lease_owner=? AND lease_until>? AND state IN ('researching','generating','reviewing','publishing')").run(now+leaseMs,now,id,owner,now).changes===1;}
-  update(id,owner, fields) { const allowed=['state','pr_number','pr_url','head_sha','validation','error','progress','execution']; const keys=Object.keys(fields); if (!keys.length || keys.some(k=>!allowed.includes(k))) throw Error('Invalid job update'); const sql=keys.map(k=>`${k}=?`).join(','); const result=this.db.prepare(`UPDATE jobs SET ${sql},updated_at=? WHERE id=? AND lease_owner=? AND lease_until>?`).run(...keys.map(k=>fields[k]),Date.now(),id,owner,Date.now()); if (!result.changes) throw Error('Job lease lost'); }
+  update(id,owner, fields) { const allowed=['state','pr_number','pr_url','head_sha','validation','error','progress','execution']; const keys=Object.keys(fields); if (!keys.length || keys.some(k=>!allowed.includes(k))) throw Error('Invalid job update'); const sql=keys.map(k=>`${k}=?`).join(','); const values=keys.map(k=>k==='execution'&&fields[k]&&typeof fields[k]==='object'?JSON.stringify(fields[k]):fields[k]); const result=this.db.prepare(`UPDATE jobs SET ${sql},updated_at=? WHERE id=? AND lease_owner=? AND lease_until>?`).run(...values,Date.now(),id,owner,Date.now()); if (!result.changes) throw Error('Job lease lost'); }
   awaiting() {return this.db.prepare("SELECT * FROM jobs WHERE state='awaiting_merge'").all();}
   finish(id, state, error=null) {this.db.prepare("UPDATE jobs SET state=?,error=?,updated_at=?,lease_owner=NULL,lease_until=NULL WHERE id=? AND state='awaiting_merge'").run(state,error,Date.now(),id);}
 }
