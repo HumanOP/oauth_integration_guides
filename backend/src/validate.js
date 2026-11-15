@@ -33,6 +33,7 @@ export async function validatePackage(dir,slug) {
   const tocTargets=headings.map(match=>({id:match[1],index:match.index}));
   const images=new Set();
   const walkthroughTitles=new Map(), pathAnchors=[];
+  let walkthroughValue=null;
   for(const match of walkthroughs) {
     const attrs=match[1];
     const id=attrs.match(/\bid\s*=\s*["']([^"']+)["']/)?.[1];
@@ -48,6 +49,7 @@ export async function validatePackage(dir,slug) {
         const value=literal(expression); if(!Array.isArray(value)) throw Error(`${name} must be a literal array`); return value;
       };
       const steps=readArray('steps',true), paths=readArray('paths');
+      walkthroughValue={steps,paths};
       if(paths.length===1) throw Error('paths must contain at least two options');
       const pathIds=new Set();
       for(const option of paths) {
@@ -91,8 +93,51 @@ export async function validatePackage(dir,slug) {
     if(!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)||!/width="1600"/.test(svg)||!/height="900"/.test(svg)||!/viewBox="0 0 1600 900"/.test(svg)||!/<image\b[^>]*href="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(svg)) fail(`SVG is missing its expected embedded 1600x900 screenshot: ${image}`);
     if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`);
   }
-  const setup=source.match(/(?:export\s+)?const\s+setupPlan\s*=/); if(setup) {
-    try {const offset=setup.index+setup[0].length; const plan=literal(parseExpressionAt(source,offset,{ecmaVersion:'latest'})); const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8'))); if(!validate(plan)) fail(`Setup plan: ${ajv.errorsText(validate.errors)}`); for(const p of plan.paths||[]) for(const s of p.steps||[]) if(s.reviewEstimateRef && (s.reviewEstimateRef!==plan.permissionReview?.id || !plan.permissionReview?.estimateModel || (plan.permissionReview.appliesToPathIds && !plan.permissionReview.appliesToPathIds.includes(p.id)))) fail(`Invalid reviewEstimateRef in ${p.id}`); } catch(e) {fail(`Setup plan: ${e.message}`);}
-  } else if(/<SetupPlan\b/.test(source)) fail('SetupPlan requires static setupPlan data');
+  const setup=source.match(/(?:export\s+)?const\s+setupPlan\s*=/); let setupPlanValue=null; if(setup) {
+    try {
+      const offset=setup.index+setup[0].length;
+      setupPlanValue=literal(parseExpressionAt(source,offset,{ecmaVersion:'latest'}));
+      const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8')));
+      if(!validate(setupPlanValue)) fail(`Setup plan: ${ajv.errorsText(validate.errors)}`);
+      for(const p of setupPlanValue.paths||[]) for(const s of p.steps||[]) if(s.reviewEstimateRef && (s.reviewEstimateRef!==setupPlanValue.permissionReview?.id || !setupPlanValue.permissionReview?.estimateModel || (setupPlanValue.permissionReview.appliesToPathIds && !setupPlanValue.permissionReview.appliesToPathIds.includes(p.id)))) fail(`Invalid reviewEstimateRef in ${p.id}`);
+    } catch(e) {fail(`Setup plan: ${e.message}`);}
+  } else {
+    if(/<SetupPlan\b/.test(source)) fail('SetupPlan requires static setupPlan data');
+    if(/className=["']guide-step-section["']/.test(source)) fail('A numbered primary procedure requires static setupPlan data for its timeline');
+  }
+
+  if(setupPlanValue?.paths?.length) {
+    const primaryPaths=setupPlanValue.paths;
+    const sections=[...source.matchAll(/<section\b(?=[^>]*\bclassName=["']guide-content-section["'])(?=[^>]*\baria-labelledby=["']([^"']+)["'])[^>]*>/g)];
+    const methodSectionFor=href=>{
+      const id=href?.match(/^#([A-Za-z0-9._:-]+)$/)?.[1];
+      const index=sections.findIndex(section=>section[1]===id);
+      if(index<0) return null;
+      const start=sections[index].index;
+      const end=index+1<sections.length?sections[index+1].index:source.length;
+      return {id,source:source.slice(start,end)};
+    };
+    const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
+    const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
+    if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) fail('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
+    if(!walkthroughValue) fail('A primary setup method requires an InteractiveWalkthrough');
+    for(const method of primaryPaths) {
+      const section=methodSectionFor(method.link?.href);
+      if(!section) {fail(`Setup path ${method.id} needs a link to its method section`);continue;}
+      const stepSections=[...section.source.matchAll(/<section\b(?=[^>]*\bclassName=["']guide-step-section["'])[^>]*>[\s\S]*?<\/section>/g)];
+      const articleSteps=[];
+      for(const stepSection of stepSections) {
+        const title=stepSection[0].match(/<strong\b(?=[^>]*\bclassName=["']guide-step__title["'])[^>]*>\s*Step\s+(\d+)\s*:\s*([^<]+)<\/strong>/);
+        if(!title) continue;
+        articleSteps.push({number:title[1],title:title[2].trim(),hasImage:/<GuideImage\b/.test(stepSection[0])});
+        if(!/<GuideImage\b/.test(stepSection[0])) fail(`Primary path ${method.id} step ${title[1]} needs an inline GuideImage`);
+      }
+      const timelineSteps=(method.steps||[]).filter(step=>step.kind!=='provider');
+      if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered guide steps but ${timelineSteps.length} action timeline items`);
+      for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
+        if(articleSteps[i].number!==String(timelineSteps[i].number)||articleSteps[i].title!==timelineSteps[i].title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
+      }
+    }
+  }
   return {ok:errors.length===0, errors, images:[...images], frontmatter:front, source};
 }

@@ -57,11 +57,12 @@
     "path": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label", "steps"],
+      "required": ["id", "label", "link", "steps"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "label": { "type": "string", "minLength": 1 },
         "link": {
+          "description": "Link to the top-level h2 section containing this primary method's numbered procedure.",
           "type": "object",
           "additionalProperties": false,
           "required": ["label", "href"],
@@ -87,9 +88,9 @@
       ],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
-        "number": { "type": "string", "minLength": 1 },
-        "title": { "type": "string", "minLength": 1 },
-        "kind": { "enum": ["agent", "manual", "provider"] },
+        "number": { "type": "string", "minLength": 1, "description": "For agent/manual action steps, matches the numbered article action exactly. Provider waits are separate timeline items." },
+        "title": { "type": "string", "minLength": 1, "description": "For agent/manual action steps, exactly matches the numbered article step title." },
+        "kind": { "enum": ["agent", "manual", "provider"], "description": "agent: an authorized digital/browser/API agent can do the action; manual: a human identity, security, consent, secret-handling, or physical gate is required; provider: an external review or wait." },
         "estimate": { "$ref": "#/$defs/estimate" },
         "reviewEstimateRef": { "type": "string", "minLength": 1 },
         "dependency": { "type": "string" },
