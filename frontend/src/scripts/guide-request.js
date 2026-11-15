@@ -6,10 +6,10 @@ const states = {
   publishing: 'The guide is ready and being prepared for publication.',
   approved: 'The guide is being prepared for publication.',
   awaiting_merge: 'The guide is being prepared for publication.',
-  failed: 'We couldn’t complete this guide request right now.',
+  failed: 'We couldn’t generate this guide right now. Please try again later.',
 };
 
-export function initializeGuideRequest(section, { fetcher = fetch, location = window.location, history = window.history, storage = globalThis.sessionStorage, timer = setTimeout } = {}) {
+export function initializeGuideRequest(section, { fetcher = fetch, location = window.location, history = window.history, storage = globalThis.sessionStorage, logger = console, timer = setTimeout } = {}) {
   if (!section) return;
   const description = section.querySelector('[data-request-description]');
   const label = section.querySelector('[data-request-provider]');
@@ -19,6 +19,7 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
   const params = new URLSearchParams(location.search);
   const id = params.get('providerId');
   let jobId = params.get('job') || storage?.getItem(`guide-request-job:${id}`);
+  let pollWarningLogged = false;
   const apiBase = section.dataset.apiBase?.replace(/\/$/, '') || '';
   let selected = null;
   const showStatus = message => { status.textContent = message; status.hidden = !message; };
@@ -47,6 +48,7 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
     try {
       const data = await api(`/v1/jobs/${encodeURIComponent(job)}`);
       if (data.provider?.id !== id) throw new Error('wrong provider');
+      pollWarningLogged = false;
       if (data.state === 'published') {
         // The API resolves the actual published URL; slugs need not be guide paths.
         const resolved = await api('/v1/resolve', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({input:id}) });
@@ -57,10 +59,14 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       description.textContent = 'We’re working on your guide request.';
       showStatus(states[data.state] || 'We’re checking your request.');
       if (data.state === 'failed') {
-        description.textContent = 'We couldn’t complete this guide request. You can try requesting it again.';
-        button.textContent = 'Retry guide request'; button.disabled = false; button.hidden = false;
+        description.textContent = `We couldn’t generate the ${selected?.name || 'requested'} guide right now. Please try again later.`;
+        button.textContent = 'Request again'; button.disabled = false; button.hidden = false;
       } else timer(() => poll(job), 10000);
-    } catch {
+    } catch (error) {
+      if (!pollWarningLogged) {
+        logger.warn?.('[guide-request] Status polling is temporarily unavailable', {name:error?.name,status:error?.status});
+        pollWarningLogged = true;
+      }
       description.textContent = 'Your request was received.';
       showStatus('We can’t check its progress right now. We’ll keep trying; please refresh this page later if the message remains.');
       timer(() => poll(job), 10000);

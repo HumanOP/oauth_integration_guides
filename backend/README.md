@@ -4,6 +4,10 @@ A Node 24 API and sequential worker share a local SQLite database and the monore
 
 The worker generates into the gitignored `backend/.local/guide-jobs/<job-id>/output/<slug>/` and runs the deterministic validator. Codex receives the guide contract in its prompt and runs in that job workspace with `workspace-write`; its process gets an explicit runtime-only environment allowlist, not backend `.env` credentials. Every public job status includes its current progress, a safe failure reason, and a Codex invocation/input manifest. Codex JSONL output and stderr are captured in a bounded log in the job workspace. A candidate that passes is validated and fingerprinted again, then placed in an isolated local clone on a `new-guide/<slug>-<job-id>` branch based on the configured GitHub base branch. Only the candidate MDX and referenced images are copied into their frontend paths. The worker commits and pushes through the GitHub App, opens a PR, and attempts to merge the unchanged PR automatically; GitHub branch rules and required checks still apply. `draft: false` is set as the publishing transformation after validation. There is no manual review or approval step in the workflow.
 
+### Runtime status and logs
+
+The API logs accepted requests and logs a job the first time it observes each state through `GET /v1/jobs/<id>`. The worker logs generation, validation, publication, and terminal failure phases. A browser status-poll failure is logged in the browser developer console with its error type/status while the page keeps customer-facing text generic. If ngrok shows the request `POST` but no `/v1/jobs/<id>` `GET`, the browser did not deliver the poll to the API; if the `GET` appears, compare its HTTP response with the API state. API and worker processes must be restarted after code changes.
+
 ## Setup
 
 Run `npm ci`, then run `npm start` and `npm run worker` separately from this directory. The commands load `backend/.local/.env` if it exists; shell variables take precedence. Use one worker host and one shared browser profile. Keep SQLite and workspaces on a persistent local filesystem.
