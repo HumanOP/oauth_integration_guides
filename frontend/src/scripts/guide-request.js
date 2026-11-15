@@ -67,9 +67,21 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
         logger.warn?.('[guide-request] Status polling is temporarily unavailable', {name:error?.name,status:error?.status});
         pollWarningLogged = true;
       }
-      description.textContent = 'Your request was received.';
-      showStatus('We can’t check its progress right now. We’ll keep trying; please refresh this page later if the message remains.');
-      timer(() => poll(job), 10000);
+      const missing = error.status === 404;
+      if (missing) {
+        storage?.removeItem(`guide-request-job:${id}`);
+        jobId = null;
+      }
+      description.textContent = missing
+        ? `We couldn’t find the earlier ${selected?.name || 'guide'} request. You can request this guide again.`
+        : `We can’t check the status of your ${selected?.name || 'guide'} request right now. You can request it again; if work is already underway, we’ll reconnect you to it.`;
+      button.textContent = 'Request this guide again';
+      button.disabled = false;
+      button.hidden = false;
+      showStatus(missing
+        ? 'Request the guide again to start a new attempt.'
+        : 'Your request may still be processing. Requesting again will not start duplicate work.');
+      if (!missing) timer(() => poll(job), 10000);
     }
   };
   const ready = async () => {
