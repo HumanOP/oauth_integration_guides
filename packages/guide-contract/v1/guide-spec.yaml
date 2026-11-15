@@ -31,17 +31,30 @@ research:
         identity verification, and developer access independently.
     - id: compare_permissions_and_branches
       instructions: >-
-        Map permissions across privilege or severity levels to practical use cases,
-        including least-privilege and high-privilege needs. Investigate meaningful
-        combinations of permission sets and how their composition affects scope
-        approval requirements and timing. Record each distinct branch's trigger,
-        steps, dependencies, approval requirements, evidence, and timing. Distinguish
-        scope approval, app release review, and account prerequisites. Do not assume
-        that a review result for one scope set applies to another or derive approval
-        time from an impact rating alone.
+        Transcribe the complete current official scope/permission inventory, not a
+        selection of common examples. Preserve every official scope name and its
+        documented meaning, and mark partner-only, unavailable, RPC, bot, and other
+        flow-specific restrictions. Distinguish OAuth scopes from bot permissions
+        and privileged Gateway intents. Then map the minimum required scopes to
+        the featured Composio actions. Investigate meaningful permission
+        combinations and how they affect approval gates. Record each distinct
+        branch's trigger, steps, dependencies, approval requirements, evidence,
+        and timing. Distinguish scope approval, app release review, and account
+        prerequisites. Never infer approval time from an impact rating.
     - id: capture_and_classify
       instructions: >-
-        Capture a screenshot for each reachable step that benefits from visual instruction, and map it to its corresponding action. Cover the screens developers encounter when entering credentials, configuring redirect links, providing app or brand details, icons and disclaimers, and resolving blockers. If a step is inaccessible, record the blocker rather than implying it was captured. Keep original captures and research notes only in the temporary workspace. Preserve the full 1600x900 viewport and use the annotation overlay to focus attention; ensure credentials and unrelated personal information are not visible. Classify findings internally as observed, officially documented, community-reported, or unverified; retain the source and date for community reports.
+        Capture the actual UI for every numbered action step in every
+        primary method, including Composio configuration, provider settings,
+        authorization, and safe verification. Put each image beside its matching
+        written step and include it in the walkthrough. Never omit a required
+        screenshot just because documentation describes the action. If a human-only
+        gate blocks a step, capture a safe preceding or consent screen with personal
+        data hidden; if no safe capture is possible, report a blocker and do not
+        mark the guide complete. Keep raw captures and research notes only in the
+        temporary workspace. Preserve the full 1600x900 viewport and use the
+        annotation overlay to focus attention. Classify findings internally as
+        observed, officially documented, community-reported, or unverified; retain
+        the source and date for community reports.
 
 
 content:
@@ -50,24 +63,22 @@ content:
       include: always
       instructions: Briefly state what the reader will set up. Omit guide-status and last-checked labels and avoid a long summary of timings, confidence, or blockers.
     - id: walkthrough
-      include: when useful captures are available
+      include: always for the primary method or methods
       instructions: >-
-        Place screenshots beside their written actions with GuideImage, giving each
-        image a concise walkthroughTitle. Import one InteractiveWalkthrough after
-        the introduction and before prerequisites. List the same screenshots in
-        its literal steps array, using matching image paths and titles. Determine
-        which methods are primary from the guide's purpose and supported flows;
-        Composio-managed OAuth can be the primary method or a secondary alternative.
-        For one primary method, provide its steps without paths: the walkthrough is
-        sequential and has no choice. For multiple primary methods, steps holds
-        shared screenshots and paths lists only those primary methods, each with id,
-        label, href to its written section, and its own steps array. Do not add a
-        secondary alternative to the walkthrough choice. The player
-        shows a path choice after the shared steps; if none are shared it asks after
-        the intro. A path without screenshots has an empty steps array and links to
-        its written section. Shared images may appear in more than one path. Include
-        each referenced SVG once in the output images directory and add the player
-        id to the TOC. Omit the player and TOC entry if there are no suitable images.
+        The author writes GuideImage declarations beside each numbered action;
+        after guide generation and screenshot annotation, the backend creates the
+        walkthrough and its TOC entry from those declarations. Do not author a
+        second image list. The generated player starts with its designed intro
+        state: the first screenshot under a 40% dim overlay labeled “Interactive
+        Walkthrough.” For one primary method, it then proceeds through that
+        method's screenshots in document order. For multiple primary methods,
+        put genuinely common screenshots in `walkthroughPath="shared"`; after
+        those shared steps the player shows a route-choice screen, then continues
+        with the selected route's screenshots. Set each route-specific image's
+        `walkthroughPath` to its `setupPlan.paths` id. Do not branch for a secondary
+        suggestion. The generated player appears after the short introduction and
+        before “Before you start.” If a required safe capture is unavailable,
+        stop and report the blocker instead of completing a partial primary route.
     - id: before_you_start
       include: always
       instructions: >-
@@ -82,10 +93,12 @@ content:
     - id: setup_paths
       include: always
       instructions: >-
-        Give each supported method a complete section with its tradeoffs and
+        Give each primary method a complete section with its tradeoffs and
         requirements. Follow the provider's actual action order within these stages:
         set up the provider (omit for managed OAuth), configure Composio, connect
-        the account, and verify only where a useful check exists. Explain minimum
+        the account, and verify only where a useful check exists. Break the procedure
+        into one numbered action per step and include a matching annotated screenshot
+        in each step. Explain minimum
         permissions, exact callback, credential location and one-time visibility,
         consent, and applicable gates at the relevant step. Keep distinct actions
         and their inline screenshots aligned with the walkthrough. State that granted permissions limit
@@ -99,13 +112,15 @@ content:
   writing:
     - Address the reader as you; lead with actions, use active voice and present tense, and explain terms such as scopes when first needed.
     - Use short paragraphs, numbered steps, exact code-formatted values, and inline screenshots near their actions. Preserve useful transitions.
+    - Open with one short statement of the task. The backend places the generated walkthrough after that introduction and before “Before you start.” Keep prerequisites, the estimated-time view, and any primary-route navigation together under “Before you start.” Keep a secondary method as a concise inline suggestion.
     - Put source links beside the claims they support. Do not add a detached or collapsed bibliography. Keep scope details and their source note in the shared collapsed permission comparison when useful.
-    - Keep actor cues short and reader-facing. Do not publish internal labels such as Who, Evidence, Effort, or Done when. Never imply an agent can perform the account owner's personal sign-in, MFA, or consent.
+    - Keep actor cues short and reader-facing. Do not publish internal labels such as Who, Evidence, Effort, or Done when. Classify each discrete action independently: browser/API work is agent by default; reserve manual for an action that needs a human's personal identity, security decision, secret handling, or physical intervention; use provider only for an external decision or wait. Split an agent-completable setup action from a human-only sign-in, MFA, OTP, identity, terms, or consent gate. Never imply an agent can approve on the account owner's behalf.
+    - Keep each primary action, its inline screenshot(s), and its concise actor cue together. Put the actor cue after the step's screenshot(s). Use short transition lines when provider-side setup is complete and when the Composio configuration is ready.
     - Put uncertainty in plain language where it affects the action; do not label routine prerequisites confirmed or unverified. Omit generic filler and avoid unsupported completion claims.
   timing_and_permissions:
     - Use one setupPlan object for the timeline and optional permission comparison. Put the timeline in Before you start and the comparison beside permission selection.
-    - For applicable timed steps, record low/high range, unit, active or elapsed mode, actor, evidence, confidence, factors, sources, dependencies, parallel work, and exact path applicability.
+    - Every numbered action step in a primary procedure must have exactly one corresponding non-provider setupPlan item in the same order. Use the same step number and title so each timeline tooltip names the action it estimates. The timeline component may visually combine adjacent items with the same actor into one colored segment; its hover/focus tooltip must retain one row per underlying action. Never omit or merge action data in setupPlan. A genuine external review/wait may be a separate provider item. Every path links to its written section. For each item, record the low/high range, unit, active or elapsed mode, actor kind, evidence, confidence, factors, sources, dependencies, parallel work, and exact path applicability.
     - Prefer provider-published timing, then observed runs, dated provider-specific reports, comparable workflows, and a model estimate. If the provider publishes no duration, use a clearly labeled low-confidence planning range when a reasonable estimate can be formed; otherwise say no reliable estimate is available. Never present it as a provider commitment.
     - Keep approval estimates specific to the relevant app visibility and permission set. Do not derive approval time from an impact rating or imply a scope-by-scope provider guarantee. Explain what can proceed during a real review wait.
-    - Permission comparison is informational and collapsed by default; actual selection happens in the provider console. Use the shared 1–5 impact scale only when useful, based on the permission's actual effect. Do not present editorial ratings as provider ratings.
+    - Permission comparison is informational and collapsed by default; actual selection happens in the provider console. Use the shared 1–5 impact scale only when useful, based on the permission's actual effect; it color-codes scope names and is not a separate provider rating. The shared table displays permission name, effect, and optional approval range. Include the complete current official inventory when comparing scopes, explain restrictions, and map the minimum required scopes to the actions in the guide. Do not present editorial ratings as provider ratings or as approval-time predictions.
     - Derive a timeline review wait from the same permission-review model using reviewEstimateRef when applicable. Do not duplicate estimates or hand-author the shared table.
