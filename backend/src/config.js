@@ -5,6 +5,7 @@ export const repo = path.resolve(root, '..');
 export const config = {
   db: process.env.GUIDE_DB || path.join(root, '.local', 'jobs.sqlite'),
   work: process.env.GUIDE_WORK_DIR || path.join(root, '.local', 'guide-jobs'),
+  catalogPath: process.env.GUIDE_CATALOG_PATH || path.join(repo, 'frontend/src/assets/data/toolkits.json'),
   composioKey: process.env.COMPOSIO_API_KEY,
   composioBase: process.env.COMPOSIO_API_BASE || 'https://backend.composio.dev',
   publicBase: (process.env.GUIDE_PUBLIC_BASE || 'https://composio.divyanshu.site').replace(/\/$/, ''),

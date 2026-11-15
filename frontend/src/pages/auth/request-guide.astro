@@ -8,11 +8,6 @@ const apiBase = import.meta.env.PUBLIC_GUIDE_API_BASE || (import.meta.env.DEV ? 
     <h2 id="guide-request-title">Guide for <span data-request-provider>this app</span></h2>
     <p data-request-description>Checking the selected provider…</p>
     <p class="guide-request__status" data-request-status role="status" aria-live="polite" hidden></p>
-    <p class="guide-request__job" data-request-job hidden></p>
-    <details class="guide-request__details" data-request-details hidden>
-      <summary>Generation details</summary>
-      <pre data-request-execution></pre>
-    </details>
     <button class="guide-request__button" type="button" data-request-guide disabled>Request this guide</button>
     <p><a data-published-guide hidden>Open guide</a></p>
     <p><a href="/auth">Browse available guides</a></p>
@@ -45,8 +40,4 @@ const apiBase = import.meta.env.PUBLIC_GUIDE_API_BASE || (import.meta.env.DEV ? 
     outline-offset:3px;
   }
   .guide-request__status { color:rgb(255 255 255 / 0.75); }
-  .guide-request__job { color:rgb(255 255 255 / 0.55); font-size:0.9em; overflow-wrap:anywhere; }
-  .guide-request__details { margin-block:var(--guide-space-3); color:rgb(255 255 255 / 0.7); }
-  .guide-request__details summary { cursor:pointer; }
-  .guide-request__details pre { max-height:24rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:0.8em; }
 </style>
