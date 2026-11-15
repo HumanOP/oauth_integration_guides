@@ -18,7 +18,8 @@ export async function validatePackage(dir,slug) {
   const errors=[]; const fail=x=>errors.push(x); const guide=path.join(dir,'guide.mdx');
   if (!(await lstat(dir)).isDirectory()) throw Error('Candidate directory must be a real directory');
   const entries=await readdir(dir,{withFileTypes:true}); if(entries.some(e=>!['guide.mdx','images'].includes(e.name)||e.isSymbolicLink())) fail('Package may contain only guide.mdx and images/');
-  if (!(await lstat(guide)).isFile()) throw Error('guide.mdx must be a regular file');
+  const guideEntry=entries.find(e=>e.name==='guide.mdx');
+  if(!guideEntry||!guideEntry.isFile()||guideEntry.isSymbolicLink()) return {ok:false,errors:['Missing or invalid guide.mdx'],images:[],source:''};
   const source=await readFile(guide,'utf8'); const m=source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n/); if(!m) throw Error('Missing YAML frontmatter');
   let front; try {front=YAML.parse(m[1],{uniqueKeys:true});} catch(e) {throw Error(`Invalid frontmatter: ${e.message}`);}
   const ajv=new Ajv2020({allErrors:true,strict:false}); addFormats(ajv);

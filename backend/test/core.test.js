@@ -37,6 +37,11 @@ test('validator checks walkthrough images, contents and section order',async()=>
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/not present in guide/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
+test('validator reports a missing guide as a validation error instead of ENOENT',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'guide-empty-test-'));
+ try {assert.deepEqual((await validatePackage(dir,'example')).errors,['Missing or invalid guide.mdx']);}
+ finally {await rm(dir,{recursive:true,force:true});}
+});
 
 test('validator accepts branched walkthroughs and requires path targets',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'guide-branch-test-'));

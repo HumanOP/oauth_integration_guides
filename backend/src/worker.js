@@ -13,14 +13,15 @@ function codexEnvironment(source=process.env) {
   return Object.fromEntries(CODEX_ENV_KEYS.filter(key=>typeof source[key]==='string').map(key=>[key,source[key]]));
 }
 const CODEX_LOG_LIMIT=1024*1024;
-function eventLabel(event) {
+export function eventLabel(event) {
   if (event.type==='mcp_startup_failed') return `Codex could not start a configured MCP server${event.server_name?` (${event.server_name})`:''}.`;
   if (event.type==='mcp_startup_complete') return 'Codex connected to its configured MCP servers.';
   if (event.item?.type==='mcp_tool_call') {
     const item=event.item, result=item.result;
     const text=Array.isArray(result?.content)?result.content.filter(part=>part.type==='text').map(part=>part.text).join(' '):'';
-    const failure=Boolean(item.error||result?.isError||/(playwright|browser|profile).{0,80}(locked|lock|busy|in use|already running)/i.test(text));
-    if (failure && /(playwright|browser|profile).{0,80}(locked|lock|busy|in use|already running)/i.test(text)) return 'The browser tool reports that its browser profile is locked or already in use. Stop the other browser session, then retry.';
+    const browserBusy=/(browser|playwright|profile)/i.test(text)&&/(already\s+in\s+use|in\s+use|locked?|busy|already\s+running)/i.test(text);
+    const failure=Boolean(item.error||result?.isError||browserBusy||/\b(error|failed|exception):/i.test(text));
+    if (browserBusy) return 'Playwright could not use the shared browser profile because it is already in use. Stop the other browser session before retrying.';
     if (failure) return 'A configured MCP tool returned an error. See the local Codex event log for details.';
   }
   if (event.type==='item.started') return `Codex started ${event.item?.type||'a task step'}.`;
@@ -39,10 +40,11 @@ async function runCodex(job,dir,{onStart=()=>{},onProgress=()=>{}}={}) {
   const args=['exec','--json','--sandbox','workspace-write','--skip-git-repo-check','--ephemeral','-C',dir,'-'];
   const manifest={command:{executable:config.codex,args,cwd:dir,stdin:'Versioned guide contract embedded in the prompt; provider name/id/slug and job kind are interpolated.'},inputs:files.map(([file,content])=>({file,sha256:createHash('sha256').update(content).digest('hex')})),output:`output/${job.slug}/guide.mdx and output/${job.slug}/images/`,environmentKeys:Object.keys(codexEnvironment()),logFile:`backend/.local/guide-jobs/${job.id}/codex-events.jsonl`,warnings:[],note:'No backend .env values are passed to Codex. CODEX_HOME may contain Codex authentication and MCP configuration.'};
   onStart(manifest);
-  let log='',stderr='',mcpStartupFailed=false;
-  const code=await new Promise((resolve,reject)=>{const child=spawn(config.codex,args,{env:codexEnvironment(),stdio:['pipe','pipe','pipe']}); let pending=''; const consume=line=>{try{const event=JSON.parse(line);const label=eventLabel(event);if(label){if(/could not start|returned an error|locked or already in use/i.test(label)&&!manifest.warnings.includes(label))manifest.warnings.push(label);onProgress(label,manifest);}if(event.type==='mcp_startup_failed')mcpStartupFailed=true;}catch{}}; child.stdout.on('data',chunk=>{const text=chunk.toString(); if(log.length<CODEX_LOG_LIMIT) log+=text.slice(0,CODEX_LOG_LIMIT-log.length); pending=(pending+text).slice(-65536); const lines=pending.split('\n'); pending=lines.pop()||''; for(const line of lines)consume(line);}); child.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-4000);}); child.on('error',reject); child.on('close',code=>{if(pending)consume(pending); resolve(code);}); child.stdin.end(prompt);});
+  let log='',stderr='',mcpStartupFailed=false,browserUnavailable=false;
+  const code=await new Promise((resolve,reject)=>{const child=spawn(config.codex,args,{env:codexEnvironment(),stdio:['pipe','pipe','pipe']}); let pending=''; const consume=line=>{try{const event=JSON.parse(line);const label=eventLabel(event);if(label){if(/could not start|returned an error|already in use/i.test(label)&&!manifest.warnings.includes(label))manifest.warnings.push(label);if(/Playwright could not use the shared browser profile/i.test(label))browserUnavailable=true;onProgress(label,manifest);}if(event.type==='mcp_startup_failed')mcpStartupFailed=true;}catch{}}; child.stdout.on('data',chunk=>{const text=chunk.toString(); if(log.length<CODEX_LOG_LIMIT) log+=text.slice(0,CODEX_LOG_LIMIT-log.length); pending=(pending+text).slice(-65536); const lines=pending.split('\n'); pending=lines.pop()||''; for(const line of lines)consume(line);}); child.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-4000);}); child.on('error',reject); child.on('close',code=>{if(pending)consume(pending); resolve(code);}); child.stdin.end(prompt);});
   if(stderr && log.length<CODEX_LOG_LIMIT) log+=`\n[stderr]\n${stderr}`;
   await writeFile(path.join(dir,'codex-events.jsonl'),log.slice(0,CODEX_LOG_LIMIT));
+  if(browserUnavailable) throw Error('Codex browser unavailable: Playwright reports that the shared browser profile is already in use. Stop the other browser session, then retry.');
   if(mcpStartupFailed) throw Error(`Codex exec failed: a configured MCP server could not start. ${stderr.slice(-1200)}`);
   if(code!==0) throw Error(`Codex exec failed: exit code ${code}. ${stderr.slice(-1200)}`);
   return manifest;
@@ -52,7 +54,7 @@ export async function processJob(job, deps = {}) {
   const dir=path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false;
   const timer=setInterval(()=>{try {if(!db.heartbeat(job.id,leaseOwner,settings.leaseMs)) {lost=true; console.error('Lease lost; terminate worker and browser before retrying'); process.exit(1);}}catch(e){console.error(e);process.exit(1);}},settings.leaseMs/3); timer.unref();
   try {
-    await mkdir(dir,{recursive:true});
+    await mkdir(path.join(dir,'output',job.slug),{recursive:true});
     if (job.state !== 'publishing') {
       db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'}); const execution=await runGenerator(job,dir,{onStart:manifest=>db.update(job.id,leaseOwner,{execution:JSON.stringify(manifest),progress:'Codex started. Research and guide generation are in progress.'}),onProgress:(progress,manifest)=>db.update(job.id,leaseOwner,{progress,execution:JSON.stringify(manifest)})}); if(execution&&typeof execution==='object') db.update(job.id,leaseOwner,{execution:JSON.stringify(execution)}); if(lost) throw Error('Lease lost');
       db.update(job.id,leaseOwner,{state:'reviewing',progress:'Codex finished. Automated guide checks are running.'}); const checked=await inspect(output,job.slug);
