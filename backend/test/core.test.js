@@ -7,6 +7,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 const provider={id:'canva',slug:'canva',name:'Canva'};
+const validSvg='<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><image x="0" y="0" width="1600" height="900" href="data:image/png;base64,AAAA"/></svg>';
 test('requests share jobs, enforce one worker, and create bounded fresh retries',()=>{
  const s=new Store(':memory:'); const a=s.request(provider), b=s.request(provider); assert.equal(a.job.id,b.job.id); assert.notEqual(a.requestId,b.requestId);
  const job=s.claim('a',100000); assert.equal(job.id,a.job.id); assert.equal(s.claim('b',100000),null); assert.equal(s.heartbeat(job.id,'b',10000),false); s.update(job.id,'a',{state:'failed',error:'Validation failed: Missing screenshots'}); const retry=s.request(provider); assert.equal(retry.status,'requested'); assert.notEqual(retry.job.id,job.id); assert.equal(retry.job.kind,'retry'); assert.equal(s.claim('b',10000).id,retry.job.id);
@@ -20,13 +21,13 @@ test('validator checks walkthrough images, contents and section order',async()=>
  const dir=await mkdtemp(path.join(tmpdir(),'guide-test-'));
  try {
   await mkdir(path.join(dir,'images'));
-  const source=`---\ntitle: Example\norder: 1\ndestination: internal\nreadTime: 2\ndraft: true\ntoc:\n  - id: interactive-walkthrough\n    label: Interactive walkthrough\n  - id: setup\n    label: Setup\n---\n<InteractiveWalkthrough id="interactive-walkthrough" title="Example setup" steps={[{ image: "/images/article/example/step.png", alt: "Example settings", title: "Example: Open settings" }]} />\n<section className="guide-content-section" aria-labelledby="setup">\n<h2 id="setup">Setup</h2>\n<GuideImage src="/images/article/example/step.png" alt="Example settings" walkthroughTitle="Example: Open settings" />\n</section>\n`;
+  const source=`---\ntitle: Example\norder: 1\ndestination: internal\nreadTime: 2\ndraft: true\ntoc:\n  - id: interactive-walkthrough\n    label: Interactive walkthrough\n  - id: setup\n    label: Setup\n---\n<InteractiveWalkthrough id="interactive-walkthrough" title="Example setup" steps={[{ image: "/images/article/example/step.svg", alt: "Example settings", title: "Example: Open settings" }]} />\n<section className="guide-content-section" aria-labelledby="setup">\n<h2 id="setup">Setup</h2>\n<GuideImage src="/images/article/example/step.svg" alt="Example settings" walkthroughTitle="Example: Open settings" />\n</section>\n`;
   await writeFile(path.join(dir,'guide.mdx'),source);
-  await writeFile(path.join(dir,'images','step.png'),Buffer.from([137,80,78,71,13,10,26,10]));
+  await writeFile(path.join(dir,'images','step.svg'),Buffer.from(validSvg));
   assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
-  await rm(path.join(dir,'images','step.png'));
-  assert.match((await validatePackage(dir,'example')).errors.join(' '),/Missing image: step.png/);
-  await writeFile(path.join(dir,'images','extra.png'),Buffer.from([137,80,78,71,13,10,26,10]));
+  await rm(path.join(dir,'images','step.svg'));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/Missing image: step.svg/);
+  await writeFile(path.join(dir,'images','extra.svg'),Buffer.from(validSvg));
   await writeFile(path.join(dir,'guide.mdx'),source.replace('alt: "Example settings"','alt: ""')+'\n<a href="#missing">Link</a>');
   const errors=(await validatePackage(dir,'example')).errors.join(' ');
   assert.match(errors,/Invalid walkthrough image/); assert.match(errors,/Unexpected image file/); assert.match(errors,/Unresolved anchor/);
@@ -34,7 +35,7 @@ test('validator checks walkthrough images, contents and section order',async()=>
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/TOC IDs must match walkthrough/);
   await writeFile(path.join(dir,'guide.mdx'),source.replace('walkthroughTitle="Example: Open settings"','walkthroughTitle="Wrong title"'));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/different title/);
-  await writeFile(path.join(dir,'guide.mdx'),source.replace('<GuideImage src="/images/article/example/step.png" alt="Example settings" walkthroughTitle="Example: Open settings" />',''));
+  await writeFile(path.join(dir,'guide.mdx'),source.replace('<GuideImage src="/images/article/example/step.svg" alt="Example settings" walkthroughTitle="Example: Open settings" />',''));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/not present in guide/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
@@ -48,11 +49,11 @@ test('validator accepts branched walkthroughs and requires path targets',async()
  const dir=await mkdtemp(path.join(tmpdir(),'guide-branch-test-'));
  try {
   await mkdir(path.join(dir,'images'));
-  const source=`---\ntitle: Example\norder: 1\ndestination: internal\nreadTime: 2\ndraft: true\ntoc:\n  - id: interactive-walkthrough\n    label: Interactive walkthrough\n  - id: custom\n    label: Custom\n  - id: managed\n    label: Managed\n---\n<InteractiveWalkthrough id="interactive-walkthrough" title="Example" steps={[]} paths={[{id:"custom",label:"Custom",href:"#custom",steps:[{image:"/images/article/example/step.png",alt:"Settings",title:"Open settings"}]},{id:"managed",label:"Managed",href:"#managed",steps:[]}]} />\n<section className="guide-content-section" aria-labelledby="custom">\n<h2 id="custom">Custom</h2>\n<GuideImage src="/images/article/example/step.png" alt="Settings" walkthroughTitle="Open settings" />\n</section>\n<section className="guide-content-section" aria-labelledby="managed">\n<h2 id="managed">Managed</h2>\n</section>\n`;
+  const source=`---\ntitle: Example\norder: 1\ndestination: internal\nreadTime: 2\ndraft: true\ntoc:\n  - id: interactive-walkthrough\n    label: Interactive walkthrough\n  - id: custom\n    label: Custom\n  - id: managed\n    label: Managed\n---\n<InteractiveWalkthrough id="interactive-walkthrough" title="Example" steps={[]} paths={[{id:"custom",label:"Custom",href:"#custom",steps:[{image:"/images/article/example/step.svg",alt:"Settings",title:"Open settings"}]},{id:"managed",label:"Managed",href:"#managed",steps:[]}]} />\n<section className="guide-content-section" aria-labelledby="custom">\n<h2 id="custom">Custom</h2>\n<GuideImage src="/images/article/example/step.svg" alt="Settings" walkthroughTitle="Open settings" />\n</section>\n<section className="guide-content-section" aria-labelledby="managed">\n<h2 id="managed">Managed</h2>\n</section>\n`;
   await writeFile(path.join(dir,'guide.mdx'),source);
-  await writeFile(path.join(dir,'images','step.png'),Buffer.from([137,80,78,71,13,10,26,10]));
+  await writeFile(path.join(dir,'images','step.svg'),Buffer.from(validSvg));
   assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
-  const shared=source.replace('href:"#managed",steps:[]','href:"#managed",steps:[{image:"/images/article/example/step.png",alt:"Settings",title:"Open settings"}]');
+  const shared=source.replace('href:"#managed",steps:[]','href:"#managed",steps:[{image:"/images/article/example/step.svg",alt:"Settings",title:"Open settings"}]');
   await writeFile(path.join(dir,'guide.mdx'),shared);
   assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
   await writeFile(path.join(dir,'guide.mdx'),source.replace('href:"#managed"','href:"#missing"'));
@@ -66,7 +67,7 @@ test('contract guide example passes candidate validation with its walkthrough im
   await mkdir(path.join(dir,'images'));
   const source=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
   await writeFile(path.join(dir,'guide.mdx'),source);
-  for(const name of ['01-create-app.png','02-configure-composio.png']) await writeFile(path.join(dir,'images',name),Buffer.from([137,80,78,71,13,10,26,10]));
+  for(const name of ['01-create-app.svg','02-configure-composio.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
   assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}
 });

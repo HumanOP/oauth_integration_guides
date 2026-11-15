@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "captures": [
+    {
+      "record": ".capture-tmp/records/step-01.json",
+      "screenshot": ".capture-tmp/screenshots/step-01.png",
+      "output": "output/example/images/step-01.svg",
+      "annotation": {
+        "mode": "auto",
+        "title": "Choose the workspace",
+        "text": "Select the workspace where the integration will be installed."
+      }
+    },
+    {
+      "record": ".capture-tmp/records/step-02.json",
+      "screenshot": ".capture-tmp/screenshots/step-02.png",
+      "output": "output/example/images/step-02.svg",
+      "annotation": {
+        "mode": "none"
+      }
+    }
+  ]
+}

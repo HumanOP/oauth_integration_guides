@@ -58,7 +58,7 @@ export async function validatePackage(dir,slug) {
       if(!allSteps.length) throw Error('at least one screenshot is required');
       for(const step of allSteps) {
         const prefix=`/images/article/${slug}/`;
-        if(!step || typeof step!=='object' || typeof step.image!=='string' || !step.image.startsWith(prefix) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.png$/.test(step.image.slice(prefix.length)) || typeof step.alt!=='string' || !step.alt.trim() || typeof step.title!=='string' || !step.title.trim() || (step.fit!==undefined && !['contain','cover'].includes(step.fit))) {fail('Invalid walkthrough image path, alt text, title, or fit');continue;}
+        if(!step || typeof step!=='object' || typeof step.image!=='string' || !step.image.startsWith(prefix) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(step.image.slice(prefix.length)) || typeof step.alt!=='string' || !step.alt.trim() || typeof step.title!=='string' || !step.title.trim() || (step.fit!==undefined && !['contain','cover'].includes(step.fit))) {fail('Invalid walkthrough image path, alt text, title, or fit');continue;}
         images.add(step.image.slice(prefix.length));
         if(walkthroughTitles.has(step.image)&&walkthroughTitles.get(step.image)!==step.title) fail(`Inconsistent walkthrough title: ${step.image}`);
         walkthroughTitles.set(step.image,step.title);
@@ -76,7 +76,7 @@ export async function validatePackage(dir,slug) {
   for(const match of source.matchAll(/<GuideImage\b([^>]*?)\/>/g)) {
     const attrs=match[1], src=attrs.match(/\bsrc=["']([^"']+)["']/)?.[1], alt=attrs.match(/\balt=["']([^"']+)["']/)?.[1], title=attrs.match(/\bwalkthroughTitle=["']([^"']+)["']/)?.[1];
     const prefix=`/images/article/${slug}/`;
-    if(!src?.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.png$/.test(src.slice(prefix.length))||!alt?.trim()||!title?.trim()) {fail('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
+    if(!src?.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(src.slice(prefix.length))||!alt?.trim()||!title?.trim()) {fail('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
     inlineImages.add(src.slice(prefix.length));
     if(walkthroughTitles.get(src)!==title) fail(`Inline image is missing from walkthrough or has a different title: ${src}`);
   }
@@ -84,7 +84,13 @@ export async function validatePackage(dir,slug) {
   if(/!\[[^\]]*\]\(|<img\b/i.test(source)) fail('Use GuideImage for guide screenshots');
   let files=[]; try {const imageDir=path.join(dir,'images'); if(!(await lstat(imageDir)).isDirectory()) throw Error('Invalid directory'); files=await readdir(imageDir,{withFileTypes:true});} catch {fail('Missing or invalid images directory');}
   for(const file of files) {if(!file.isFile() || !images.has(file.name)) fail(`Unexpected image file: ${file.name}`);}
-  for(const image of images) {if(!files.some(f=>f.name===image&&f.isFile())) fail(`Missing image: ${image}`); else {const data=await readFile(path.join(dir,'images',image)); if(data.length<8 || !data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) fail(`Invalid PNG: ${image}`);}}
+  for(const image of images) {
+    if(!files.some(f=>f.name===image&&f.isFile())) {fail(`Missing image: ${image}`);continue;}
+    const data=await readFile(path.join(dir,'images',image)); const svg=data.toString('utf8');
+    if(data.length<100||data.length>30*1024*1024||!/^<svg\s/.test(svg)) {fail(`Invalid SVG: ${image}`);continue;}
+    if(!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)||!/width="1600"/.test(svg)||!/height="900"/.test(svg)||!/viewBox="0 0 1600 900"/.test(svg)||!/<image\b[^>]*href="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(svg)) fail(`SVG is missing its expected embedded 1600x900 screenshot: ${image}`);
+    if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`);
+  }
   const setup=source.match(/(?:export\s+)?const\s+setupPlan\s*=/); if(setup) {
     try {const offset=setup.index+setup[0].length; const plan=literal(parseExpressionAt(source,offset,{ecmaVersion:'latest'})); const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8'))); if(!validate(plan)) fail(`Setup plan: ${ajv.errorsText(validate.errors)}`); for(const p of plan.paths||[]) for(const s of p.steps||[]) if(s.reviewEstimateRef && (s.reviewEstimateRef!==plan.permissionReview?.id || !plan.permissionReview?.estimateModel || (plan.permissionReview.appliesToPathIds && !plan.permissionReview.appliesToPathIds.includes(p.id)))) fail(`Invalid reviewEstimateRef in ${p.id}`); } catch(e) {fail(`Setup plan: ${e.message}`);}
   } else if(/<SetupPlan\b/.test(source)) fail('SetupPlan requires static setupPlan data');
