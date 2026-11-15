@@ -4,6 +4,7 @@ import { mkdir, rm, readFile, writeFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { config, repo } from './config.js';
+import { log } from './logger.js';
 import { Store } from './store.js';
 import { GitHub } from './github.js';
 import { inspectCandidate } from './review-package.js';
@@ -52,22 +53,22 @@ async function runCodex(job,dir,{onStart=()=>{},onProgress=()=>{}}={}) {
 export async function processJob(job, deps = {}) {
   const db=deps.store || store, service=deps.github || github, runGenerator=deps.runCodex || runCodex, inspect=deps.inspectCandidate || inspectCandidate, settings=deps.config || config, leaseOwner=deps.owner || owner;
   const dir=path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false;
-  const timer=setInterval(()=>{try {if(!db.heartbeat(job.id,leaseOwner,settings.leaseMs)) {lost=true; console.error('Lease lost; terminate worker and browser before retrying'); process.exit(1);}}catch(e){console.error(e);process.exit(1);}},settings.leaseMs/3); timer.unref();
+  const timer=setInterval(()=>{try {if(!db.heartbeat(job.id,leaseOwner,settings.leaseMs)) {lost=true; log.error('Lease lost; terminate worker and browser before retrying'); process.exit(1);}}catch(e){log.error(e);process.exit(1);}},settings.leaseMs/3); timer.unref();
   try {
     await mkdir(path.join(dir,'output',job.slug),{recursive:true});
-    console.info(`[guide-worker] job=${job.id} provider=${job.provider_id} state=researching started`);
+    log.info(`[guide-worker] job=${job.id} provider=${job.provider_id} state=researching started`);
     if (job.state !== 'publishing') {
-      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'}); console.info(`[guide-worker] job=${job.id} state=generating starting Codex`); const execution=await runGenerator(job,dir,{onStart:manifest=>{db.update(job.id,leaseOwner,{execution:JSON.stringify(manifest),progress:'Codex started. Research and guide generation are in progress.'});console.info(`[guide-worker] job=${job.id} Codex process started`);},onProgress:(progress,manifest)=>{db.update(job.id,leaseOwner,{progress,execution:JSON.stringify(manifest)});if(/MCP|Playwright|browser profile/i.test(progress))console.info(`[guide-worker] job=${job.id} progress=${progress}`);}}); if(execution&&typeof execution==='object') db.update(job.id,leaseOwner,{execution:JSON.stringify(execution)}); if(lost) throw Error('Lease lost');
-      db.update(job.id,leaseOwner,{state:'reviewing',progress:'Codex finished. Automated guide checks are running.'}); console.info(`[guide-worker] job=${job.id} state=reviewing running validation`); const checked=await inspect(output,job.slug);
+      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'}); log.info(`[guide-worker] job=${job.id} state=generating starting Codex`); const execution=await runGenerator(job,dir,{onStart:manifest=>{db.update(job.id,leaseOwner,{execution:JSON.stringify(manifest),progress:'Codex started. Research and guide generation are in progress.'});log.info(`[guide-worker] job=${job.id} Codex process started`);},onProgress:(progress,manifest)=>{db.update(job.id,leaseOwner,{progress,execution:JSON.stringify(manifest)});if(/MCP|Playwright|browser profile/i.test(progress))log.info(`[guide-worker] job=${job.id} progress=${progress}`);}}); if(execution&&typeof execution==='object') db.update(job.id,leaseOwner,{execution:JSON.stringify(execution)}); if(lost) throw Error('Lease lost');
+      db.update(job.id,leaseOwner,{state:'reviewing',progress:'Codex finished. Automated guide checks are running.'}); log.info(`[guide-worker] job=${job.id} state=reviewing running validation`); const checked=await inspect(output,job.slug);
       const validation=JSON.stringify({ok:true,errors:[],sha256:checked.sha256});
-      db.update(job.id,leaseOwner,{state:'publishing',validation,progress:'Automated checks passed. Preparing the GitHub branch and pull request.'}); console.info(`[guide-worker] job=${job.id} state=publishing validation passed`); job.validation=validation;
+      db.update(job.id,leaseOwner,{state:'publishing',validation,progress:'Automated checks passed. Preparing the GitHub branch and pull request.'}); log.info(`[guide-worker] job=${job.id} state=publishing validation passed`); job.validation=validation;
     }
     const result=await inspect(output,job.slug); const validated=JSON.parse(job.validation || '{}');
     if (!validated.ok || validated.sha256!==result.sha256) throw Error('Candidate changed after validation');
-    const pr=await service.publish(job,output,result); db.update(job.id,leaseOwner,{state:'awaiting_merge',pr_number:pr.number,pr_url:pr.url,head_sha:pr.sha,progress:'Pull request opened. Waiting for GitHub checks and automatic merge.'}); console.info(`[guide-worker] job=${job.id} state=awaiting_merge pr=${pr.number}`); await rm(dir,{recursive:true,force:true});
-  } catch(e) {console.error(`Job ${job.id}:`,e.message); try {db.update(job.id,leaseOwner,{state:'failed',error:e.message.slice(0,4000),progress:'The job failed. See the failure details and Codex log before retrying.'});} catch(err) {console.error(err.message);}} finally {clearInterval(timer);}
+    const pr=await service.publish(job,output,result); db.update(job.id,leaseOwner,{state:'awaiting_merge',pr_number:pr.number,pr_url:pr.url,head_sha:pr.sha,progress:'Pull request opened. Waiting for GitHub checks and automatic merge.'}); log.info(`[guide-worker] job=${job.id} state=awaiting_merge pr=${pr.number}`); await rm(dir,{recursive:true,force:true});
+  } catch(e) {log.error(`Job ${job.id}:`,e.message); try {db.update(job.id,leaseOwner,{state:'failed',error:e.message.slice(0,4000),progress:'The job failed. See the failure details and Codex log before retrying.'});} catch(err) {log.error(err.message);}} finally {clearInterval(timer);}
 }
-async function pollReviews() {for(const job of store.awaiting()) {try {const state=await github.review(job); if(state==='merged') {store.transaction(()=>{store.upsertPublished({provider_id:job.provider_id,slug:job.slug,title:job.name,url:`${config.publicBase}/auth/${job.slug}`});store.finish(job.id,'published');});console.info(`[guide-worker] job=${job.id} state=published`);} else if(state==='closed'||state==='changed') {store.finish(job.id,'failed',`Pull request ${state}; create a controlled retry after investigation`);console.error(`[guide-worker] job=${job.id} state=failed reason=PR_${state}`);}} catch(e) {console.error(`[guide-worker] job=${job.id} PR ${job.pr_number}: ${e.message}`);}}}
+async function pollReviews() {for(const job of store.awaiting()) {try {const state=await github.review(job); if(state==='merged') {store.transaction(()=>{store.upsertPublished({provider_id:job.provider_id,slug:job.slug,title:job.name,url:`${config.publicBase}/auth/${job.slug}`});store.finish(job.id,'published');});log.info(`[guide-worker] job=${job.id} state=published`);} else if(state==='closed'||state==='changed') {store.finish(job.id,'failed',`Pull request ${state}; create a controlled retry after investigation`);log.error(`[guide-worker] job=${job.id} state=failed reason=PR_${state}`);}} catch(e) {log.error(`[guide-worker] job=${job.id} PR ${job.pr_number}: ${e.message}`);}}}
 const DAY=24*60*60*1000;
 export async function cleanupWorkspaces({db=store,work=config.work,now=Date.now()}={}) {
   let entries; try {entries=await readdir(work,{withFileTypes:true});} catch(e) {if(e.code==='ENOENT')return; throw e;}
@@ -81,5 +82,5 @@ export async function cleanupWorkspaces({db=store,work=config.work,now=Date.now(
     if(now>=expiresAt) await rm(dir,{recursive:true,force:true});
   }
 }
-async function main(){let lastCleanup=0;for(;;){try {if(Date.now()-lastCleanup>=60*60*1000){await cleanupWorkspaces();lastCleanup=Date.now();} await pollReviews(); const job=store.claim(owner,config.leaseMs); if(job) await processJob(job);} catch(e) {console.error(e);} await new Promise(resolve=>setTimeout(resolve,5000));}}
+async function main(){let lastCleanup=0;for(;;){try {if(Date.now()-lastCleanup>=60*60*1000){await cleanupWorkspaces();lastCleanup=Date.now();} await pollReviews(); const job=store.claim(owner,config.leaseMs); if(job) await processJob(job);} catch(e) {log.error(e);} await new Promise(resolve=>setTimeout(resolve,5000));}}
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();

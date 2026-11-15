@@ -96,7 +96,7 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       if(params.has('job')) {const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('job');history.replaceState(null,'',cleanUrl);}
       button.hidden = true; await poll(jobId); return;
     }
-    description.textContent = `No published guide was found for ${selected.name}. Request one to join the shared guide job.`;
+    description.textContent = `No published guide was found for ${selected.name}. Request one and we’ll start working on it.`;
     button.disabled = false;
   };
   button.addEventListener('click', async () => {
