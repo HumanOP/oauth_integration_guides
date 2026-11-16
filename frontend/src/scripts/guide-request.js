@@ -25,12 +25,15 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
   const showStatus = message => { status.textContent = message; status.hidden = !message; };
   const api = async (path, options = {}) => {
     if (!apiBase) throw new Error('not configured');
-    const response = await fetcher(`${apiBase}${path}`, { ...options, signal: AbortSignal.timeout(15000) });
-    let data; try { data = await response.json(); } catch { throw new Error('invalid response'); }
+    let response;
+    try { response = await fetcher(`${apiBase}${path}`, { ...options, signal: AbortSignal.timeout(15000) }); }
+    catch (cause) { const error=new Error('The guide service could not be reached.'); error.code=cause?.name==='TimeoutError'?'REQUEST_TIMEOUT':'NETWORK_OR_CORS'; throw error; }
+    let data; try { data = await response.json(); } catch { const error=new Error('The guide service returned an unreadable response.'); error.code='INVALID_RESPONSE'; error.status=response.status; error.contentType=response.headers?.get?.('content-type')||null; throw error; }
     if (!response.ok && !(response.status === 409 && data.status === 'failed')) {
       const error = new Error(data.error || 'The request failed.');
       error.data = data;
       error.status = response.status;
+      error.code = `HTTP_${response.status}`;
       error.retryAfter = Number(response.headers?.get?.('retry-after')) || Number(data.retryAfter) || 0;
       throw error;
     }
@@ -47,7 +50,7 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
   const poll = async job => {
     try {
       const data = await api(`/v1/jobs/${encodeURIComponent(job)}`);
-      if (data.provider?.id !== id) throw new Error('wrong provider');
+      if (data.provider?.id !== id) { const error=new Error('The status belongs to a different provider.'); error.code='PROVIDER_MISMATCH'; throw error; }
       pollWarningLogged = false;
       if (data.state === 'published') {
         // The API resolves the actual published URL; slugs need not be guide paths.
@@ -57,14 +60,14 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       }
       button.hidden = true;
       description.textContent = 'We’re working on your guide request.';
-      showStatus(states[data.state] || 'We’re checking your request.');
+      showStatus(data.progressMessage || states[data.state] || 'We’re checking your request.');
       if (data.state === 'failed') {
         description.textContent = `We couldn’t generate the ${selected?.name || 'requested'} guide right now. Please try again later.`;
         button.textContent = 'Request again'; button.disabled = false; button.hidden = false;
       } else timer(() => poll(job), 10000);
     } catch (error) {
       if (!pollWarningLogged) {
-        logger.warn?.('[guide-request] Status polling is temporarily unavailable', {name:error?.name,status:error?.status});
+        logger.warn?.('[guide-request] Status polling is temporarily unavailable', {code:error?.code||error?.name||'UNKNOWN',status:error?.status,job});
         pollWarningLogged = true;
       }
       const missing = error.status === 404;
@@ -121,7 +124,7 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       if (result.status !== 'requested' || !/^[0-9a-f-]{36}$/i.test(result.job?.id)) throw new Error('invalid job');
       jobId=result.job.id; storage?.setItem(`guide-request-job:${id}`,jobId);
       button.hidden = true; description.textContent = 'Your request was accepted. This page will keep checking its progress.';
-      showStatus(states[result.job.state] || 'Checking guide status…');
+      showStatus(result.job.progressMessage || states[result.job.state] || 'Checking guide status…');
       await poll(result.job.id);
     } catch (error) {
       showStatus(error.status === 429

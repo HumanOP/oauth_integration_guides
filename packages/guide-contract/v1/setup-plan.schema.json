@@ -95,7 +95,12 @@
         "reviewEstimateRef": { "type": "string", "minLength": 1 },
         "dependency": { "type": "string" },
         "parallelizableWith": { "type": "array", "items": { "type": "string" } },
-        "appliesWhen": { "type": "string" }
+        "appliesWhen": { "type": "string" },
+        "screenshotBlocker": {
+          "type": "string",
+          "minLength": 10,
+          "description": "A concise, user-safe reason an action's UI could not be captured. The matching numbered article step must include this exact text in a SCREENSHOT LIMITATION note. Its GuideImage may be omitted; other captures should still be included."
+        }
       }
     },
     "permissionReview": {
