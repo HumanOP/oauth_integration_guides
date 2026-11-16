@@ -35,6 +35,14 @@ function stepObject(image) {
   return `{ ${fields.join(', ')} }`;
 }
 
+function attributeText(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
 function renderWalkthrough(images, plan, title) {
   const paths = plan?.paths ?? [];
   const shared = images.filter((image) => image.path === 'shared');
@@ -46,7 +54,7 @@ function renderWalkthrough(images, plan, title) {
       throw new Error(`GuideImage walkthroughPath must match the only setup path (${onlyPath.id})`);
     }
     const allSteps = [...shared, ...steps];
-    return `<InteractiveWalkthrough\n  id="interactive-walkthrough"\n  title={${JSON.stringify(title)}}\n  steps={[${allSteps.map(stepObject).join(',\n    ')}]}\n/>`;
+    return `<InteractiveWalkthrough\n  id="interactive-walkthrough"\n  title="${attributeText(title)}"\n  steps={[${allSteps.map(stepObject).join(',\n    ')}]}\n/>`;
   }
 
   const validIds = new Set(paths.map((path) => path.id));
@@ -60,7 +68,7 @@ function renderWalkthrough(images, plan, title) {
     if (!steps.length) throw new Error(`Primary setup path ${path.id} has no GuideImage screenshots`);
     return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [${steps.map(stepObject).join(', ')}] }`;
   });
-  return `<InteractiveWalkthrough\n  id="interactive-walkthrough"\n  title={${JSON.stringify(title)}}\n  steps={[${shared.map(stepObject).join(', ')}]}\n  paths={[${pathEntries.join(',\n    ')}]}\n/>`;
+  return `<InteractiveWalkthrough\n  id="interactive-walkthrough"\n  title="${attributeText(title)}"\n  steps={[${shared.map(stepObject).join(', ')}]}\n  paths={[${pathEntries.join(',\n    ')}]}\n/>`;
 }
 
 /** Build the shared walkthrough from inline guide screenshots after annotation. */

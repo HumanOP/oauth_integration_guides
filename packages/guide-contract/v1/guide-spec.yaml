@@ -33,6 +33,19 @@ research:
         review gates. Reconcile differences with documentation. A signed-in session
         does not establish first-run requirements: research account creation, MFA,
         identity verification, and developer access independently.
+    - id: inspect_composio_platform
+      instructions: >-
+        For Composio-side setup, use the Composio Platform workspace/project console
+        in the configured browser profile (currently dashboard.composio.dev), not the
+        Composio marketing homepage or a generic “for you” page. Confirm the active
+        workspace and project. Create or inspect OAuth configuration in that
+        project's Auth Configs area; use the project's Connect/integrations area for
+        connecting the toolkit and account. Follow the current UI from the Platform
+        dashboard rather than hardcoding workspace-specific URL segments. Use
+        Composio documentation as written evidence, but do not substitute a docs or
+        marketing page for a Platform UI step or screenshot. If access is blocked,
+        record the blocker and continue documenting the remaining Composio steps from
+        official sources.
     - id: compare_permissions_and_branches
       instructions: >-
         Transcribe the complete current official scope/permission inventory, not a
