@@ -7,6 +7,13 @@ const apiBase = import.meta.env.PUBLIC_GUIDE_API_BASE || (import.meta.env.DEV ? 
   <section class="guide-content-section guide-request" aria-labelledby="guide-request-title" data-api-base={apiBase}>
     <h2 id="guide-request-title">Guide for <span data-request-provider>this app</span></h2>
     <p data-request-description>Checking the selected provider…</p>
+    <ol class="guide-request__progress" data-request-progress aria-label="Guide request progress" hidden>
+      <li data-request-phase="received">Request received</li>
+      <li data-request-phase="research">Researching and writing</li>
+      <li data-request-phase="screenshots">Preparing screenshots and walkthrough</li>
+      <li data-request-phase="checks">Checking the guide</li>
+      <li data-request-phase="publish">Publishing</li>
+    </ol>
     <p class="guide-request__status" data-request-status role="status" aria-live="polite" hidden></p>
     <button class="guide-request__button" type="button" data-request-guide disabled>Request this guide</button>
     <p><a data-published-guide hidden>Open guide</a></p>
@@ -30,6 +37,32 @@ const apiBase = import.meta.env.PUBLIC_GUIDE_API_BASE || (import.meta.env.DEV ? 
     padding:var(--guide-space-3) var(--guide-space-4);
     transition:background-color 160ms ease,border-color 160ms ease;
   }
+  .guide-request__progress {
+    display:grid;
+    gap:var(--guide-space-2);
+    list-style:none;
+    margin:var(--guide-space-3) 0;
+    padding:0;
+  }
+  .guide-request__progress[hidden] { display:none; }
+  .guide-request__progress li {
+    color:rgb(255 255 255 / 0.48);
+    padding-inline-start:1.8rem;
+    position:relative;
+  }
+  .guide-request__progress li::before {
+    border:1px solid currentColor;
+    border-radius:50%;
+    content:"";
+    height:0.8rem;
+    inset-inline-start:0;
+    position:absolute;
+    top:0.3em;
+    width:0.8rem;
+  }
+  .guide-request__progress li[data-state="complete"] { color:rgb(255 255 255 / 0.78); }
+  .guide-request__progress li[data-state="complete"]::before { background:currentColor; }
+  .guide-request__progress li[data-state="current"] { color:var(--color-accent,#60a5fa); font-weight:600; }
   .guide-request__button:hover:not(:disabled) {
     border-color:rgb(255 255 255 / 0.4);
     background:rgb(255 255 255 / 0.1);
