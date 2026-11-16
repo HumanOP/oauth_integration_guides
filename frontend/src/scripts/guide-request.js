@@ -253,7 +253,7 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       await poll(result.job.id);
     } catch (error) {
       showStatus(error.status === 429
-        ? `You’ve sent several requests recently. Please wait${error.retryAfter ? ` about ${error.retryAfter} seconds` : ''} before trying again.`
+        ? `You’ve requested this guide several times. Please wait${error.retryAfter ? ` about ${error.retryAfter} seconds` : ''} before trying again.`
         : error.status === 409
           ? 'We couldn’t start another attempt right now. Please try again later.'
           : 'We couldn’t submit your request. Please try again later.');
