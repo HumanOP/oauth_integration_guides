@@ -31,6 +31,10 @@ The candidate directory contains exactly `guide.mdx` and `images/`; `images/` co
 - `auto` applies the existing target highlight and page dimming, and places the note and arrow. Keep one primary target per screenshot.
 - Include only screenshots that the guide references. Use matching `.svg` paths in the inline `GuideImage` and literal `InteractiveWalkthrough` data.
 
+### Blocked guide steps
+
+If a provider or account blocker prevents a safe, relevant capture, first try a safe preceding or consent screen with personal data hidden. If no suitable image is available, omit only that step's `GuideImage`, set the matching setup-plan step's `screenshotBlocker`, and add a `SCREENSHOT LIMITATION` note with the same text in the guide. The browser blocker limits what can be claimed as observed; it does not end the written procedure. Continue researching and documenting every remaining provider and Composio action through verification. Use current official provider documentation for provider actions and official Composio documentation for Composio actions. If official documentation is silent or unclear, use dated community/forum/Reddit reports as secondary evidence, label those claims as community-reported, and link them beside the instructions. Keep every other safe capture. Never fabricate a screen or imply it was observed. Each primary route still needs at least one safe screenshot for its generated walkthrough.
+
 The worker runs the builder after the agent finishes. Codex should not run the builder or copy raw PNGs into `output/<slug>/images/`.
 
 ## Output and assets

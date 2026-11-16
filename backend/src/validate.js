@@ -129,13 +129,16 @@ export async function validatePackage(dir,slug) {
       for(const stepSection of stepSections) {
         const title=stepSection[0].match(/<strong\b(?=[^>]*\bclassName=["']guide-step__title["'])[^>]*>\s*Step\s+(\d+)\s*:\s*([^<]+)<\/strong>/);
         if(!title) continue;
-        articleSteps.push({number:title[1],title:title[2].trim(),hasImage:/<GuideImage\b/.test(stepSection[0])});
-        if(!/<GuideImage\b/.test(stepSection[0])) fail(`Primary path ${method.id} step ${title[1]} needs an inline GuideImage`);
+        const screenshotNote=[...stepSection[0].matchAll(/<Note\b([^>]*?)\/>/g)].map(match=>match[1]).map(attrs=>({label:attrs.match(/\blabel=["']([^"']+)["']/)?.[1],text:attrs.match(/\btext=["']([^"']+)["']/)?.[1]})).find(note=>note.label==='SCREENSHOT LIMITATION:')?.text;
+        articleSteps.push({number:title[1],title:title[2].trim(),hasImage:/<GuideImage\b/.test(stepSection[0]),screenshotNote});
       }
       const timelineSteps=(method.steps||[]).filter(step=>step.kind!=='provider');
       if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered guide steps but ${timelineSteps.length} action timeline items`);
       for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
         if(articleSteps[i].number!==String(timelineSteps[i].number)||articleSteps[i].title!==timelineSteps[i].title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
+        const blocker=typeof timelineSteps[i].screenshotBlocker==='string'?timelineSteps[i].screenshotBlocker.trim():'';
+        if(!articleSteps[i].hasImage&&!blocker) fail(`Primary path ${method.id} step ${articleSteps[i].number} needs an inline GuideImage or a documented screenshotBlocker`);
+        if(blocker&&articleSteps[i].screenshotNote!==blocker) fail(`Primary path ${method.id} step ${articleSteps[i].number} must repeat screenshotBlocker exactly in a SCREENSHOT LIMITATION note`);
       }
     }
   }
