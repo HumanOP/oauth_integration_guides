@@ -62,10 +62,19 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
   const api = async (path, options = {}) => {
     if (!apiBase) throw new Error('not configured');
     let response;
-    try { response = await fetcher(`${apiBase}${path}`, { ...options, signal: AbortSignal.timeout(15000) }); }
+    const requestUrl = `${apiBase}${path}`;
+    const apiOrigin = new URL(requestUrl, location.origin).origin;
+    let fetchInvoked = false;
+    try {
+      const requestOptions = { ...options, cache: 'no-store', signal: AbortSignal.timeout(15000) };
+      fetchInvoked = true;
+      response = await fetcher(requestUrl, requestOptions);
+    }
     catch (cause) {
       const error = new Error('The guide service could not be reached.');
       error.code = cause?.name === 'TimeoutError' ? 'REQUEST_TIMEOUT' : 'NETWORK_OR_CORS';
+      error.apiOrigin = apiOrigin;
+      error.fetchInvoked = fetchInvoked;
       throw error;
     }
     let data;
@@ -74,6 +83,8 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       const error = new Error('The guide service returned an unreadable response.');
       error.code = 'INVALID_RESPONSE';
       error.status = response.status;
+      error.apiOrigin = apiOrigin;
+      error.fetchInvoked = true;
       throw error;
     }
     if (!response.ok && !(response.status === 409 && data.status === 'failed')) {
@@ -82,6 +93,8 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       error.status = response.status;
       error.code = `HTTP_${response.status}`;
       error.retryAfter = Number(response.headers?.get?.('retry-after')) || Number(data.retryAfter) || 0;
+      error.apiOrigin = apiOrigin;
+      error.fetchInvoked = true;
       throw error;
     }
     return data;
@@ -147,14 +160,20 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       timer(() => poll(job), 5000);
     } catch (error) {
       if (!pollWarningLogged) {
-        logger.warn?.('[guide-request] Status polling is temporarily unavailable', { code: error?.code || error?.name || 'UNKNOWN', status: error?.status, job });
+        logger.warn?.('[guide-request] Status polling is temporarily unavailable', {
+          code: error?.code || error?.name || 'UNKNOWN',
+          status: error?.status,
+          apiOrigin: error?.apiOrigin || new URL(apiBase, location.origin).origin,
+          fetchInvoked: error?.fetchInvoked ?? false,
+          job,
+        });
         pollWarningLogged = true;
       }
       if (error.status === 404 || error.code === 'PROVIDER_MISMATCH') {
         showMissingRequest();
         return;
       }
-      if (progress?.hidden) updateProgress({ state: 'queued', progressMessage: '' });
+      if (progress) progress.hidden = true;
       button.hidden = true;
       description.textContent = `Your ${selected?.name || 'guide'} request was received, but we can’t refresh its progress right now.`;
       showStatus('We’ll keep checking automatically. You don’t need to submit the request again.');
