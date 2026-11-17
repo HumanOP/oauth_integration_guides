@@ -16,5 +16,6 @@ export const config = {
   githubBase: process.env.GITHUB_API_BASE || 'https://api.github.com',
   jobBase: process.env.GUIDE_JOB_BASE_URL,
   codex: process.env.CODEX_BIN || 'codex',
+  playwrightMcpUrl: process.env.GUIDE_PLAYWRIGHT_MCP_URL || 'http://127.0.0.1:8931/mcp',
   leaseMs: 120000,
 };

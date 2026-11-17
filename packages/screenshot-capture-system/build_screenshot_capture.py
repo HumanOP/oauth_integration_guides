@@ -10,6 +10,7 @@ import json
 import math
 import random
 import struct
+import sys
 import zlib
 from pathlib import Path
 
@@ -768,7 +769,19 @@ def main() -> None:
     if not captures:
         raise ValueError("Manifest must contain at least one capture")
     for item in captures:
-        build_one(item, root, viewport)
+        try:
+            build_one(item, root, viewport)
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
+            report = {"code": "INVALID_CAPTURE_DATA", "file": item.get("record"), "correctable": True,
+                      "diagnostic": str(error)[:2000]}
+            if isinstance(error, KeyError):
+                report["code"] = "MISSING_CAPTURE_FIELD"
+            if str(error) == "Target bounds must be visible inside the fixed viewport":
+                report["code"] = "TARGET_OUTSIDE_VIEWPORT"
+            if isinstance(error, json.JSONDecodeError):
+                report.update(code="INVALID_CAPTURE_JSON", line=error.lineno, column=error.colno)
+            print("CAPTURE_ERROR " + json.dumps(report), file=sys.stderr)
+            raise SystemExit(1) from None
     if not args.keep_intermediates:
         cleanup_intermediates(config, root, manifest_path)
 

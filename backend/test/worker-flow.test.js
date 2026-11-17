@@ -46,7 +46,7 @@ class FakeAppServer {
  async startThread({cwd}){this.cwd=cwd;return 'fake-thread';}
  async resumeThread(id,cwd){this.cwd=cwd;return id;}
  onNotification(handler){this.events.on('notification',handler);return()=>this.events.off('notification',handler);}
- async startTurn(threadId){const id='fake-turn';if(this.mdx)await writeFile(path.join(this.cwd,'output',this.slug,'guide.mdx'),this.mdx);setImmediate(()=>{this.events.emit('notification',{method:'item/completed',params:{item:{type:'agentMessage',text:this.finalMessage}}});if(this.close)this.events.emit('notification',{method:'item/completed',params:{item:{type:'mcpToolCall',tool:'browser_close',status:'completed',error:null}}});this.events.emit('notification',{method:'turn/completed',params:{threadId,turn:{id,status:'completed'}}});});return id;}
+ async startTurn(threadId,prompt){this.prompt=prompt;const id='fake-turn';if(this.mdx)await writeFile(path.join(this.cwd,'output',this.slug,'guide.mdx'),this.mdx);setImmediate(()=>{this.events.emit('notification',{method:'item/completed',params:{item:{type:'agentMessage',text:this.finalMessage}}});if(this.close)this.events.emit('notification',{method:'item/completed',params:{item:{type:'mcpToolCall',tool:'browser_close',status:'completed',error:null}}});this.events.emit('notification',{method:'turn/completed',params:{threadId,turn:{id,status:'completed'}}});});return id;}
  async waitForTurn(){await new Promise(resolve=>setImmediate(resolve));return 'completed';}
  async cleanupThread({onTurnId}){onTurnId('fake-cleanup-turn');this.events.emit('notification',{method:'item/completed',params:{item:{type:'mcpToolCall',tool:'browser_close',status:'completed',error:null}}});return{browserClosed:true,turnCompleted:true,activeTurnId:'fake-cleanup-turn'};}
  async deleteThread(){}
@@ -68,7 +68,20 @@ test('a documentation-based guide without screenshots can finish and validate',a
  const dir=await mkdtemp(path.join(tmpdir(),'codex-doc-guide-'));
  try {
   const mdx='---\ntitle: Example\norder: 1000\ndestination: internal\nreadTime: 2\ndraft: true\ntoc:\n  - id: setup\n    label: Setup\n---\n<section className="guide-content-section" aria-labelledby="setup">\n<h2 id="setup">Setup</h2>\n<p>Follow the provider documentation.</p>\n</section>\n';
-  await runCodex({id:'job',name:'Example',provider_id:'example',slug:'example',kind:'new'},dir,{appServer:new FakeAppServer({slug:'example',mdx,finalMessage:'MFA blocked portal access; wrote a documentation-based guide.'})});
+  const appServer=new FakeAppServer({slug:'example',mdx,finalMessage:'MFA blocked portal access; wrote a documentation-based guide.'});
+  await runCodex({id:'job',name:'Example',provider_id:'example',slug:'example',kind:'new'},dir,{appServer});
+  const prompt=appServer.prompt;
+  assert.match(prompt,/Leave the browser open at the end of authoring and repair turns/);
+  assert.match(prompt,/Close the browser when the backend requests final cleanup/);
+  assert.doesNotMatch(prompt,/before reporting the guide task complete|overrides any instruction below to close/i);
+  assert.equal([...prompt.matchAll(/screenshotBlocker field, and repeat the exact reason/g)].length,1);
+  assert.match(prompt,/source_policy:[\s\S]*official provider documentation[\s\S]*community-reported/);
+  assert.match(prompt,/complete current official scope\/permission inventory/);
+  assert.match(prompt,/exactly one corresponding non-provider setupPlan item/);
+  assert.match(prompt,/## Browser observations and retries[\s\S]*## Draft handoff/);
+  for(const section of ['FRONTMATTER SCHEMA','SETUP PLAN SCHEMA','EXAMPLE GUIDE (PLACEHOLDER)','EXAMPLE SETUP PLAN (PLACEHOLDER)','SCREENSHOT MANIFEST TEMPLATE']) {
+   assert.ok(prompt.includes(section));
+  }
   assert.deepEqual((await validatePackage(path.join(dir,'output','example'),'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}
 });

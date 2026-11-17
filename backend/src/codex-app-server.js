@@ -121,7 +121,7 @@ export class CodexAppServer {
     this.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method, params })}\n`);
   }
 
-  async startThread({ cwd, developerInstructions, sandbox = 'workspace-write' }) {
+  async startThread({ cwd, developerInstructions, sandbox = 'workspace-write', config }) {
     const response = await this.request('thread/start', {
       cwd,
       model: GUIDE_MODEL,
@@ -129,13 +129,14 @@ export class CodexAppServer {
       approvalPolicy: 'never',
       sandbox,
       developerInstructions,
+      config,
     });
     if (response.error) throw new Error(`Codex could not start a guide thread: ${response.error.message}`);
     return response.result.thread.id;
   }
 
-  async resumeThread(threadId, cwd) {
-    const response = await this.request('thread/resume', { threadId, cwd, excludeTurns: true });
+  async resumeThread(threadId, cwd, config) {
+    const response = await this.request('thread/resume', { threadId, cwd, excludeTurns: true, config });
     if (response.error) throw new Error(`Codex could not resume guide thread: ${response.error.message}`);
     return response.result.thread.id;
   }

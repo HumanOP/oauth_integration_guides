@@ -1,0 +1,11 @@
+{
+  "name": "@oauth-integration-guides/screenshot-capture-system",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Validate Playwright captures and build annotated SVG screenshots",
+  "exports": "./index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { mkdtemp, mkdir, readFile, writeFile, rm, access } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { deflateSync } from 'node:zlib';
+import { runCodex, processJob } from '../src/worker.js';
+import { candidateError, reviewCandidate } from '../src/candidate-review.js';
+import { buildScreenshotCaptures } from '../src/screenshot-capture.js';
+
+const job={id:'job',name:'Example',provider_id:'example',slug:'example',kind:'new',state:'researching'};
+class Session {
+  events=new EventEmitter(); prompts=[]; closed=false; deleted=false;
+  async start(){}
+  async startThread({cwd}){this.cwd=cwd;return 'same-thread';}
+  onNotification(fn){this.events.on('event',fn);return()=>this.events.off('event',fn);}
+  async startTurn(thread,prompt){assert.equal(thread,'same-thread');this.prompts.push(prompt);return `turn-${this.prompts.length}`;}
+  async waitForTurn(){await writeFile(path.join(this.cwd,'output/example/guide.mdx'),'authored');return 'completed';}
+  async cleanupThread(){this.closed=true;return {browserClosed:true,turnCompleted:true,activeTurnId:'cleanup'};}
+  async deleteThread(){assert.ok(this.closed);this.deleted=true;}
+}
+
+test('validation returns errors to the same session, restores authored MDX, then closes only after success',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'repair-'));const app=new Session();let checks=0;
+ try{
+  await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
+   buildCaptures:async()=>{assert.equal(app.closed,false);assert.equal(await readFile(path.join(dir,'output/example/guide.mdx'),'utf8'),'authored');},
+   makeWalkthrough:async output=>writeFile(path.join(output,'guide.mdx'),'generated'),
+   inspect:async()=>{if(checks++===0)throw candidateError('Invalid title',{file:'output/example/guide.mdx',code:'INVALID_TITLE'});return {sha256:'ok'};},
+  })});
+  assert.equal(app.prompts.length,2);assert.match(app.prompts[1],/INVALID_TITLE/);assert.ok(app.closed&&app.deleted);
+  const report=JSON.parse((await readFile(path.join(dir,'validation-events.jsonl'),'utf8')).trim());
+  assert.equal(report.stage,'validation');assert.equal(report.repairAttempts,0);assert.equal(report.file,'output/example/guide.mdx');
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('persistent output errors allow exactly two repairs; infrastructure errors allow none',async()=>{
+ for(const infrastructure of [false,true]){
+  const dir=await mkdtemp(path.join(tmpdir(),'repair-limit-'));const app=new Session();let checks=0;
+  try{
+   await assert.rejects(runCodex(job,dir,{appServer:app,validateCandidate:async()=>{
+    checks++;throw Object.assign(new Error('private-source-value'),{correctable:!infrastructure,stage:'screenshots',code:infrastructure?'EIO':'INVALID_CAPTURE_JSON',file:'.capture-tmp/records/step.json',line:2,column:3});
+   }}),/private-source-value/);
+   assert.equal(checks,infrastructure?1:3);assert.equal(app.prompts.length,infrastructure?1:3);assert.ok(app.closed&&app.deleted);
+   const logs=await readFile(path.join(dir,'validation-events.jsonl'),'utf8');assert.doesNotMatch(logs,/private-source-value/);
+   assert.equal(JSON.parse(logs.trim().split('\n').at(-1)).repairAttempts,infrastructure?0:2);
+  }finally{await rm(dir,{recursive:true,force:true});}
+ }
+});
+
+test('worker exhausts same-session repairs without publishing and retains only failure logs for captures',async()=>{
+ const work=await mkdtemp(path.join(tmpdir(),'worker-repairs-'));const app=new Session();let row={...job},published=false;
+ try{
+  await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},heartbeat(){return true;},update(_id,_owner,fields){Object.assign(row,fields);}},github:{async publish(){published=true;}},
+   runCodex:(value,dir,options)=>runCodex(value,dir,{...options,appServer:app}),
+   buildScreenshotCaptures:async dir=>{
+    await mkdir(path.join(dir,'output/example/images'),{recursive:true});await writeFile(path.join(dir,'output/example/images/failed.svg'),'capture');
+    await writeFile(path.join(dir,'.capture-tmp/records/failed.json'),'private-capture-content');
+   },buildWalkthrough:async()=>{},inspectCandidate:async()=>{throw candidateError('Invalid guide',{code:'INVALID_GUIDE'});}});
+  assert.equal(published,false);assert.equal(row.state,'failed');assert.equal(app.prompts.length,3);assert.ok(app.closed&&app.deleted);
+  const dir=path.join(work,'job');await assert.rejects(access(path.join(dir,'.capture-tmp')));await assert.rejects(access(path.join(dir,'output/example/images')));
+  const logs=(await readFile(path.join(dir,'validation-events.jsonl'),'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(logs.map(entry=>entry.repairAttempts),[0,1,2]);assert.equal(logs.at(-1).code,'INVALID_GUIDE');
+ }finally{await rm(work,{recursive:true,force:true});}
+});
+
+test('invalid capture JSON is identified before annotation and retained only within the repair window',async()=>{
+ const work=await mkdtemp(path.join(tmpdir(),'capture-repair-'));let row={...job};let report;
+ try{
+  await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},update(_id,_owner,fields){Object.assign(row,fields);},heartbeat(){return true;}},github:{publish(){throw Error('must not publish');}},
+   runCodex:async(_job,dir,options)=>{
+    await mkdir(path.join(dir,'.capture-tmp/records'),{recursive:true});await mkdir(path.join(dir,'.capture-tmp/screenshots'),{recursive:true});
+    await writeFile(path.join(dir,'output/example/guide.mdx'),'<GuideImage src="/images/article/example/step.svg" />');
+    await writeFile(path.join(dir,'.capture-tmp/records/step.json'),'{\n  broken: true\n}');
+    await writeFile(path.join(dir,'.capture-manifest.json'),JSON.stringify({schema_version:1,viewport:{width:1600,height:900},captures:[{record:'.capture-tmp/records/step.json',screenshot:'.capture-tmp/screenshots/step.png',output:'output/example/images/step.svg',annotation:{mode:'none'}}]}));
+    try{await options.validateCandidate();}catch(error){report=error;await access(path.join(dir,'.capture-tmp/records/step.json'));throw error;}
+   },buildScreenshotCaptures});
+  assert.equal(row.state,'failed');assert.equal(report.code,'INVALID_CAPTURE_JSON');assert.equal(report.line,2);assert.equal(report.column,3);
+  await assert.rejects(access(path.join(work,'job/.capture-tmp')));
+  await assert.rejects(access(path.join(work,'job/.capture-manifest.json')));
+ }finally{await rm(work,{recursive:true,force:true});}
+});
+
+// Valid synthetic PNG fixture; no browser or provider account is used in these tests.
+function pngFixture(){
+ const crc=bytes=>{let n=0xffffffff;for(const b of bytes){n^=b;for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);}return (n^0xffffffff)>>>0;};
+ const chunk=(type,data)=>{const name=Buffer.from(type),len=Buffer.alloc(4),sum=Buffer.alloc(4);len.writeUInt32BE(data.length);sum.writeUInt32BE(crc(Buffer.concat([name,data])));return Buffer.concat([len,name,data,sum]);};
+ const header=Buffer.alloc(13);header.writeUInt32BE(1600);header.writeUInt32BE(900,4);header[8]=8;header[9]=2;
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(Buffer.alloc((1600*3+1)*900))),chunk('IEND',Buffer.alloc(0))]);
+}
+
+test('real Python annotation preserves repair inputs, reports capture errors, and removes inputs on final success',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'python-capture-'));
+ try{
+  await mkdir(path.join(dir,'output/example'),{recursive:true});await mkdir(path.join(dir,'.capture-tmp/records'),{recursive:true});await mkdir(path.join(dir,'.capture-tmp/screenshots'),{recursive:true});
+  await writeFile(path.join(dir,'output/example/guide.mdx'),'<GuideImage src="/images/article/example/step.svg" />');
+  const recordPath=path.join(dir,'.capture-tmp/records/step.json');
+  const record={schema_version:1,capture_contract:'screenshot-v1',viewport:{width:1600,height:900},target:null};
+  const manifest={schema_version:1,viewport:record.viewport,captures:[{record:'.capture-tmp/records/step.json',screenshot:'.capture-tmp/screenshots/step.png',output:'output/example/images/step.svg',annotation:{mode:'none'}}]};
+  await writeFile(recordPath,JSON.stringify(record));await writeFile(path.join(dir,'.capture-tmp/screenshots/step.png'),pngFixture());await writeFile(path.join(dir,'.capture-manifest.json'),JSON.stringify(manifest));
+  assert.equal(await buildScreenshotCaptures(dir,'example',{keepIntermediates:true}),1);
+  await access(recordPath);assert.match(await readFile(path.join(dir,'output/example/images/step.svg'),'utf8'),/<svg/);
+  record.target={selector:'#target',bbox:{x:0,y:0,width:-1,height:20}};manifest.captures[0].annotation={mode:'spotlight',title:'Target',text:'Target'};
+  await writeFile(recordPath,JSON.stringify(record));await writeFile(path.join(dir,'.capture-manifest.json'),JSON.stringify(manifest));
+  await assert.rejects(buildScreenshotCaptures(dir,'example',{keepIntermediates:true}),error=>error.correctable&&error.code==='TARGET_OUTSIDE_VIEWPORT');
+  await access(recordPath);await assert.rejects(access(path.join(dir,'output/example/images')));
+  record.target=null;await writeFile(recordPath,JSON.stringify(record));
+  assert.equal(await buildScreenshotCaptures(dir,'example'),1);
+  await assert.rejects(access(path.join(dir,'.capture-tmp')));await assert.rejects(access(path.join(dir,'.capture-manifest.json')));
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
