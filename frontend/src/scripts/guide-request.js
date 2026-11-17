@@ -3,6 +3,7 @@ const states = {
   researching: 'We’re checking the provider’s requirements and setup options.',
   generating: 'We’re researching the setup and writing the guide.',
   reviewing: 'We’re preparing and checking the guide.',
+  cleanup_pending: 'We’re closing the browser session safely before another guide job can start.',
   publishing: 'The guide passed its checks. We’re finishing publication.',
   awaiting_merge: 'The guide passed its checks. We’re finishing publication.',
   published: 'The guide is published.',
@@ -42,6 +43,10 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       return;
     }
     progress.hidden = false;
+    if (job.state === 'cleanup_pending') {
+      progress.hidden = true;
+      return;
+    }
     const message = String(job.progressMessage || '').toLowerCase();
     let current = 0;
     if (job.state === 'researching' || job.state === 'generating') current = 1;

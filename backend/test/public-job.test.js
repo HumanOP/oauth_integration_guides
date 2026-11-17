@@ -12,5 +12,5 @@ test('public job serialization is safe when called more than once',()=>{
 
 test('malformed historical execution data does not break a request response',()=>{
   assert.doesNotThrow(()=>publicJob({...row,execution:'[object Object]'}));
-  assert.equal(publicJob({...row,execution:'[object Object]'}).execution,null);
+  assert.equal('execution' in publicJob({...row,execution:'[object Object]'}),false);
 });

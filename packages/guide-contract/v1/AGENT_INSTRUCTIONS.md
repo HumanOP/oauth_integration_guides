@@ -75,3 +75,9 @@ If the frontend renderer is accessible, inspect desktop and 320px, 390px, and 59
 - For a permission/scope comparison, inventory the complete current scope list from the provider's official documentation, including restricted, partner-only, RPC, bot, and otherwise unavailable scopes when the provider documents them. Preserve each official scope name and its meaning. Mark access restrictions and the OAuth flow or client type they apply to; do not imply a restricted scope is available to an ordinary app.
 - Keep distinct concepts distinct. Discord user OAuth scopes, bot-install scopes, bot permission bitfields, and privileged Gateway intents are not interchangeable. Include the full scope inventory requested by the guide, then identify the minimum scopes needed for the featured Composio actions. Do not present the full inventory as the recommended grant.
 - Describe permission effects from the official source, label any editorial impact rating, and link the source beside the comparison. If the documented list changes during research, use the current list and say what was checked.
+
+## Browser session completion
+
+- The backend runs one guide job at a time because all jobs share one Playwright browser profile. Do not start a second browser or ask another Codex session to close this job's browser.
+- Before reporting the guide task complete, call the configured Playwright MCP tool `browser_close` for the browser session used by this job. Do this after the guide is written, including when a provider blocker prevented some screenshots but the remaining steps were documented.
+- Do not claim the browser is closed unless `browser_close` succeeds. If the tool is unavailable or fails, report that explicitly and stop; the backend will keep this job in cleanup and hold the queue until the same saved Codex thread confirms closure.
