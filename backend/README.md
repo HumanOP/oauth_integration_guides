@@ -22,6 +22,8 @@ For screenshots, the worker stages `packages/screenshot-capture-system/capture_t
 
 ### Runtime status and logs
 
+Turn completion is driven by app-server events. Immediately after `turn/start`, the persisted rollout may still be empty; a failed history read at this point is diagnostic information, not a generation failure or a reason to interrupt Codex. The worker continues waiting for live completion, caches early completion events, and treats an app-server disconnect separately. Recovery preserves a recorded failure reason instead of replacing it with generic browser-cleanup text.
+
 The API logs accepted requests and logs a job the first time it observes each state through `GET /v1/jobs/<id>`. The worker logs generation, validation, publication, and terminal failure phases. API and worker terminal lines are prefixed with an ISO 8601 UTC timestamp so events can be correlated across processes. A browser status-poll failure is logged in the browser developer console with its error type/status while the page keeps customer-facing text generic. If ngrok shows the request `POST` but no `/v1/jobs/<id>` `GET`, the browser did not deliver the poll to the API; if the `GET` appears, compare its HTTP response with the API state. API and worker processes must be restarted after code changes.
 
 ## Setup
