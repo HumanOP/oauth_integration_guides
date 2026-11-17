@@ -114,7 +114,6 @@ function openToolkit(toolkit) {
   const requestUrl = new URL('/auth/request-guide', window.location.origin);
   requestUrl.searchParams.set('provider', toolkit.name);
   requestUrl.searchParams.set('providerId', toolkit.id);
-  requestUrl.searchParams.set('fresh', '1');
   window.location.href = requestUrl.toString();
 }
 

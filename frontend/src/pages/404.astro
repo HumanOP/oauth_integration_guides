@@ -1,0 +1,60 @@
+---
+import '../styles/tokens.css';
+import '../styles/not-found.css';
+import logo from '../assets/images/site/logos/composio-white.svg?url';
+
+const messages = [
+  '404 - Page not found.',
+  'The page you requested does not exist.',
+  'The requested URL was not found on this server.',
+  'Error 404: Resource cannot be located.',
+  "Page not found. That’s an error.",
+  'The specified path does not exist.',
+  'This page may have been moved or deleted.',
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>404 – Page Not Found | Composio</title>
+  </head>
+  <body>
+    <main class="composio-page" tabindex="-1" data-error-desktop>
+      <h1 class="c-window__sr">404 – Page Not Found</h1>
+      <div aria-hidden="true" class="c-bg-404">404</div>
+      {messages.map((message, index) => (
+        <div class:list={['c-window', { 'c-window--active': index === 6 }]}
+          data-error-window data-x={-78 + index * 26} data-y={-78 + index * 26}
+          style={`left:calc(50% - 148px);top:calc(50% - 60px);transform:translate(${-78 + index * 26}px, ${-78 + index * 26}px);z-index:${index + 1}`}
+          role="group" aria-label="Composio error">
+          <div class="c-window__header" data-error-header>
+            <div class="c-window__title"><img class="c-window__title-logo" src={logo} alt="" width="14" height="14" />composio — error</div>
+            <button class="c-window__button" type="button" disabled aria-label="Close">✕</button>
+          </div>
+          <div class="c-window__body">
+            <svg aria-hidden="true" class="c-error-icon" fill="none" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="11" stroke="#0007cd" stroke-width="2" />
+              <path d="M8 8l8 8M16 8l-8 8" stroke="#0007cd" stroke-linecap="round" stroke-width="2" />
+            </svg>
+            <p class="c-window__body-text">{message}</p>
+          </div>
+          <div class="c-window__footer"><a class="c-window__button c-window__button--lg" data-error-ok href="/auth">OK</a></div>
+        </div>
+      ))}
+      <div class="c-mobile-content">
+        <p class="c-mobile-label">Page not found</p>
+        <p class="c-mobile-desc">The page you’re looking for doesn’t exist or has been moved.</p>
+        <a class="c-mobile-link" href="/auth">Browse authentication guides</a>
+      </div>
+      <a class="composio-home" href="/auth">← Browse authentication guides</a>
+    </main>
+    <script>
+      import { initializeErrorWindows } from '../scripts/not-found.js';
+      initializeErrorWindows(document.querySelector('[data-error-desktop]'));
+    </script>
+  </body>
+</html>

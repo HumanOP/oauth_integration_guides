@@ -25,7 +25,7 @@ test('search shows unresolved and unavailable states without navigating to a req
   const unavailable = await runSearch({version:1, updatedAt:null, toolkits:[]}, 'dis');
   assert.equal(unavailable.message.hidden, false); assert.match(unavailable.message.textContent, /temporarily unavailable/); assert.equal(unavailable.location, 'https://example.com/auth');
   const discord = await runSearch(catalog, 'dis');
-  assert.match(discord.location, /\/auth\/request-guide\?provider=Discord&providerId=discord&fresh=1$/);
+  assert.match(discord.location, /\/auth\/request-guide\?provider=Discord&providerId=discord$/);
   const existing = await runSearch(catalog, 'canva');
   assert.equal(existing.location, '/auth/canva');
 });

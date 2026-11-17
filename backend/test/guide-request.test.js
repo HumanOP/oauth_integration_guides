@@ -1,17 +1,85 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeGuideRequest } from '../../frontend/src/scripts/guide-request.js';
-function harness({catalog=true, api=true, jobParam='', result={status:'requested',job:{id:'12345678-1234-1234-1234-123456789012',state:'queued'}}}={}) {
-  const elements=Object.fromEntries(['description','provider','status','guide','published-guide'].map(x=>[x,{textContent:'',hidden:false,disabled:false,addEventListener(name,fn){this.listener=fn;}}]));
-  const section={dataset:{apiBase:api?'http://127.0.0.1:3001':''},querySelector(selector){const key=selector.match(/^\[data-request-(.*)\]$/)?.[1] || (selector==='[data-published-guide]'?'published-guide':'');return elements[key];}};
-  const calls=[]; const values=new Map();const storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};const location={search:`?provider=Wrong&providerId=discord${jobParam?`&job=${jobParam}`:''}`,origin:'http://127.0.0.1:4321',href:`http://127.0.0.1:4321/auth/request-guide?provider=Wrong&providerId=discord${jobParam?`&job=${jobParam}`:''}`};
-  const fetcher=async(url,options)=>{calls.push({url,options});if(url==='/data/toolkits.json')return {ok:catalog,json:async()=>({toolkits:[{id:'discord',name:'Discord'}]})};if(url.endsWith('/v1/requests'))return {ok:true,json:async()=>result};return {ok:true,json:async()=>({provider:{id:'discord'},state:'queued'})};};
-  const history={replaceState(a,b,url){location.href=url.toString();}};
-  return {elements,section,calls,location,storage,options:{fetcher,location,history,storage,logger:{warn(){}},timer(){}}};
+
+const jobId='12345678-1234-1234-1234-123456789012';
+function harness(initial={status:'not_requested'}) {
+  let response=initial, unavailable=false;
+  const calls=[], timers=[], warnings=[];
+  const phases=Array.from({length:5},()=>({dataset:{},setAttribute(){},removeAttribute(){}}));
+  const progress={hidden:true,querySelectorAll:()=>phases};
+  const elements=Object.fromEntries(['description','provider','status','guide','published-guide'].map(key=>[key,{textContent:'',hidden:false,disabled:false,addEventListener(_name,fn){this.listener=fn;}}]));
+  const section={dataset:{apiBase:'https://example.ngrok-free.dev'},querySelector(selector){if(selector==='[data-request-progress]')return progress;return elements[selector.match(/^\[data-request-(.*)\]$/)?.[1] || (selector==='[data-published-guide]'?'published-guide':'')];}};
+  const location={search:'?providerId=discord&fresh=1',origin:'https://guides.test',href:'https://guides.test/auth/request-guide?providerId=discord&fresh=1'};
+  const values=new Map([['guide-request-job:discord','old-deleted-job']]);
+  const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const options={location,storage,history:{replaceState(_a,_b,url){location.href=new URL(url,location.origin).href;}},timer:fn=>timers.push(fn),logger:{warn:(...args)=>warnings.push(args)},fetcher:async(url,options)=>{
+    calls.push({url,options});
+    if(url==='/data/toolkits.json')return {ok:true,json:async()=>({toolkits:[{id:'discord',name:'Discord'}]})};
+    if(unavailable)throw Error('network');
+    if(url.endsWith('/v1/requests')){response={status:'in_progress',job:{id:jobId,state:'queued'}};return {ok:true,json:async()=>({status:'requested',job:response.job})};}
+    return {ok:true,json:async()=>({provider:{id:'discord'},...response})};
+  }};
+  return {section,elements,progress,phases,location,storage,calls,timers,warnings,options,setResponse:r=>{response=r;},setUnavailable:v=>{unavailable=v;}};
 }
-test('request page uses catalog identity and tracks progress without exposing the job ID',async()=>{const h=harness();await initializeGuideRequest(h.section,h.options);assert.equal(h.elements.provider.textContent,'Discord');assert.equal(h.elements.guide.disabled,false);await h.elements.guide.listener();assert.equal(JSON.parse(h.calls[1].options.body).providerId,'discord');assert.equal(h.storage.getItem('guide-request-job:discord'),'12345678-1234-1234-1234-123456789012');assert.doesNotMatch(h.location.href,/job=/);assert.match(h.elements.status.textContent,/queue/);});
-test('request page does not submit when provider or API is unavailable',async()=>{for(const options of [{catalog:false},{api:false}]){const h=harness(options);await initializeGuideRequest(h.section,h.options);assert.equal(h.elements.guide.hidden,true);assert.equal(h.calls.length,1);}});
-test('request page reports backend failure without claiming success',async()=>{const h=harness();h.options.fetcher=async(url)=>url==='/data/toolkits.json'?{ok:true,json:async()=>({toolkits:[{id:'discord',name:'Discord'}]})}:{ok:false,status:503,json:async()=>({error:'not ready'})};await initializeGuideRequest(h.section,h.options);await h.elements.guide.listener();assert.match(h.elements.status.textContent,/couldn’t submit/);assert.equal(h.elements.guide.disabled,false);});
-test('request status hides internal execution details',async()=>{const h=harness();h.options.fetcher=async(url,options)=>{h.calls.push({url,options});if(url==='/data/toolkits.json')return {ok:true,json:async()=>({toolkits:[{id:'discord',name:'Discord'}]})};if(url.endsWith('/v1/requests'))return {ok:true,json:async()=>({status:'requested',job:{id:'12345678-1234-1234-1234-123456789012',state:'generating',execution:{command:{executable:'codex'},inputs:[{file:'guide-spec.yaml'}]},progress:'Research underway.'}})};return {ok:true,json:async()=>({provider:{id:'discord'},state:'generating',execution:{command:{executable:'codex'}},progress:'Codex is researching.'})};};await initializeGuideRequest(h.section,h.options);await h.elements.guide.listener();assert.equal(h.elements.status.textContent,'We’re researching the setup and writing the guide.');assert.equal(h.section.querySelector('[data-request-job]'),undefined);assert.equal(h.section.querySelector('[data-request-details]'),undefined);});
-test('failed job uses customer-friendly copy and still offers another request',async()=>{const id='12345678-1234-1234-1234-123456789012';const h=harness({jobParam:id});h.options.fetcher=async(url,options)=>{h.calls.push({url,options});if(url==='/data/toolkits.json')return {ok:true,json:async()=>({toolkits:[{id:'discord',name:'Discord'}]})};return {ok:true,json:async()=>({id,provider:{id:'discord'},state:'failed',error:'Codex browser unavailable: shared profile locked',progress:'The job failed.',execution:{warnings:['Playwright profile is in use']}})};};await initializeGuideRequest(h.section,h.options);assert.equal(h.elements.guide.hidden,false);assert.equal(h.elements.guide.disabled,false);assert.equal(h.elements.status.textContent,'We couldn’t finish this guide right now. Please try again later.');assert.match(h.elements.description.textContent,/couldn’t finish the Discord guide right now/);assert.equal(h.elements.guide.textContent,'Request this guide again');assert.doesNotMatch(h.elements.status.textContent,/Codex|Playwright|profile|locked|failed|12345678/);assert.doesNotMatch(h.location.href,/job=/);});
-test('status polling uses customer-friendly copy, retries quietly, and warns once per outage',async()=>{const id='12345678-1234-1234-1234-123456789012';const h=harness({jobParam:id});let scheduled;const warnings=[];let pollCount=0;h.options.timer=fn=>{scheduled=fn;};h.options.logger={warn(...args){warnings.push(args);}};h.options.fetcher=async(url,options)=>{h.calls.push({url,options});if(url==='/data/toolkits.json')return {ok:true,json:async()=>({toolkits:[{id:'discord',name:'Discord'}]})};pollCount++;if(pollCount===1||pollCount===2||pollCount===4)throw Error('network');return {ok:true,json:async()=>({id,provider:{id:'discord'},state:'reviewing',error:'internal',execution:{command:{executable:'codex'}},progress:'automated details'})};};await initializeGuideRequest(h.section,h.options);assert.match(h.elements.description.textContent,/received, but we can’t refresh its progress right now/);assert.equal(h.elements.status.textContent,'We’ll keep checking automatically. You don’t need to submit the request again.');assert.doesNotMatch(h.elements.status.textContent,/http|ngrok|job|3001|Codex/i);assert.doesNotMatch(h.location.href,/job=/,'legacy job ID is removed from the URL');assert.match(h.location.href,/providerId=discord/);await scheduled();assert.equal(warnings.length,1);assert.match(h.elements.description.textContent,/received, but we can’t refresh its progress right now/);await scheduled();assert.equal(warnings.length,1,'repeated failures do not flood the browser console');assert.equal(h.elements.status.textContent,'We’re preparing and checking the guide.');await scheduled();assert.equal(warnings.length,2,'a new outage is logged after polling recovered');});
+
+test('a new visit checks provider status without creating a request',async()=>{
+  const h=harness();await initializeGuideRequest(h.section,h.options);
+  assert.equal(h.elements.guide.textContent,'Request this guide');
+  assert.equal(h.elements.guide.hidden,false);assert.equal(h.progress.hidden,true);
+  assert.ok(h.calls.some(c=>c.url.endsWith('/v1/providers/discord/guide')));
+  assert.ok(h.calls.every(c=>!c.url.endsWith('/v1/requests')));
+  assert.equal(h.storage.getItem('guide-request-job:discord'),undefined);
+  await h.elements.guide.listener();
+  assert.equal(h.calls.filter(c=>c.url.endsWith('/v1/requests')).length,1);
+  assert.equal(h.elements.description.textContent,'The Discord guide has been requested.');
+});
+
+test('returning and new visitors discover queued and running work from the provider',async()=>{
+  for(const state of ['queued','generating','reviewing','publishing']){
+    const h=harness({status:'in_progress',job:{id:jobId,state}});
+    await initializeGuideRequest(h.section,h.options);
+    assert.equal(h.elements.guide.hidden,true);assert.equal(h.progress.hidden,false);
+    assert.match(h.elements.description.textContent,state==='queued'?/has been requested/:/preparing the Discord guide/);
+    assert.equal(h.phases[state==='queued'?0:state==='reviewing'?2:state==='publishing'?4:1].dataset.state,'current');
+    assert.ok(h.calls.every(c=>!c.url.endsWith('/v1/requests')));
+    assert.equal(h.calls[1].options.headers['ngrok-skip-browser-warning'],'1');
+  }
+});
+
+test('published providers open their guide directly',async()=>{
+  const h=harness({status:'available',guide:{url:'https://guides.test/auth/discord'}});
+  await initializeGuideRequest(h.section,h.options);
+  assert.equal(h.location.href,'https://guides.test/auth/discord');assert.equal(h.elements.guide.hidden,true);
+});
+
+test('a failed attempt offers a retry while blocked retries offer only status refresh',async()=>{
+  for(const retryAllowed of [true,false]){
+    const h=harness({status:'failed',retryAllowed,job:{id:jobId,state:'failed',error:'private worker failure'}});
+    await initializeGuideRequest(h.section,h.options);
+    assert.equal(h.elements.guide.textContent,retryAllowed?'Request this guide again':'Check again');
+    assert.equal(h.elements.guide.disabled,false);assert.equal(h.progress.hidden,true);
+    assert.doesNotMatch(h.elements.status.textContent,/private|worker/);
+    if(!retryAllowed){await h.elements.guide.listener();assert.ok(h.calls.every(c=>!c.url.endsWith('/v1/requests')));}
+  }
+});
+
+test('unavailable status offers Check again, never claims no request exists, and recovers quietly',async()=>{
+  const h=harness();h.setUnavailable(true);await initializeGuideRequest(h.section,h.options);
+  assert.equal(h.elements.description.textContent,'We can’t check this guide’s status right now.');
+  assert.equal(h.elements.guide.textContent,'Check again');
+  await h.elements.guide.listener();assert.equal(h.warnings.length,1);
+  h.setUnavailable(false);h.setResponse({status:'in_progress',job:{id:jobId,state:'generating'}});
+  await h.elements.guide.listener();assert.match(h.elements.description.textContent,/preparing/);
+  assert.ok(h.calls.every(c=>!c.url.endsWith('/v1/requests')));
+});
+
+test('polls follow a fresh attempt created by another visitor',async()=>{
+  const h=harness({status:'in_progress',job:{id:jobId,state:'generating'}});
+  await initializeGuideRequest(h.section,h.options);
+  const newer='87654321-4321-4321-4321-210987654321';
+  h.setResponse({status:'in_progress',job:{id:newer,state:'queued'}});
+  await h.timers.shift()();await new Promise(r=>setImmediate(r));
+  assert.equal(h.storage.getItem('guide-request-job:discord'),newer);
+  assert.equal(h.elements.description.textContent,'The Discord guide has been requested.');
+});

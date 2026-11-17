@@ -45,6 +45,9 @@ export class Store {
     return {status:'requested', requestId, job};
   }); }
   getJob(id) { return this.db.prepare('SELECT * FROM jobs WHERE id=?').get(id); }
+  providerJob(id) {
+    return this.db.prepare("SELECT * FROM jobs WHERE provider_id=? ORDER BY CASE WHEN state IN ('queued','researching','generating','reviewing','cleanup_pending','approved','publishing','awaiting_merge') THEN 0 ELSE 1 END, created_at DESC, rowid DESC LIMIT 1").get(id);
+  }
   claim(owner, leaseMs) { return this.transaction(() => {
     const now=Date.now();
     // A lease timeout is a cleanup handoff, never permission to start a second browser session.

@@ -23,8 +23,10 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
   const guideLink = section.querySelector('[data-published-guide]');
   const params = new URLSearchParams(location.search);
   const id = params.get('providerId');
-  const freshSearch = params.get('fresh') === '1';
-  let jobId = params.get('job') || (!freshSearch ? storage?.getItem(`guide-request-job:${id}`) : null);
+  let checking = false;
+  let submitting = false;
+  let lookupGeneration = 0;
+  let checkOnly = false;
   let selected = null;
   let pollWarningLogged = false;
   const apiBase = section.dataset.apiBase?.replace(/\/$/, '') || '';
@@ -43,13 +45,9 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       return;
     }
     progress.hidden = false;
-    if (job.state === 'cleanup_pending') {
-      progress.hidden = true;
-      return;
-    }
     const message = String(job.progressMessage || '').toLowerCase();
     let current = 0;
-    if (job.state === 'researching' || job.state === 'generating') current = 1;
+    if (job.state === 'researching' || job.state === 'generating' || job.state === 'cleanup_pending') current = 1;
     if (job.state === 'reviewing') current = /check|validat/.test(message) ? 3 : 2;
     if (job.state === 'publishing' || job.state === 'awaiting_merge') current = 4;
     if (job.state === 'published') current = progressItems.length - 1;
@@ -120,6 +118,7 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
     try { parsed = new URL(url, location.origin); } catch { return false; }
     if (!['https:', 'http:'].includes(parsed.protocol)) return false;
     guideLink.href = parsed.href;
+    location.href = parsed.href;
     guideLink.hidden = false;
     button.hidden = true;
     if (progress) progress.hidden = true;
@@ -128,71 +127,75 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
     return true;
   };
 
-  const showMissingRequest = () => {
-    jobId = null;
-    storage?.removeItem(`guide-request-job:${id}`);
-    updateQueryParam('job', null);
-    if (progress) progress.hidden = true;
-    description.textContent = `We couldn’t find the earlier ${selected?.name || 'guide'} request. You can submit a new request below.`;
-    button.textContent = 'Request this guide';
-    button.disabled = false;
-    button.hidden = false;
-    showStatus('If work is already underway, the service will reconnect you to it.');
-  };
-
-  const poll = async job => {
+  const checkStatus = async () => {
+    if (checking || submitting) return;
+    checking = true;
+    const generation = ++lookupGeneration;
+    button.disabled = true;
+    button.hidden = true;
     try {
-      const data = await api(`/v1/jobs/${encodeURIComponent(job)}`);
-      if (data.provider?.id !== id) {
-        const error = new Error('The status belongs to a different provider.');
-        error.code = 'PROVIDER_MISMATCH';
-        throw error;
-      }
+      const data = await api(`/v1/providers/${encodeURIComponent(id)}/guide`);
+      if (data.provider?.id !== id) throw new Error('Provider mismatch');
       pollWarningLogged = false;
-      updateProgress(data);
-      if (data.state === 'published') {
-        const resolved = await api('/v1/resolve', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ input: id }),
-        });
-        if (resolved.status === 'available' && showGuide(resolved.guide.url)) return;
-        description.textContent = 'Your guide is published. Return to guide search to open it.';
-        showStatus(data.progressMessage || states.published);
+      checkOnly = false;
+      guideLink.hidden = true;
+      if (data.status === 'available') {
+        if (!showGuide(data.guide?.url)) throw new Error('Invalid guide URL');
         return;
       }
-      if (data.state === 'failed') {
-        description.textContent = `We couldn’t finish the ${selected?.name || 'requested'} guide right now.`;
-        button.textContent = 'Request this guide again';
-        button.disabled = false;
+      if (data.status === 'not_requested') {
+        storage?.removeItem(`guide-request-job:${id}`);
+        if (progress) progress.hidden = true;
+        description.textContent = `${selected.name} is available in Composio, but its guide hasn’t been published yet. You can request it below.`;
+        button.textContent = 'Request this guide';
         button.hidden = false;
-        showStatus(data.progressMessage || states.failed);
+        button.disabled = false;
+        showStatus('');
         return;
       }
-      button.hidden = true;
-      description.textContent = `Your ${selected?.name || 'guide'} request is in progress.`;
-      showStatus(data.progressMessage || states[data.state] || 'We’re checking your request.');
-      timer(() => poll(job), 5000);
+      if (!data.job || !jobIdPattern.test(data.job.id)) throw new Error('Invalid guide status');
+      updateProgress(data.job);
+      if (data.status === 'failed') {
+        storage?.removeItem(`guide-request-job:${id}`);
+        description.textContent = 'We couldn’t finish this guide. You can request another attempt.';
+        if (data.retryAllowed === false) {
+          description.textContent = 'We couldn’t finish this guide right now.';
+          showStatus('Another attempt is temporarily unavailable. Please check again later.');
+          button.textContent = 'Check again';
+          checkOnly = true;
+        } else {
+          showStatus('');
+          button.textContent = 'Request this guide again';
+        }
+        button.hidden = false;
+        button.disabled = false;
+        return;
+      }
+      if (data.status !== 'in_progress') throw new Error('Invalid guide status');
+      storage?.setItem(`guide-request-job:${id}`, data.job.id);
+      description.textContent = data.job.state === 'queued'
+        ? `The ${selected.name} guide has been requested.`
+        : `We’re preparing the ${selected.name} guide.`;
+      showStatus(data.job.progressMessage || states[data.job.state] || 'Your guide request is in progress.');
+      timer(() => { if (generation === lookupGeneration) void checkStatus(); }, 5000);
     } catch (error) {
       if (!pollWarningLogged) {
         logger.warn?.('[guide-request] Status polling is temporarily unavailable', {
-          code: error?.code || error?.name || 'UNKNOWN',
-          status: error?.status,
-          apiOrigin: error?.apiOrigin || new URL(apiBase, location.origin).origin,
-          fetchInvoked: error?.fetchInvoked ?? false,
-          job,
+          code: error?.code || 'INVALID_RESPONSE', status: error?.status,
+          apiOrigin: error?.apiOrigin, fetchInvoked: error?.fetchInvoked,
         });
         pollWarningLogged = true;
       }
-      if (error.status === 404 || error.code === 'PROVIDER_MISMATCH') {
-        showMissingRequest();
-        return;
-      }
       if (progress) progress.hidden = true;
-      button.hidden = true;
-      description.textContent = `Your ${selected?.name || 'guide'} request was received, but we can’t refresh its progress right now.`;
-      showStatus('We’ll keep checking automatically. You don’t need to submit the request again.');
-      timer(() => poll(job), 10000);
+      description.textContent = 'We can’t check this guide’s status right now.';
+      showStatus('');
+      checkOnly = true;
+      button.textContent = 'Check again';
+      button.hidden = false;
+      button.disabled = false;
+      timer(() => { if (generation === lookupGeneration) void checkStatus(); }, 10000);
+    } finally {
+      checking = false;
     }
   };
 
@@ -214,35 +217,22 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       button.hidden = true;
       return;
     }
-    if (freshSearch) {
-      storage?.removeItem(`guide-request-job:${id}`);
-      updateQueryParam('fresh', null);
-      jobId = params.get('job');
-    }
+    updateQueryParam('fresh', null);
+    updateQueryParam('job', null);
     if (!apiBase) {
-      description.textContent = `${selected.name} is available in Composio, but guide requests are temporarily unavailable.`;
+      description.textContent = 'We can’t check this guide’s status right now.';
       button.hidden = true;
       return;
     }
-    if (jobId && jobIdPattern.test(jobId)) {
-      storage?.setItem(`guide-request-job:${id}`, jobId);
-      updateQueryParam('job', null);
-      button.hidden = true;
-      await poll(jobId);
-      return;
-    }
-    if (jobId) updateQueryParam('job', null);
-    jobId = null;
-    description.textContent = `${selected.name} is available in Composio, but its guide hasn’t been published yet. You can request it below.`;
-    button.textContent = 'Request this guide';
-    button.disabled = false;
-    button.hidden = false;
-    if (progress) progress.hidden = true;
-    showStatus('');
+    await checkStatus();
   };
 
   button.addEventListener('click', async () => {
-    if (!selected || button.disabled) return;
+    if (!selected || button.disabled || submitting || checking) return;
+    if (checkOnly) { await checkStatus(); return; }
+    // Invalidate scheduled lookups before creating or joining a request.
+    lookupGeneration++;
+    submitting = true;
     button.disabled = true;
     showStatus('Sending your request…');
     try {
@@ -252,27 +242,16 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
         body: JSON.stringify({ providerId: id }),
       });
       if (result.status === 'available' && showGuide(result.guide.url)) return;
-      if (result.status === 'failed') {
-        button.hidden = true;
-        description.textContent = 'We couldn’t start this guide request right now.';
-        showStatus(states.failed);
-        return;
-      }
-      if (result.status !== 'requested' || !jobIdPattern.test(result.job?.id)) throw new Error('invalid job');
-      jobId = result.job.id;
-      storage?.setItem(`guide-request-job:${id}`, jobId);
-      updateProgress(result.job);
-      button.hidden = true;
-      description.textContent = `Your ${selected.name} guide request was received.`;
-      showStatus(result.job.progressMessage || states[result.job.state] || 'We’re checking your request.');
-      await poll(result.job.id);
+      if (result.status !== 'requested' || !jobIdPattern.test(result.job?.id)) throw new Error('Invalid request response');
+      submitting = false;
+      await checkStatus();
     } catch (error) {
       showStatus(error.status === 429
         ? `You’ve requested this guide several times. Please wait${error.retryAfter ? ` about ${error.retryAfter} seconds` : ''} before trying again.`
-        : error.status === 409
-          ? 'We couldn’t start another attempt right now. Please try again later.'
-          : 'We couldn’t submit your request. Please try again later.');
+        : 'We couldn’t submit your request. Please try again later.');
       button.disabled = false;
+    } finally {
+      submitting = false;
     }
   });
   return ready();

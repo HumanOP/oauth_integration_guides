@@ -5,6 +5,7 @@ import { resolveProvider } from './catalog.js';
 import { findPublishedGuide } from './local-guides.js';
 import { findCatalogProvider } from './local-catalog.js';
 import { publicJob } from './public-job.js';
+import { providerGuideStatus } from './provider-guide.js';
 import { corsHeaders } from './cors.js';
 import { log } from './logger.js';
 const store=new Store(config.db);
@@ -45,6 +46,12 @@ const server=http.createServer(async(req,res)=>{const cors=corsHeaders(req.heade
   if(req.method==='OPTIONS') {if(!cors['access-control-allow-origin']) return send(403,{error:'Origin not allowed'}); res.writeHead(204,cors); return res.end();}
   const url=new URL(req.url,'http://localhost');
   if(req.method==='GET'&&url.pathname==='/health') return send(200,{ok:true});
+  const providerMatch=url.pathname.match(/^\/v1\/providers\/(_?[a-z0-9]+(?:[-_][a-z0-9]+)*)\/guide$/);
+  if(req.method==='GET'&&providerMatch) {
+    const provider=await findCatalogProvider(providerMatch[1],config);
+    if(!provider) return send(404,{error:'Provider not found'});
+    return send(200,await providerGuideStatus(provider,{store,findGuide:p=>findPublishedGuide(p,config)}));
+  }
   if(req.method==='POST'&&url.pathname==='/v1/resolve') {const retryAfter=rateLimit(req,'resolve',60,60_000); if(retryAfter) return send(429,{error:'Too many provider lookups. Please wait before trying again.',retryAfter},{'retry-after':String(retryAfter)}); const b=await body(req); let local=null; if(typeof b.input==='string'&&/^_?[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(b.input)) local=await findCatalogProvider(b.input,config); if(local) {const guide=await findPublishedGuide(local,config)||store.published(local.id); return send(200,guide?{status:'available',provider:local,guide}:{status:'not_available',provider:local});} let result; try {result=await resolveProvider(b.input,config);} catch(e) {if(/^(Enter|Invalid)/.test(e.message)) return send(400,{error:e.message});throw e;} if(result.status==='resolved') {const guide=await findPublishedGuide(result.provider,config) || store.published(result.provider.id); return send(200,guide?{status:'available',provider:result.provider,guide}:{status:'not_available',provider:result.provider});}return send(200,result);}
   if(req.method==='POST'&&url.pathname==='/v1/requests') {
     const b=await body(req);
