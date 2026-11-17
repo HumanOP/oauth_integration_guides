@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Store } from '../src/store.js';
 import { inputValue, resolveProvider } from '../src/catalog.js';
 import { validatePackage } from '../src/validate.js';
+import { buildWalkthrough } from '../src/build-walkthrough.js';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,7 +13,12 @@ test('requests share jobs, enforce one worker, and create bounded fresh retries'
  const s=new Store(':memory:'); const a=s.request(provider), b=s.request(provider); assert.equal(a.job.id,b.job.id); assert.notEqual(a.requestId,b.requestId);
  const job=s.claim('a',100000); assert.equal(job.id,a.job.id); assert.equal(s.claim('b',100000),null); assert.equal(s.heartbeat(job.id,'b',10000),false); s.update(job.id,'a',{state:'failed',error:'Validation failed: Missing screenshots'}); const retry=s.request(provider); assert.equal(retry.status,'requested'); assert.notEqual(retry.job.id,job.id); assert.equal(retry.job.kind,'retry'); assert.equal(s.claim('b',10000).id,retry.job.id);
 });
-test('expired lease blocks retry until the old worker and browser are stopped',()=>{const s=new Store(':memory:'); const a=s.request(provider); s.claim('one',-1); s.request({id:'slack',slug:'slack',name:'Slack'}); assert.equal(s.claim('two',1000),null); assert.match(s.getJob(a.job.id).error,/lease expired/); assert.equal(s.request(provider).status,'retry_blocked');});
+test('expired lease keeps the global queue locked until same-thread browser cleanup is confirmed',()=>{
+ const s=new Store(':memory:');const a=s.request(provider);s.claim('one',10000);s.update(a.job.id,'one',{thread_id:'codex-thread'});const slack=s.request({id:'slack',slug:'slack',name:'Slack'}).job;s.db.prepare('UPDATE jobs SET lease_until=? WHERE id=?').run(Date.now()-1,a.job.id);
+ const cleanup=s.claim('two',10000);assert.equal(cleanup.id,a.job.id);assert.equal(cleanup.state,'cleanup_pending');assert.equal(s.claim('three',10000),null);assert.equal(s.request(provider).job.id,a.job.id);
+ const now=Date.now();s.update(a.job.id,'two',{browser_closed_at:now,cleanup_turn_completed_at:now});assert.equal(s.completeCleanup(a.job.id,'two'),true);
+ const retry=s.request(provider);assert.equal(retry.status,'requested');assert.notEqual(retry.job.id,a.job.id);assert.equal(s.claim('three',10000).id,slack.id);s.update(slack.id,'three',{state:'failed',error:'test completed'});assert.equal(s.claim('four',10000).id,retry.job.id);
+});
 test('a failed guide job never imposes a provider-specific retry cap',()=>{const s=new Store(':memory:');let job=s.request(provider).job;for(let i=0;i<5;i++){s.claim('worker',10000);s.update(job.id,'worker',{state:'failed',error:'Validation failed'});const next=s.request(provider);assert.equal(next.status,'requested');assert.notEqual(next.job.id,job.id);job=next.job;}});
 test('published guides short circuit normal requests',()=>{const s=new Store(':memory:');s.upsertPublished({provider_id:'canva',slug:'canva',title:'Canva',url:'https://example.com/auth/canva'});assert.equal(s.request(provider).status,'available');assert.equal(s.request(provider,{revision:true}).job.kind,'revision');});
 test('catalog resolves exact names and only matching provider domains',async()=>{const fetcher=async()=>({ok:true,json:async()=>({items:[{slug:'canva',name:'Canva',meta:{app_url:'https://canva.com'}},{slug:'canvas',name:'Canvas',meta:{app_url:'https://canvas.com'}}]})}); const cfg={composioKey:'x',composioBase:'https://example.com'};assert.equal((await resolveProvider('Canva',cfg,fetcher)).provider.id,'canva');assert.equal((await resolveProvider('https://docs.canva.com/a',cfg,fetcher)).provider.id,'canva');assert.equal((await resolveProvider('https://evil.com',cfg,fetcher)).status,'unsupported');assert.throws(()=>inputValue('http://127.0.0.1/a'));assert.throws(()=>inputValue('https://u:p@example.com'));});
@@ -67,7 +73,8 @@ test('contract guide example passes candidate validation with its walkthrough im
   await mkdir(path.join(dir,'images'));
   const source=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
   await writeFile(path.join(dir,'guide.mdx'),source);
-  for(const name of ['01-create-app.svg','02-configure-composio.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
+  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-authorize-account.svg','06-verify-connection.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
+  await buildWalkthrough(dir);
   assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}
 });

@@ -1,6 +1,7 @@
 export function publicProgressMessage(job) {
   const progress = String(job.progress || '').toLowerCase();
   if (job.state === 'queued') return 'Your request is in the queue.';
+  if (job.state === 'cleanup_pending') return 'We’re safely closing the browser session before another guide job can start.';
   if (job.state === 'researching') return 'We’re checking the provider’s requirements and setup options.';
   if (job.state === 'generating') {
     if (progress.includes('completed generation')) return 'The guide draft is ready. We’re preparing its screenshots and walkthrough.';
@@ -30,6 +31,8 @@ export function publicJob(job) {
     state: job.state,
     createdAt: job.created_at,
     updatedAt: job.updated_at,
+    phaseUpdatedAt: job.phase_updated_at ?? job.updated_at,
+    activityAt: job.activity_at ?? job.updated_at,
     progressMessage: publicProgressMessage(job),
     error: failed ? 'We couldn’t finish this guide right now. Please try again later.' : null,
   };
