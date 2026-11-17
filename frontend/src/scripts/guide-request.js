@@ -63,10 +63,20 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
     if (!apiBase) throw new Error('not configured');
     let response;
     const requestUrl = `${apiBase}${path}`;
-    const apiOrigin = new URL(requestUrl, location.origin).origin;
+    const apiUrl = new URL(requestUrl, location.origin);
+    const apiOrigin = apiUrl.origin;
     let fetchInvoked = false;
     try {
-      const requestOptions = { ...options, cache: 'no-store', signal: AbortSignal.timeout(15000) };
+      const headers = { ...options.headers };
+      if (/(^|\.)ngrok-free\.(dev|app)$/i.test(apiUrl.hostname)) {
+        headers['ngrok-skip-browser-warning'] = '1';
+      }
+      const requestOptions = {
+        ...options,
+        headers,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      };
       fetchInvoked = true;
       response = await fetcher(requestUrl, requestOptions);
     }
