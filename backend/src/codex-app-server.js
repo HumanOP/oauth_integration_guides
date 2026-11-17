@@ -3,6 +3,8 @@ import { EventEmitter } from 'node:events';
 import readline from 'node:readline';
 
 const CLIENT_INFO = { name: 'composio-guide-worker', title: 'Composio guide worker', version: '1.0.0' };
+const GUIDE_MODEL = 'gpt-6-luna';
+const GUIDE_REASONING_EFFORT = 'high';
 const CLEANUP_TIMEOUT_MS = 90_000;
 const INTERRUPT_TIMEOUT_MS = 30_000;
 
@@ -115,6 +117,7 @@ export class CodexAppServer {
   async startThread({ cwd, developerInstructions, sandbox = 'workspace-write' }) {
     const response = await this.request('thread/start', {
       cwd,
+      model: GUIDE_MODEL,
       ephemeral: false,
       approvalPolicy: 'never',
       sandbox,
@@ -137,7 +140,12 @@ export class CodexAppServer {
   }
 
   async startTurn(threadId, prompt) {
-    const response = await this.request('turn/start', { threadId, input: asTextInput(prompt) });
+    const response = await this.request('turn/start', {
+      threadId,
+      model: GUIDE_MODEL,
+      effort: GUIDE_REASONING_EFFORT,
+      input: asTextInput(prompt),
+    });
     if (response.error) throw new Error(`Codex could not start a guide turn: ${response.error.message}`);
     return response.result.turn.id;
   }
