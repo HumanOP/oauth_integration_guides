@@ -238,6 +238,7 @@ export async function processJob(job, deps = {}) {
         if(latest?.state==='cleanup_pending'&&latest.browser_closed_at&&latest.cleanup_turn_completed_at&&db.completeCleanup(job.id,leaseOwner)) log.info(`[guide-worker] job=${job.id} state=failed cleanup verified; a fresh request can start a retry`);
         else {if(db.getJob?.(job.id)?.state!=='cleanup_pending')db.beginCleanup(job.id,leaseOwner,settings.leaseMs);else db.releaseCleanupLease(job.id,leaseOwner,settings.leaseMs);}
       } else if(e.cleanupPending) {
+        db.update(job.id,leaseOwner,{error:e.message.slice(0,4000)});
         if(db.getJob?.(job.id)?.state!=='cleanup_pending')db.beginCleanup(job.id,leaseOwner,settings.leaseMs);else db.releaseCleanupLease(job.id,leaseOwner,settings.leaseMs);
       } else db.update(job.id,leaseOwner,{state:'failed',error:e.message.slice(0,4000),progress:'The job failed. You can request this guide again.',active_turn_id:null});
     } catch(err) {log.error(err.message);}

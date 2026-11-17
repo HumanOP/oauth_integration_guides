@@ -21,6 +21,7 @@ export class CodexAppServer {
     this.child = null;
     this.events = new EventEmitter();
     this.pending = new Map();
+    this.completedTurns = new Map();
     this.nextRequestId = 0;
     this.ready = null;
     this.stderr = '';
@@ -53,7 +54,9 @@ export class CodexAppServer {
     child.on('close', code => {
       this.child = null;
       this.ready = null;
-      this.#failPending(new Error(`Codex app-server exited (code ${code ?? 'unknown'}). ${this.stderr}`));
+      const error = new Error(`Codex app-server exited (code ${code ?? 'unknown'}). ${this.stderr}`);
+      this.#failPending(error);
+      this.events.emit('disconnected', error);
     });
 
     const initialized = await this.request('initialize', {
@@ -77,6 +80,10 @@ export class CodexAppServer {
       this.pending.delete(message.id);
       clearTimeout(pending.timer);
       pending.resolve(message);
+    }
+    if (message.method === 'turn/completed') {
+      this.completedTurns.set(`${message.params?.threadId}:${message.params?.turn?.id}`, message.params?.turn?.status);
+      if (this.completedTurns.size > 100) this.completedTurns.delete(this.completedTurns.keys().next().value);
     }
     if (typeof message.method === 'string') this.events.emit('notification', message);
   }
@@ -165,6 +172,8 @@ export class CodexAppServer {
   }
 
   async waitForTurn(threadId, turnId, timeoutMs) {
+    const cached = this.completedTurns.get(`${threadId}:${turnId}`);
+    if (cached) return cached;
     return new Promise((resolve, reject) => {
       let settled = false;
       const finish = (error, status) => {
@@ -172,6 +181,7 @@ export class CodexAppServer {
         settled = true;
         clearTimeout(timer);
         this.events.off('notification', onNotification);
+        this.events.off('disconnected', onDisconnected);
         if (error) reject(error); else resolve(status);
       };
       const timer = setTimeout(() => finish(new Error('Timed out waiting for the Codex turn to finish.')), timeoutMs);
@@ -179,11 +189,17 @@ export class CodexAppServer {
         if (message.method !== 'turn/completed' || message.params?.threadId !== threadId || message.params?.turn?.id !== turnId) return;
         finish(null, message.params.turn.status);
       };
+      const onDisconnected = error => finish(error);
       this.events.on('notification', onNotification);
+      this.events.on('disconnected', onDisconnected);
       this.readThread(threadId).then(current => {
         const known = current.turns?.find(turn => turn.id === turnId);
         if (known && known.status !== 'inProgress') finish(null, known.status);
-      }).catch(error => finish(error));
+      }).catch(() => {
+        // History may not yet be flushed after turn/start. The live completion
+        // event remains authoritative; a history read failure cannot end a turn.
+        this.logger.warn?.(`Codex thread history is not available yet; waiting for live completion thread=${threadId} turn=${turnId}`);
+      });
     });
   }
 
