@@ -209,7 +209,7 @@ export async function processJob(job, deps = {}) {
   const dir=path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false,session=null,cleanupPromise=null,checked=null,terminalFailure=false;
   const validateCandidate=async()=>{
     checked=await reviewCandidate(dir,job.slug,{buildCaptures,makeWalkthrough,inspect,onStage:stage=>{
-      db.update(job.id,leaseOwner,{...(stage==='screenshots'?{state:'reviewing'}:{}),progress:`Preparing the guide: ${stage}.`});
+      db.update(job.id,leaseOwner,{...(stage==='authored-layout'?{state:'reviewing'}:{}),progress:`Preparing the guide: ${stage}.`});
       log.info(`[guide-worker] job=${job.id} state=reviewing phase=${stage}`);
     }});
     return checked;

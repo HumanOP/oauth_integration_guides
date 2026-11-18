@@ -73,7 +73,7 @@ test('contract guide example passes candidate validation with its walkthrough im
   await mkdir(path.join(dir,'images'));
   const source=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
   await writeFile(path.join(dir,'guide.mdx'),source);
-  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-authorize-account.svg','06-verify-connection.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
+  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
   await buildWalkthrough(dir);
   assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}

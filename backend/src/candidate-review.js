@@ -1,5 +1,6 @@
 import { appendFile, lstat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { inspectAuthoredGuideLayout } from './guide-layout.js';
 
 export function candidateError(message, details = {}) {
   return Object.assign(new Error(message), { correctable: true, ...details });
@@ -22,7 +23,7 @@ export async function recordReviewFailure(workspace, error, attempt, logger) {
 /** Each attempt starts with authored MDX; generated walkthrough edits are rolled back on error. */
 export async function reviewCandidate(workspace, slug, { buildCaptures, makeWalkthrough, inspect, onStage = () => {} }) {
   const guide = path.join(workspace, 'output', slug, 'guide.mdx');
-  let authored, stage = 'screenshots';
+  let authored, walkthroughStarted = false, stage = 'authored-layout';
   try {
     for(const directory of [path.join(workspace,'output'),path.dirname(guide)]){
       const info=await lstat(directory);
@@ -32,8 +33,11 @@ export async function reviewCandidate(workspace, slug, { buildCaptures, makeWalk
     if(info.isSymbolicLink()||!info.isFile())throw candidateError('guide.mdx must be a regular file.',{file:guide,code:'INVALID_CANDIDATE_PATH'});
     authored = await readFile(guide, 'utf8');
     onStage(stage);
+    inspectAuthoredGuideLayout(authored);
+    stage = 'screenshots'; onStage(stage);
     await buildCaptures(workspace, slug, { keepIntermediates: true });
     stage = 'walkthrough'; onStage(stage);
+    walkthroughStarted = true;
     await makeWalkthrough(path.dirname(guide));
     stage = 'validation'; onStage(stage);
     return await inspect(path.dirname(guide), slug);
@@ -44,7 +48,7 @@ export async function reviewCandidate(workspace, slug, { buildCaptures, makeWalk
     error.file ||= guide;
     error.code ||= 'INVALID_CANDIDATE';
     if (error.correctable === undefined) error.correctable = missingInput || error.code === 'INVALID_CANDIDATE' || error instanceof SyntaxError;
-    if (authored !== undefined) await writeFile(guide, authored);
+    if (walkthroughStarted) await writeFile(guide, authored);
     throw error;
   }
 }

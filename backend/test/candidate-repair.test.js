@@ -10,13 +10,25 @@ import { candidateError, reviewCandidate } from '../src/candidate-review.js';
 import { buildScreenshotCaptures } from '../src/screenshot-capture.js';
 
 const job={id:'job',name:'Example',provider_id:'example',slug:'example',kind:'new',state:'researching'};
+const authoredDraft = `---
+title: Example
+toc:
+  - id: before-you-start
+    label: Before you start
+---
+<p>Connect Example.</p>
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+</section>
+`;
 class Session {
-  events=new EventEmitter(); prompts=[]; closed=false; deleted=false;
+  events=new EventEmitter(); prompts=[]; drafts=[]; closed=false; deleted=false;
   async start(){}
   async startThread({cwd}){this.cwd=cwd;return 'same-thread';}
   onNotification(fn){this.events.on('event',fn);return()=>this.events.off('event',fn);}
   async startTurn(thread,prompt){assert.equal(thread,'same-thread');this.prompts.push(prompt);return `turn-${this.prompts.length}`;}
-  async waitForTurn(){await writeFile(path.join(this.cwd,'output/example/guide.mdx'),'authored');return 'completed';}
+  async waitForTurn(){await writeFile(path.join(this.cwd,'output/example/guide.mdx'),this.drafts[this.prompts.length-1] ?? authoredDraft);return 'completed';}
   async cleanupThread(){this.closed=true;return {browserClosed:true,turnCompleted:true,activeTurnId:'cleanup'};}
   async deleteThread(){assert.ok(this.closed);this.deleted=true;}
 }
@@ -25,13 +37,36 @@ test('validation returns errors to the same session, restores authored MDX, then
  const dir=await mkdtemp(path.join(tmpdir(),'repair-'));const app=new Session();let checks=0;
  try{
   await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
-   buildCaptures:async()=>{assert.equal(app.closed,false);assert.equal(await readFile(path.join(dir,'output/example/guide.mdx'),'utf8'),'authored');},
+   buildCaptures:async()=>{assert.equal(app.closed,false);assert.equal(await readFile(path.join(dir,'output/example/guide.mdx'),'utf8'),authoredDraft);},
    makeWalkthrough:async output=>writeFile(path.join(output,'guide.mdx'),'generated'),
    inspect:async()=>{if(checks++===0)throw candidateError('Invalid title',{file:'output/example/guide.mdx',code:'INVALID_TITLE'});return {sha256:'ok'};},
   })});
   assert.equal(app.prompts.length,2);assert.match(app.prompts[1],/INVALID_TITLE/);assert.ok(app.closed&&app.deleted);
   const report=JSON.parse((await readFile(path.join(dir,'validation-events.jsonl'),'utf8')).trim());
   assert.equal(report.stage,'validation');assert.equal(report.repairAttempts,0);assert.equal(report.file,'output/example/guide.mdx');
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('a headed introduction must be corrected before screenshot rendering', async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'repair-intro-'));const app=new Session();let renders=0;
+ app.drafts=[
+  authoredDraft.replace('toc:\n','toc:\n  - id: introduction\n    label: Introduction\n')
+   .replace('<p>Connect Example.</p>',`<section className="guide-content-section" aria-labelledby="introduction">
+<h2 id="introduction">Introduction</h2>
+<p>Connect Example.</p>
+</section>`),
+  authoredDraft,
+ ];
+ try{
+  await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
+   buildCaptures:async()=>{renders++;assert.equal(app.prompts.length,2);},
+   makeWalkthrough:async()=>{},
+   inspect:async()=>({sha256:'ok'}),
+  })});
+  assert.equal(renders,1);
+  assert.match(app.prompts[1],/INVALID_GUIDE_INTRO/);
+  assert.match(app.prompts[1],/remove any Introduction heading, section wrapper, and TOC entry/);
+  assert.deepEqual(JSON.parse((await readFile(path.join(dir,'validation-events.jsonl'),'utf8')).trim()).stage,'authored-layout');
  }finally{await rm(dir,{recursive:true,force:true});}
 });
 
@@ -71,7 +106,7 @@ test('invalid capture JSON is identified before annotation and retained only wit
   await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},update(_id,_owner,fields){Object.assign(row,fields);},heartbeat(){return true;}},github:{publish(){throw Error('must not publish');}},
    runCodex:async(_job,dir,options)=>{
     await mkdir(path.join(dir,'.capture-tmp/records'),{recursive:true});await mkdir(path.join(dir,'.capture-tmp/screenshots'),{recursive:true});
-    await writeFile(path.join(dir,'output/example/guide.mdx'),'<GuideImage src="/images/article/example/step.svg" />');
+    await writeFile(path.join(dir,'output/example/guide.mdx'),authoredDraft+'\n<GuideImage src="/images/article/example/step.svg" />');
     await writeFile(path.join(dir,'.capture-tmp/records/step.json'),'{\n  broken: true\n}');
     await writeFile(path.join(dir,'.capture-manifest.json'),JSON.stringify({schema_version:1,viewport:{width:1600,height:900},captures:[{record:'.capture-tmp/records/step.json',screenshot:'.capture-tmp/screenshots/step.png',output:'output/example/images/step.svg',annotation:{mode:'none'}}]}));
     try{await options.validateCandidate();}catch(error){report=error;await access(path.join(dir,'.capture-tmp/records/step.json'));throw error;}

@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
 import { parseExpressionAt } from 'acorn';
+import { inspectAuthoredGuideLayout, walkthroughId } from './guide-layout.js';
 
 function literal(node) {
   if (node.type === 'Literal') return node.value;
@@ -54,7 +55,7 @@ function renderWalkthrough(images, plan, title) {
       throw new Error(`GuideImage walkthroughPath must match the only setup path (${onlyPath.id})`);
     }
     const allSteps = [...shared, ...steps];
-    return `<InteractiveWalkthrough\n  id="interactive-walkthrough"\n  title="${attributeText(title)}"\n  steps={[${allSteps.map(stepObject).join(',\n    ')}]}\n/>`;
+    return `<InteractiveWalkthrough\n  id="${walkthroughId}"\n  title="${attributeText(title)}"\n  steps={[${allSteps.map(stepObject).join(',\n    ')}]}\n/>`;
   }
 
   const validIds = new Set(paths.map((path) => path.id));
@@ -68,21 +69,15 @@ function renderWalkthrough(images, plan, title) {
     if (!steps.length) throw new Error(`Primary setup path ${path.id} has no GuideImage screenshots`);
     return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [${steps.map(stepObject).join(', ')}] }`;
   });
-  return `<InteractiveWalkthrough\n  id="interactive-walkthrough"\n  title="${attributeText(title)}"\n  steps={[${shared.map(stepObject).join(', ')}]}\n  paths={[${pathEntries.join(',\n    ')}]}\n/>`;
+  return `<InteractiveWalkthrough\n  id="${walkthroughId}"\n  title="${attributeText(title)}"\n  steps={[${shared.map(stepObject).join(', ')}]}\n  paths={[${pathEntries.join(',\n    ')}]}\n/>`;
 }
 
 /** Build the shared walkthrough from inline guide screenshots after annotation. */
 export async function buildWalkthrough(packageDir) {
   const guidePath = path.join(packageDir, 'guide.mdx');
-  let source = await readFile(guidePath, 'utf8');
-  if (/<InteractiveWalkthrough\b/.test(source)) {
-    throw new Error('Codex must leave InteractiveWalkthrough generation to the post-capture backend step');
-  }
-
-  const frontmatterMatch = source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n/);
-  if (!frontmatterMatch) throw new Error('Cannot build walkthrough: guide frontmatter is missing');
-  const frontmatter = YAML.parse(frontmatterMatch[1], { uniqueKeys: true });
-  if (!Array.isArray(frontmatter?.toc)) throw new Error('Cannot build walkthrough: frontmatter toc must be an array');
+  const source = await readFile(guidePath, 'utf8');
+  const { frontmatter, body, openingEnd, importEnd } = inspectAuthoredGuideLayout(source);
+  if (importEnd === undefined) throw new Error('Cannot build walkthrough: guide has no component imports');
 
   const planDeclaration = source.match(/(?:export\s+)?const\s+[A-Za-z_$][\w$]*setupPlan\s*=/i);
   let plan = {};
@@ -107,30 +102,17 @@ export async function buildWalkthrough(packageDir) {
   });
   if (!images.length) throw new Error('Cannot build walkthrough: the guide has no GuideImage screenshots');
 
-  const existingImport = /^\s*import\s+InteractiveWalkthrough\s+from\s+["'][^"']+["']\s*;?\s*\r?\n/gm;
-  source = source.replace(existingImport, '');
-  frontmatter.toc = [
-    { id: 'interactive-walkthrough', label: 'Interactive walkthrough' },
-    ...frontmatter.toc.filter((entry) => entry?.id !== 'interactive-walkthrough'),
-  ];
-  const updatedFrontmatter = `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`;
-  source = updatedFrontmatter + source.slice(frontmatterMatch[0].length);
-
-  const importMatches = [...source.matchAll(/^import\s+[^\n]+\r?\n/gm)];
-  if (!importMatches.length) throw new Error('Cannot build walkthrough: guide has no component imports');
-  const lastImport = importMatches.at(-1);
-  const importEnd = lastImport.index + lastImport[0].length;
-  source = `${source.slice(0, importEnd)}import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"\n${source.slice(importEnd)}`;
-
-  const introStart = source.indexOf('<p>', importEnd);
-  const introEnd = introStart >= 0 ? source.indexOf('</p>', introStart) : -1;
-  const beforeStart = source.search(/<section\b(?=[^>]*\baria-labelledby=["']before-you-start["'])/);
-  if (introStart < 0 || introEnd < 0 || beforeStart < introEnd) {
-    throw new Error('Cannot place walkthrough: add a short opening paragraph before the Before you start section');
-  }
+  frontmatter.toc.unshift({ id: walkthroughId, label: 'Interactive walkthrough' });
+  const header = `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`;
+  const playerImport = '\nimport InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"\n';
   const rendered = renderWalkthrough(images, plan, `${frontmatter.title || 'Guide'} walkthrough`);
-  const insertion = introEnd + '</p>'.length;
-  source = `${source.slice(0, insertion)}\n\n${rendered}\n${source.slice(insertion)}`;
-  await writeFile(guidePath, source);
+  await writeFile(guidePath, [
+    header,
+    body.slice(0, importEnd),
+    playerImport,
+    body.slice(importEnd, openingEnd),
+    `\n\n${rendered}\n`,
+    body.slice(openingEnd),
+  ].join(''));
   return { screenshotCount: images.length, primaryPathCount: plan.paths?.length ?? 0 };
 }
