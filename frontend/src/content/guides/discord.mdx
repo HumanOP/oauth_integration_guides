@@ -1,0 +1,240 @@
+---
+title: How to connect Discord to Composio with your own OAuth app
+order: 1000
+destination: internal
+readTime: 9
+draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: connect-discord
+    label: Connect Discord with your own OAuth app
+  - id: set-up-discord
+    label: Set up Discord
+  - id: prepare-composio
+    label: Prepare the Composio Auth Config
+  - id: choose-scopes
+    label: Choose OAuth scopes
+  - id: save-auth-config
+    label: Save the Auth Config
+  - id: connect-and-verify
+    label: Connect and verify a Discord account
+  - id: troubleshooting
+    label: Troubleshooting
+  - id: production-readiness
+    label: Production readiness
+---
+import Note from "../../components/ArticleBlocks/Note.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+
+export const setupPlan = {
+  id: "discord-oauth-setup",
+  timelineTitle: "Estimated setup time",
+  paths: [{
+    id: "discord-oauth",
+    label: "Use a customer-owned Discord OAuth app",
+    link: { label: "Use your own Discord OAuth app", href: "#connect-discord" },
+    requiresProviderSetup: true,
+    steps: [
+      { number: "1", title: "Create a Discord developer application", kind: "manual", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You can access the Discord Developer Portal and know the app name.", high: "Team access, terms, or app details take longer to resolve." }, sources: ["https://discord.com/developers/docs/topics/oauth2"] }, dependency: "Requires a Discord account and permission to create or manage an application.", parallelizableWith: [] },
+      { number: "2", title: "Prepare a Discord Auth Config and copy its callback", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The intended Composio project is open and the Discord OAuth form is available.", high: "Project navigation or choosing the custom credential option takes longer." }, sources: ["https://docs.composio.dev/kb/guide/dashboard-auth-configs-navigation"] }, dependency: "After creating the Discord application; keep its Client ID and secret available for the later Composio step.", parallelizableWith: [] },
+      { number: "3", title: "Register the Composio callback in Discord", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The OAuth2 settings are accessible and the callback is copied.", high: "The application settings or redirect URL controls take longer to locate." }, sources: ["https://discord.com/developers/docs/topics/oauth2"] }, dependency: "Requires the callback copied from the current Composio Auth Config form.", parallelizableWith: [] , screenshotBlocker: "Open OAuth2 settings in an application you control and add the callback copied from Composio." },
+      { number: "4", title: "Choose the Discord OAuth scopes", kind: "manual", estimate: { low: 2, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You have identified the Discord actions your integration will use.", high: "You need to compare additional actions with Discord's scope inventory." }, sources: ["https://discord.com/developers/docs/topics/oauth2", "https://docs.composio.dev/toolkits/discord"] }, dependency: "After opening the custom Discord Auth Config form; request only permissions needed by the product.", parallelizableWith: [] },
+      { number: "5", title: "Enter credentials and save the Discord Auth Config", kind: "manual", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Client ID, Client Secret, and registered callback are ready.", high: "You need to retrieve or securely transfer the Client Secret again." }, sources: ["https://docs.composio.dev/kb/guide/dashboard-auth-configs-navigation"] }, dependency: "After Discord lists the Composio callback and the requested scopes are selected.", parallelizableWith: [] },
+      { number: "6", title: "Start Discord authorization for an application user", kind: "agent", estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config ID and the signed-in application's stable user ID are available.", high: "You need to add a server-side connection route or redirect handling." }, sources: ["https://docs.composio.dev/docs/migration-guide/new-sdk"] }, dependency: "After saving the Auth Config and storing its ID in your server-side application configuration.", parallelizableWith: [], screenshotBlocker: "This workspace has no running Discord application integration to capture; use your application's server-side connection and verification flow." },
+      { number: "7", title: "Authorize the Discord account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account owner is signed in and approves the requested access.", high: "Sign-in, MFA, account selection, or consent review takes longer." }, sources: ["https://discord.com/developers/docs/topics/oauth2"] }, dependency: "After your application returns the generated authorization link to the intended Discord account owner.", parallelizableWith: [], screenshotBlocker: "Discord consent is account-specific; the account owner must open the authorization link and review the grant." },
+      { number: "8", title: "Verify the connected Discord account", kind: "agent", estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Discord connection is active and the application has the connected account ID.", high: "You need to inspect the result or distinguish between multiple Discord accounts." }, sources: ["https://docs.composio.dev/docs/tools-direct/executing-tools", "https://discord.com/developers/docs/topics/oauth2"] }, dependency: "After Discord authorization completes; use the same Composio project, application user ID, Auth Config, and connected account.", parallelizableWith: [], screenshotBlocker: "This workspace has no running Discord application integration to capture; run the read-only Discord user lookup from your application's server-side flow." }
+    ]
+  }],
+  permissionReview: {
+    id: "discord-oauth-scopes",
+    summary: "Compare Discord OAuth scopes",
+    appliesToPathIds: ["discord-oauth"],
+    note: "This is Discord's complete OAuth2 scope inventory checked on November 20, 2026. Impact levels are editorial estimates of data exposure or permitted actions, not Discord ratings or approval-time predictions. Choose scopes in the Discord OAuth configuration section of the Composio Auth Config form. Discord documents partner-only restrictions for some scopes but publishes no approval timetable. This toolkit is user OAuth; bot install scopes, bot permission bitfields, and privileged Gateway intents are separate controls.",
+    references: [{ label: "Discord OAuth2 scopes and flows", href: "https://discord.com/developers/docs/topics/oauth2" }, { label: "Discord privileged intents", href: "https://support-dev.discord.com/hc/en-us/articles/6207308062871-What-are-Privileged-Intents" }, { label: "Composio Discord toolkit", href: "https://docs.composio.dev/toolkits/discord" }],
+    permissions: [
+      { id: "identify", name: "identify", description: "Allows `/users/@me` to return the authorized user's basic profile without email. Minimum scope for the read-only identity check in this guide.", impactLevel: 1 },
+      { id: "email", name: "email", description: "Adds the user's email address to `/users/@me`; use only when the application needs the address.", impactLevel: 2 },
+      { id: "connections", name: "connections", description: "Allows `/users/@me/connections` to return linked third-party accounts.", impactLevel: 3 },
+      { id: "guilds", name: "guilds", description: "Allows `/users/@me/guilds` to return basic information about all of the user's guilds.", impactLevel: 2 },
+      { id: "guilds-members-read", name: "guilds.members.read", description: "Allows `/users/@me/guilds/{guild.id}/member` to return the user's member information in a guild.", impactLevel: 3 },
+      { id: "guilds-join", name: "guilds.join", description: "Allows adding the user to a guild through `/guilds/{guild.id}/members/{user.id}`; the bot must already belong to that guild.", impactLevel: 4 },
+      { id: "applications-commands", name: "applications.commands", description: "Allows adding application commands to a guild. Discord includes this with `bot`; it can be used on its own for command installation.", impactLevel: 2 },
+      { id: "applications-commands-permissions-update", name: "applications.commands.permissions.update", description: "Allows updating command permissions in a guild where the user has the necessary permissions.", impactLevel: 4 },
+      { id: "applications-entitlements", name: "applications.entitlements", description: "Allows reading entitlements for the user's applications.", impactLevel: 2 },
+      { id: "applications-builds-read", name: "applications.builds.read", description: "Allows reading build data for the user's applications.", impactLevel: 2 },
+      { id: "applications-builds-upload", name: "applications.builds.upload", description: "Allows uploading or updating application builds; only available to approved partners.", impactLevel: 4 },
+      { id: "applications-store-update", name: "applications.store.update", description: "Allows reading and updating application store data, including SKUs, store listings, and achievements.", impactLevel: 4 },
+      { id: "bot", name: "bot", description: "Special bot-install scope: adds a bot to the user's selected guild by default. It is not a user-account permission. The separate `permissions` parameter is a bot permission bitfield.", impactLevel: 4 },
+      { id: "dm-channels-read", name: "dm_channels.read", description: "Allows seeing information about the user's DMs and group DMs; only available to approved partners.", impactLevel: 4 },
+      { id: "gdm-join", name: "gdm.join", description: "Allows the app to join users to a group DM.", impactLevel: 4 },
+      { id: "identify-premium", name: "identify.premium", description: "Allows reading the user's Nitro subscription type; only available to approved partners.", impactLevel: 3 },
+      { id: "activities-read", name: "activities.read", description: "Allows fetching a user's Now Playing or Recently Played list; not currently available to apps.", impactLevel: 3 },
+      { id: "activities-write", name: "activities.write", description: "Allows updating a user's activity; not currently available to apps. Discord says it is not required for GamesDK Activity Manager.", impactLevel: 3 },
+      { id: "messages-read", name: "messages.read", description: "For the local RPC server API, allows reading messages from all client channels; otherwise access is restricted to channels or guilds the app creates.", impactLevel: 5 },
+      { id: "relationships-read", name: "relationships.read", description: "Allows access to a user's friends list, pending requests, and blocked users. Social SDK access requires approval and its terms apply.", impactLevel: 5 },
+      { id: "role-connections-write", name: "role_connections.write", description: "Allows updating a user's app connection and metadata; Discord says this scope cannot be used with the implicit grant.", impactLevel: 3 },
+      { id: "rpc", name: "rpc", description: "For local RPC server access, allows controlling the user's local Discord client; only available to approved partners.", impactLevel: 5 },
+      { id: "rpc-activities-write", name: "rpc.activities.write", description: "For local RPC server access, allows updating the user's activity; only available to approved partners.", impactLevel: 4 },
+      { id: "rpc-notifications-read", name: "rpc.notifications.read", description: "For local RPC server access, allows receiving notifications pushed to the user; only available to approved partners.", impactLevel: 4 },
+      { id: "rpc-voice-read", name: "rpc.voice.read", description: "For local RPC server access, allows reading voice settings and listening for voice events; only available to approved partners.", impactLevel: 5 },
+      { id: "rpc-voice-write", name: "rpc.voice.write", description: "For local RPC server access, allows updating voice settings; only available to approved partners.", impactLevel: 4 },
+      { id: "voice", name: "voice", description: "Allows connecting to voice on the user's behalf and seeing all voice members; only available to approved partners.", impactLevel: 5 },
+      { id: "webhook-incoming", name: "webhook.incoming", description: "Creates a webhook returned in an authorization-code token response; the user chooses its channel. Treat the webhook credential as a secret.", impactLevel: 4 },
+      { id: "applications-commands-update", name: "applications.commands.update", description: "Allows updating application commands with a Bearer token; available only with the client credentials grant.", impactLevel: 3 }
+    ]
+  }
+};
+
+<p>Set up a Discord OAuth application that gives Composio user-authorized access, then verify the connected Discord user by ID.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Discord to Composio with your own OAuth app"
+  mode="preview"
+  writtenPaths={[{"href":"#connect-discord","label":"Use your own Discord OAuth app"}]}
+  steps={[{ image: "/images/article/discord/discord-create-app.svg", alt: "Discord Developer Portal dialog for creating a new application", title: "Discord: Create a developer application" },
+    { image: "/images/article/discord/discord-custom-auth-form.svg", alt: "Composio Discord OAuth 2.0 custom credentials form showing Client ID, Client Secret, Redirect URI, and scopes fields", title: "Composio: Open the Discord custom Auth Config" },
+    { image: "/images/article/discord/discord-scope-selection.svg", alt: "Composio Discord Auth Config scope selector with currently selected OAuth scopes", title: "Composio: Choose Discord OAuth scopes" },
+    { image: "/images/article/discord/discord-enter-credentials.svg", alt: "Composio Discord Auth Config form with an empty Client Secret field", title: "Composio: Enter Discord client credentials" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>Use the <a href="https://discord.com/developers/applications">Discord Developer Portal</a> account that owns the application or has permission to manage its OAuth2 settings. You will need to accept Discord's Developer Terms of Service and Developer Policy when creating an application.</li>
+  <li>Have access to the Composio Platform project where you will create the Discord Auth Config, and to the server-side application that will initiate connections.</li>
+  <li>Use a stable ID from your own application's signed-in user record for Composio's <code>user_id</code>. Do not use the Discord user ID as that Composio identifier.</li>
+  <li>The Discord toolkit supports OAuth2 and Composio-managed OAuth. This guide uses your own Discord app for production branding and scope control; choose managed OAuth for a quick test or when its consent branding and shared provider setup fit your product. See <a href="https://docs.composio.dev/docs/authentication/custom-app-vs-managed-app">managed versus custom OAuth</a>.</li>
+  <li>If you need actions performed by a Discord bot account, use Composio's separate <a href="https://docs.composio.dev/toolkits/discordbot">DiscordBot toolkit</a>. This guide connects a Discord user account.</li>
+</ul>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="connect-discord">
+<h2 id="connect-discord">Connect Discord with your own OAuth app</h2>
+<p>Discord supports several OAuth2 grants, but Composio's Discord toolkit exposes OAuth2 for user-authorized API actions. Create your own Discord app, configure its redirect URI, and save its credentials in a custom Composio Auth Config. The permission granted at consent limits the user data or actions available to your integration. <a href="https://docs.composio.dev/toolkits/discord">Composio lists the Discord toolkit as OAuth2</a> and identifies managed OAuth as available.</p>
+<p>The current Composio UI is the source for the callback value: copy the Redirect URI displayed in your own Auth Config form, then register that exact value with Discord. Composio's migration documentation describes a newer callback route than the one displayed in the project form observed for this guide, so do not copy a callback from this article or older setup material. The two fields that must match are Composio's <em>Redirect URI</em> and Discord's registered OAuth2 redirect URI. <a href="https://docs.composio.dev/kb/guide/dashboard-auth-configs-navigation">Composio's dashboard guidance</a> also says to use the callback shown in the current dashboard.</p>
+<ul>
+  <li><a href="#set-up-discord">Set up Discord</a></li>
+  <li><a href="#prepare-composio">Prepare the Composio Auth Config and copy its callback</a></li>
+  <li><a href="#choose-scopes">Choose only the OAuth scopes you need</a></li>
+  <li><a href="#save-auth-config">Save the Auth Config and connect a user</a></li>
+</ul>
+
+<h3 id="set-up-discord">Set up Discord</h3>
+<section className="guide-step-section" aria-labelledby="discord-step-1">
+<p className="guide-step"><strong id="discord-step-1" className="guide-step__title">Step 1: Create a Discord developer application</strong></p>
+<p>Open <a href="https://discord.com/developers/applications">Discord Developer Portal → Applications</a> and select <strong>New Application</strong>. Enter a name and accept the Developer Terms of Service and Developer Policy to create it. In the new application's settings, note its Client ID and retrieve its Client Secret from the OAuth2 credentials area. Save the secret in your organization's approved secret manager so you can enter it in Composio later; do not put it in source code, chat, or a browser-visible app. Discord's <a href="https://discord.com/developers/docs/topics/oauth2">OAuth2 guide</a> requires the developer application and its client credentials for OAuth.</p>
+<GuideImage src="/images/article/discord/discord-create-app.svg" alt="Discord Developer Portal dialog for creating a new application" walkthroughTitle="Discord: Create a developer application" walkthroughStage="provider-setup" />
+<p>Keep the application's settings available. Next, prepare a matching Auth Config and obtain its callback before you enter the redirect URI in Discord.</p>
+<Note text="You have to do this manually" label="" />
+</section>
+
+<h3 id="prepare-composio">Prepare the Composio Auth Config</h3>
+<section className="guide-step-section" aria-labelledby="discord-step-2">
+<p className="guide-step"><strong id="discord-step-2" className="guide-step__title">Step 2: Prepare a Discord Auth Config and copy its callback</strong></p>
+<p>In the same Composio Platform project that will own your production connections, open <strong>Auth Configs → Create</strong>, search for <strong>Discord</strong>, and select <strong>OAuth 2.0</strong>. Choose <strong>Your Own Credentials</strong> to open the custom OAuth form. Copy the form's <strong>Redirect URI</strong> and keep the form open. Auth Configs belong to a project, so confirm the project selector before continuing. <a href="https://docs.composio.dev/kb/guide/dashboard-auth-configs-navigation">Composio's dashboard instructions</a>.</p>
+<GuideImage src="/images/article/discord/discord-custom-auth-form.svg" alt="Composio Discord OAuth 2.0 custom credentials form showing Client ID, Client Secret, Redirect URI, and scopes fields" walkthroughTitle="Composio: Open the Discord custom Auth Config" walkthroughStage="composio-configuration" />
+<p>Use this exact form's callback in Discord. Do not save the Auth Config until you have registered that value and chosen the appropriate scopes.</p>
+<Note text="This can be done by an authorized agent" label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="discord-step-3">
+<p className="guide-step"><strong id="discord-step-3" className="guide-step__title">Step 3: Register the Composio callback in Discord</strong></p>
+<p>Return to the Discord Developer Portal, open your application's <strong>OAuth2</strong> settings, and add the copied Composio Redirect URI to the application's redirect URL list. Save the change. Reopen the saved list and confirm that it matches the URI in the still-open Composio form character for character. Discord's OAuth2 authorization code flow requires a registered redirect URI; Composio instructs you to register the value displayed by the current Auth Config form.</p>
+<Note label="SCREENSHOT LIMITATION:" text="Open OAuth2 settings in an application you control and add the callback copied from Composio." />
+<p>The provider app now has the callback Composio will use. Return to the still-open Auth Config form.</p>
+<Note text="This can be done by an authorized agent" label="" />
+</section>
+
+<h3 id="choose-scopes">Choose OAuth scopes</h3>
+<section className="guide-step-section" aria-labelledby="discord-step-4">
+<p className="guide-step"><strong id="discord-step-4" className="guide-step__title">Step 4: Choose the Discord OAuth scopes</strong></p>
+<p>A scope is a permission requested during OAuth. In the Composio form's <strong>Scopes</strong> selector, choose <code>identify</code> for the verification step below. It is enough to read the authorized user's basic Discord profile and stable user ID. Add another scope only when your product uses an action that requires it; use the collapsed reference below to compare all Discord OAuth2 scopes. Discord says some scopes are partner-only or unavailable, and its list includes special RPC scopes that do not apply to ordinary Composio user OAuth.</p>
+<p>For example, add <code>guilds</code> only when you need the authorized user's guild list, <code>connections</code> for linked third-party accounts, or <code>guilds.members.read</code> to read their membership details in a guild. <code>guilds.join</code> is more sensitive: it permits adding the user to a guild and the bot must already be in that guild. Discord scopes do not predict an approval wait; Discord publishes no timing for partner-scope access. If you change scopes after users have connected, update the Auth Config and have affected users authorize again to grant the new access. <a href="https://discord.com/developers/docs/topics/oauth2">Discord OAuth2 scope reference</a>.</p>
+<p>The Composio form observed for this guide preselected additional scopes, including <code>messages.read</code> and <code>openid</code>. Discord documents <code>messages.read</code> for local RPC behavior; its published OAuth2 scope inventory does not list <code>openid</code>. Remove scopes you do not need, and check Discord's current scope list or Composio support before requesting <code>openid</code>.</p>
+<GuideImage src="/images/article/discord/discord-scope-selection.svg" alt="Composio Discord Auth Config scope selector with currently selected OAuth scopes" walkthroughTitle="Composio: Choose Discord OAuth scopes" walkthroughStage="composio-configuration" />
+<SetupPlan plan={setupPlan} view="permission-review" />
+<Note text="You have to do this manually" label="" />
+</section>
+
+<h3 id="save-auth-config">Save the Auth Config</h3>
+<section className="guide-step-section" aria-labelledby="discord-step-5">
+<p className="guide-step"><strong id="discord-step-5" className="guide-step__title">Step 5: Enter credentials and save the Discord Auth Config</strong></p>
+<p>In the open Composio form, enter the Discord application's Client ID and Client Secret in their matching fields. Check that the displayed Redirect URI is the one you registered in Discord and that the selected scopes include <code>identify</code>. Select <strong>Create Auth Config</strong> to save it. After the Auth Config appears in the selected project's list, copy its Auth Config ID and store that ID in your server-side application configuration; it identifies which Discord client credentials and scope set to use.</p>
+<GuideImage src="/images/article/discord/discord-enter-credentials.svg" alt="Composio Discord Auth Config form with an empty Client Secret field" walkthroughTitle="Composio: Enter Discord client credentials" walkthroughStage="composio-configuration" />
+<p>The Auth Config is ready when it appears as enabled in the selected project's Auth Configs list. Keep the Client Secret in Composio and your approved secret manager, not in your client application. Continue with the application's per-user connection route.</p>
+<Note text="You have to do this manually" label="" />
+</section>
+
+<h3 id="connect-and-verify">Connect and verify a Discord account</h3>
+<section className="guide-step-section" aria-labelledby="discord-step-6">
+<p className="guide-step"><strong id="discord-step-6" className="guide-step__title">Step 6: Start Discord authorization for an application user</strong></p>
+<p>From your server-side application, create a Composio connection request with the same stable application user ID and the Auth Config ID you saved. Keep the Composio API key on the server. Return the generated redirect URL to that signed-in user in your own application's connect flow. Current Composio SDKs initiate the connection with <code>user_id</code> and <code>auth_config_id</code>. <a href="https://docs.composio.dev/docs/migration-guide/new-sdk">Composio SDK connection flow</a>.</p>
+<CodeBlock language="python">
+{`from composio import Composio
+
+def start_discord_connection(app_user_id: str, discord_auth_config_id: str) -> str:
+    composio = Composio()
+    connection_request = composio.connected_accounts.initiate(
+        user_id=app_user_id,
+        auth_config_id=discord_auth_config_id,
+    )
+    return connection_request.redirect_url`}
+</CodeBlock>
+<Note label="SCREENSHOT LIMITATION:" text="This workspace has no running Discord application integration to capture; use your application's server-side connection and verification flow." />
+<Note text="This can be done by an authorized agent" label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="discord-step-7">
+<p className="guide-step"><strong id="discord-step-7" className="guide-step__title">Step 7: Authorize the Discord account</strong></p>
+<p>Have the Discord account owner open the authorization link from your application, sign in to the intended Discord account, review the app and requested access, and approve only if the account and scopes are expected. The user grant limits the token to the permissions approved at consent. After approval, Composio completes the redirect and creates the connected account; do not ask the user to send you an authorization code or token. Discord may ask for account sign-in or MFA before showing consent.</p>
+<Note label="SCREENSHOT LIMITATION:" text="Discord consent is account-specific; the account owner must open the authorization link and review the grant." />
+<Note text="You have to do this manually" label="" />
+</section>
+
+<section className="guide-step-section" aria-labelledby="discord-step-8">
+<p className="guide-step"><strong id="discord-step-8" className="guide-step__title">Step 8: Verify the connected Discord account</strong></p>
+<p>After the connection reaches <code>ACTIVE</code>, run Composio's read-only <code>DISCORD_GET_MY_USER</code> action from your server with the same application <code>user_id</code> and the new <code>connected_account_id</code>. This action reads Discord's <code>/users/@me</code> endpoint and requires <code>identify</code>. Compare the returned Discord user's exact <code>id</code> with the account the user intended to connect; on a first link, it identifies the account that approved consent. Do not rely on a display name alone. <a href="https://docs.composio.dev/toolkits/discord">Discord toolkit action catalog</a> · <a href="https://discord.com/developers/docs/topics/oauth2">Discord documents that <code>identify</code> allows <code>/users/@me</code></a>.</p>
+<CodeBlock language="python">
+{`result = composio.tools.execute(
+    "DISCORD_GET_MY_USER",
+    user_id=app_user_id,
+    connected_account_id=connected_account_id,
+    version="20261116_00",
+    arguments={},
+)
+discord_user_id = result.data["id"]`}
+</CodeBlock>
+<p>Confirm that the returned user ID matches the expected Discord identity. If it does not, do not attach that connection to the intended application user; restart authorization for the correct Discord account.</p>
+<Note label="SCREENSHOT LIMITATION:" text="This workspace has no running Discord application integration to capture; run the read-only Discord user lookup from your application's server-side flow." />
+<Note text="This can be done by an authorized agent" label="" />
+</section>
+</section>
+
+<section className="guide-content-section" aria-labelledby="troubleshooting">
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+  <li><strong>Redirect URI mismatch:</strong> Compare Discord's saved OAuth2 redirect URI with the Redirect URI in the specific Composio Auth Config. Copy it again from that form if the values differ; do not substitute a callback copied from an older guide. Save the provider change before retrying.</li>
+  <li><strong>Connection does not become active:</strong> Check that the authorization used the intended Discord account, returned to the correct callback, and completed consent. In Composio, confirm the connection and Auth Config are in the same project and that the connection is associated with the server-derived application user ID.</li>
+  <li><strong>Connection is active but the user lookup fails:</strong> Check the connected account's status, the saved scope set, and whether <code>identify</code> was granted. If the scope was changed after consent, initiate a fresh authorization. If <code>DISCORD_GET_MY_USER</code> succeeds but returns an unexpected ID, check the Discord account selected at consent instead of expanding scopes.</li>
+  <li>For bot messages, gateway events, or server moderation, use the separate <a href="https://docs.composio.dev/toolkits/discordbot">DiscordBot toolkit</a>; a user OAuth grant does not create a bot account.</li>
+</ul>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+  <li>Keep the Discord Client Secret and Composio project API key in your deployment platform's secret manager. Never expose them in browser or mobile code. Composio stores the provider credentials for the connected account and injects them when executing tools; your app should retain the Auth Config ID, application user ID, and connected account ID needed to route requests. <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a>.</li>
+  <li>Limit sessions and application code to the actions each user needs in addition to choosing least-privilege OAuth scopes. A Discord scope bounds provider access; Composio tool filters constrain which actions your agent can call.</li>
+  <li>When a user disconnects, revoke the connected account through Composio's connected-account revoke operation and remove or disable it in your application. Composio documents provider token revocation as best effort; users can also remove the application from Discord's authorized applications settings. <a href="https://docs.composio.dev/docs/auth-configuration/connected-accounts">Manage connected accounts</a> · <a href="https://discord.com/developers/docs/topics/oauth2">Discord token revocation</a>.</li>
+</ul>
+</section>
