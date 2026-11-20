@@ -6,8 +6,8 @@ export const setupPlan = {
   paths: [
     {
       id: "public-oauth",
-      label: "Use your own OAuth app · Public",
-      link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" },
+      label: "Use a customer-owned OAuth app",
+      link: { label: "Use a customer-owned OAuth app", href: "#use-your-own-oauth-app" },
       steps: [
         {
           number: "1",
@@ -54,7 +54,24 @@ export const setupPlan = {
         },
         {
           number: "4",
-          title: "Connect the provider account",
+          title: "Start authorization for an application user",
+          kind: "agent",
+          estimate: {
+            low: 1,
+            high: 3,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: { low: "The saved Auth Config and application user ID are ready.", high: "The reader needs to locate the saved Auth Config or identify the user ID." },
+            sources: [],
+          },
+          dependency: "After saving the Auth Config and identifying the application user.",
+          parallelizableWith: [],
+        },
+        {
+          number: "5",
+          title: "Authorize the provider account",
           kind: "manual",
           estimate: {
             low: 2,
@@ -66,48 +83,7 @@ export const setupPlan = {
             factors: { low: "The account owner is signed in and approves the requested access.", high: "Sign-in, MFA, account selection, or consent review takes longer." },
             sources: [],
           },
-          dependency: "After the Auth Config is saved and the provider app is usable.",
-          parallelizableWith: [],
-        },
-      ],
-    },
-    {
-      id: "managed-oauth",
-      label: "Use Composio-managed OAuth",
-      link: { label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth" },
-      steps: [
-        {
-          number: "1",
-          title: "Create the managed Auth Config",
-          kind: "agent",
-          estimate: {
-            low: 2,
-            high: 7,
-            unit: "minute",
-            mode: "active",
-            evidence: "model-estimate",
-            confidence: "low",
-            factors: { low: "Select the toolkit and Composio Managed credentials.", high: "Project navigation or permission review takes longer." },
-            sources: [],
-          },
-          dependency: "No custom provider app or provider review is needed for this path.",
-          parallelizableWith: [],
-        },
-        {
-          number: "2",
-          title: "Connect the provider account",
-          kind: "manual",
-          estimate: {
-            low: 2,
-            high: 10,
-            unit: "minute",
-            mode: "active",
-            evidence: "model-estimate",
-            confidence: "low",
-            factors: { low: "The account owner is signed in and approves access.", high: "Sign-in, MFA, account selection, or consent review takes longer." },
-            sources: [],
-          },
-          dependency: "After saving the managed Auth Config.",
+          dependency: "After the application starts authorization for that user and the provider app is usable.",
           parallelizableWith: [],
         },
       ],
@@ -136,5 +112,5 @@ export const setupPlan = {
 
 <SetupPlan plan={setupPlan} view="timeline" />
 
-<!-- Place the same plan's permission view inside its relevant procedure step. -->
+{/* Place the same plan's permission view inside its relevant procedure step. */}
 <SetupPlan plan={setupPlan} view="permission-review" />

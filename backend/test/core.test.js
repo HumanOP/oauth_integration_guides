@@ -4,6 +4,7 @@ import { Store } from '../src/store.js';
 import { inputValue, resolveProvider } from '../src/catalog.js';
 import { validatePackage } from '../src/validate.js';
 import { buildWalkthrough } from '../src/build-walkthrough.js';
+import { inspectAuthoredGuideLayout } from '../src/guide-layout.js';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -75,7 +76,37 @@ test('contract guide example passes candidate validation with its walkthrough im
   await writeFile(path.join(dir,'guide.mdx'),source);
   for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
   await buildWalkthrough(dir);
-  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+  const complete=await validatePackage(dir,'example');
+  assert.deepEqual(complete.errors,[]);
+  assert.equal(complete.frontmatter.toc[0].label,'Interactive walkthrough');
+  assert.match(complete.source, /mode="walkthrough"/);
+  const stageHeading='<h3 id="configure-composio">Configure Composio</h3>';
+  const nestedStage=`<div>\n${stageHeading}\n</div>`;
+  assert.throws(() => inspectAuthoredGuideLayout(source.replace(stageHeading,nestedStage)), {code:'INVALID_AUTHORED_TOC'});
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(stageHeading,nestedStage));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/TOC stage #configure-composio must be a direct h3/);
+
+  const reason='Open the provider app after signing in.';
+  const partial=source
+    .replace(/walkthroughStage="provider-setup"/g,'walkthroughStage="navigation"')
+    .replace(/<GuideImage [^\n]+walkthroughStage="connection" \/>\n/g,'')
+    .replace(/(title: "(?:Start authorization for an application user|Authorize the Example account)", kind: "(?:agent|manual)",)/g,
+      `$1 screenshotBlocker: "${reason}",`)
+    .replace('<Note text="This can be done by an authorized agent." label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-6">',
+      `<Note label="SCREENSHOT LIMITATION:" text="${reason}" />\n<Note text="This can be done by an authorized agent." label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-6">`);
+  await writeFile(path.join(dir,'guide.mdx'),partial);
+  await rm(path.join(dir,'images','05-start-connection.svg'));
+  await rm(path.join(dir,'images','06-authorize-account.svg'));
+  await buildWalkthrough(dir);
+  const preview=await validatePackage(dir,'example');
+  assert.deepEqual(preview.errors,[]);
+  assert.equal(preview.frontmatter.toc[0].label,'Setup preview');
+  assert.match(preview.source,/mode="preview"[\s\S]*writtenPaths=\{\[\{"href":"#use-your-own-oauth-app"/);
+  const player=preview.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
+  assert.doesNotMatch(player,/01-create-app\.svg/);
+  assert.ok(preview.images.includes('01-create-app.svg'));
+  await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(`<Note label="SCREENSHOT LIMITATION:" text="${reason}" />\n`,''));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/step 5 needs a matching SCREENSHOT LIMITATION note/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 

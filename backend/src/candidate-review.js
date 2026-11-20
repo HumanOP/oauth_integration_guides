@@ -2,8 +2,44 @@ import { appendFile, lstat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectAuthoredGuideLayout } from './guide-layout.js';
 
+export const blockedHandoffFilename = '.guide-blocked.json';
+
 export function candidateError(message, details = {}) {
   return Object.assign(new Error(message), { correctable: true, ...details });
+}
+
+async function checkBlockedHandoff(workspace) {
+  const file = path.join(workspace, blockedHandoffFilename);
+  const info = await lstat(file).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!info) return;
+
+  const invalid = () => candidateError(
+    'Fix or remove .guide-blocked.json. A terminal handoff must use a documented code and viewport width when required.',
+    { file, code: 'INVALID_BLOCKED_HANDOFF' },
+  );
+  if (!info.isFile() || info.size > 1024) throw invalid();
+  let handoff;
+  try {
+    handoff = JSON.parse(await readFile(file, 'utf8'));
+  } catch (error) {
+    if (error instanceof SyntaxError) throw invalid();
+    throw error;
+  }
+
+  const code = handoff?.code;
+  const width = handoff?.viewportWidth;
+  let message;
+  if (code === 'REQUIRED_ACCESS_UNAVAILABLE' && width === undefined) {
+    message = 'The guide could not be completed because required access was unavailable.';
+  } else if (Number.isInteger(width) && width > 0 && width <= 10000) {
+    if (code === 'PAGE_OVERFLOW') message = `The guide still overflows horizontally at ${width}px.`;
+    if (code === 'BROKEN_MEDIA_FRAMING') message = `The guide still has broken media framing at ${width}px.`;
+  }
+  if (!message) throw invalid();
+  throw candidateError(message, { file, code, correctable: false });
 }
 
 // Keep diagnostics useful without persisting source snippets or browser contents.
@@ -23,8 +59,10 @@ export async function recordReviewFailure(workspace, error, attempt, logger) {
 /** Each attempt starts with authored MDX; generated walkthrough edits are rolled back on error. */
 export async function reviewCandidate(workspace, slug, { buildCaptures, makeWalkthrough, inspect, onStage = () => {} }) {
   const guide = path.join(workspace, 'output', slug, 'guide.mdx');
-  let authored, walkthroughStarted = false, stage = 'authored-layout';
+  let authored, walkthroughStarted = false, stage = 'handoff';
   try {
+    await checkBlockedHandoff(workspace);
+    stage = 'authored-layout';
     for(const directory of [path.join(workspace,'output'),path.dirname(guide)]){
       const info=await lstat(directory);
       if(info.isSymbolicLink()||!info.isDirectory())throw candidateError('Guide output must use real directories.',{file:directory,code:'INVALID_CANDIDATE_PATH'});

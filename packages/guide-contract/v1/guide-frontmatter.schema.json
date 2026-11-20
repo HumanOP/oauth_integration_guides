@@ -31,7 +31,7 @@
     },
     "toc": {
       "type": "array",
-      "description": "Table of contents entries for the walkthrough (when present) and the article's h2 sections, in document order.",
+      "description": "Table of contents entries for the generated walkthrough and all authored h2 sections, plus selected major h3 stages inside primary method sections, in document order.",
       "items": {
         "type": "object",
         "additionalProperties": false,

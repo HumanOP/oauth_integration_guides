@@ -1,24 +1,21 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
-import { parseExpressionAt } from 'acorn';
-import { inspectAuthoredGuideLayout, walkthroughId } from './guide-layout.js';
+import { inspectAuthoredGuideLayout, readSetupPlan, walkthroughId } from './guide-layout.js';
 
-function literal(node) {
-  if (node.type === 'Literal') return node.value;
-  if (node.type === 'ArrayExpression') return node.elements.map(literal);
-  if (node.type === 'ObjectExpression') {
-    return Object.fromEntries(node.properties.map((property) => {
-      if (property.type !== 'Property' || property.computed || property.kind !== 'init' || property.method) {
-        throw new Error('setupPlan must contain only literal data');
-      }
-      return [property.key.name ?? property.key.value, literal(property.value)];
-    }));
-  }
-  if (node.type === 'UnaryExpression' && node.operator === '-' && node.argument.type === 'Literal') {
-    return -node.argument.value;
-  }
-  throw new Error('setupPlan must contain only literal data');
+const walkthroughStages = new Set([
+  'provider-setup', 'composio-configuration', 'connection', 'verification', 'navigation',
+]);
+
+export function isWalkthroughStage(value) {
+  return walkthroughStages.has(value);
+}
+
+function hasCompleteCoverage(images, route) {
+  const stages = new Set(images.map(image => image.stage));
+  return (route?.requiresProviderSetup === false || stages.has('provider-setup')) &&
+    stages.has('composio-configuration') &&
+    (stages.has('connection') || stages.has('verification'));
 }
 
 function attribute(attrs, name) {
@@ -44,9 +41,30 @@ function attributeText(value) {
     .replaceAll('>', '&gt;');
 }
 
-function renderWalkthrough(images, plan, title) {
+function renderWalkthrough(images, plan, title, fallbackHref) {
   const paths = plan?.paths ?? [];
   const shared = images.filter((image) => image.path === 'shared');
+  const complete = paths.length <= 1
+    ? hasCompleteCoverage(images, paths[0])
+    : paths.every(route => hasCompleteCoverage(
+      [...shared, ...images.filter(image => image.path === route.id)], route,
+    ));
+  const mode = complete ? 'walkthrough' : 'preview';
+  const label = complete ? 'Interactive walkthrough' : 'Setup preview';
+  const attrs = [
+    `id="${walkthroughId}"`,
+    `title="${attributeText(title)}"`,
+    `mode="${mode}"`,
+  ];
+  if (!complete) {
+    const writtenPaths = paths.length
+      ? paths.map(route => ({ href: route.link?.href, label: route.link?.label || route.label }))
+      : [{ href: fallbackHref, label: 'Continue with written setup' }];
+    if (!writtenPaths.every(link => typeof link.href === 'string' && /^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(link.href))) {
+      throw Error('A setup preview needs a link to each written setup route');
+    }
+    attrs.push(`writtenPaths={${JSON.stringify(writtenPaths)}}`);
+  }
   if (paths.length <= 1) {
     const onlyPath = paths[0];
     const steps = images.filter((image) => image.path !== 'shared');
@@ -55,7 +73,8 @@ function renderWalkthrough(images, plan, title) {
       throw new Error(`GuideImage walkthroughPath must match the only setup path (${onlyPath.id})`);
     }
     const allSteps = [...shared, ...steps];
-    return `<InteractiveWalkthrough\n  id="${walkthroughId}"\n  title="${attributeText(title)}"\n  steps={[${allSteps.map(stepObject).join(',\n    ')}]}\n/>`;
+    attrs.push(`steps={[${allSteps.map(stepObject).join(',\n    ')}]}`);
+    return { label, markup: `<InteractiveWalkthrough\n  ${attrs.join('\n  ')}\n/>` };
   }
 
   const validIds = new Set(paths.map((path) => path.id));
@@ -69,7 +88,8 @@ function renderWalkthrough(images, plan, title) {
     if (!steps.length) throw new Error(`Primary setup path ${path.id} has no GuideImage screenshots`);
     return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [${steps.map(stepObject).join(', ')}] }`;
   });
-  return `<InteractiveWalkthrough\n  id="${walkthroughId}"\n  title="${attributeText(title)}"\n  steps={[${shared.map(stepObject).join(', ')}]}\n  paths={[${pathEntries.join(',\n    ')}]}\n/>`;
+  attrs.push(`steps={[${shared.map(stepObject).join(', ')}]}`, `paths={[${pathEntries.join(',\n    ')}]}`);
+  return { label, markup: `<InteractiveWalkthrough\n  ${attrs.join('\n  ')}\n/>` };
 }
 
 /** Build the shared walkthrough from inline guide screenshots after annotation. */
@@ -79,12 +99,7 @@ export async function buildWalkthrough(packageDir) {
   const { frontmatter, body, openingEnd, importEnd } = inspectAuthoredGuideLayout(source);
   if (importEnd === undefined) throw new Error('Cannot build walkthrough: guide has no component imports');
 
-  const planDeclaration = source.match(/(?:export\s+)?const\s+[A-Za-z_$][\w$]*setupPlan\s*=/i);
-  let plan = {};
-  if (planDeclaration) {
-    const expressionStart = planDeclaration.index + planDeclaration[0].length;
-    plan = literal(parseExpressionAt(source, expressionStart, { ecmaVersion: 'latest' }));
-  }
+  const plan = readSetupPlan(source) ?? {};
 
   const images = [...source.matchAll(/<GuideImage\b([\s\S]*?)\/>/g)].map((match) => {
     const attrs = match[1];
@@ -94,24 +109,29 @@ export async function buildWalkthrough(packageDir) {
       title: attribute(attrs, 'walkthroughTitle'),
       fit: attribute(attrs, 'fit'),
       path: attribute(attrs, 'walkthroughPath'),
+      stage: attribute(attrs, 'walkthroughStage'),
     };
     if (!image.src || !image.alt?.trim() || !image.title?.trim()) {
       throw new Error('Every GuideImage needs literal src, alt, and walkthroughTitle attributes before walkthrough generation');
+    }
+    if (/\bwalkthroughStage\s*=/.test(attrs) && !isWalkthroughStage(image.stage)) {
+      throw Error('GuideImage walkthroughStage must name a supported stage');
     }
     return image;
   });
   if (!images.length) throw new Error('Cannot build walkthrough: the guide has no GuideImage screenshots');
 
-  frontmatter.toc.unshift({ id: walkthroughId, label: 'Interactive walkthrough' });
+  const { label, markup } = renderWalkthrough(images.filter(image => image.stage !== 'navigation'),
+    plan, frontmatter.title || 'Guide', '#before-you-start');
+  frontmatter.toc.unshift({ id: walkthroughId, label });
   const header = `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`;
   const playerImport = '\nimport InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"\n';
-  const rendered = renderWalkthrough(images, plan, `${frontmatter.title || 'Guide'} walkthrough`);
   await writeFile(guidePath, [
     header,
     body.slice(0, importEnd),
     playerImport,
     body.slice(importEnd, openingEnd),
-    `\n\n${rendered}\n`,
+    `\n\n${markup}\n`,
     body.slice(openingEnd),
   ].join(''));
   return { screenshotCount: images.length, primaryPathCount: plan.paths?.length ?? 0 };

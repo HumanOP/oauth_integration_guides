@@ -1,10 +1,11 @@
 ---
-const { id, title, steps = [], paths = [] } = Astro.props;
+const { id, title, steps = [], paths = [], mode = 'walkthrough', writtenPaths = [] } = Astro.props;
+const modeLabel = mode === 'preview' ? 'Setup preview' : 'Interactive walkthrough';
 const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
 ---
 
 {firstStep && (
-  <section id={id} class="guide-walkthrough" data-interactive-walkthrough aria-label={title}>
+  <section id={id} class="guide-walkthrough" data-interactive-walkthrough aria-label={`${modeLabel}: ${title}`}>
     <div class="guide-walkthrough__player" data-intro="true">
       <div class="guide-walkthrough__media">
         <img
@@ -19,7 +20,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
         />
 
         <div class="guide-walkthrough__intro" data-walkthrough-intro aria-hidden="false">
-          Interactive Walkthrough
+          {modeLabel}
         </div>
 
         <div class="guide-walkthrough__choice" data-walkthrough-choice hidden>
@@ -75,7 +76,15 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
       </div>
     </div>
 
-    <dialog class="guide-walkthrough__dialog" data-walkthrough-dialog aria-label={`${title} walkthrough`}>
+    {mode === 'preview' && writtenPaths.length > 0 && (
+      <nav class="guide-walkthrough__written-paths" aria-label="Continue to the written setup">
+        {writtenPaths.map((path) => (
+          <a href={path.href}>{path.label}</a>
+        ))}
+      </nav>
+    )}
+
+    <dialog class="guide-walkthrough__dialog" data-walkthrough-dialog aria-label={`${modeLabel}: ${title}`}>
       <div class="guide-walkthrough__dialog-frame" data-walkthrough-dialog-frame>
         <button
           class="guide-walkthrough__close"
@@ -127,14 +136,14 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
     }));
     const sharedSteps = allSteps.filter((step) => step.path === 'shared');
     const hasChoices = Boolean(root.querySelector('[data-walkthrough-path], [data-walkthrough-written-path]'));
+    const intro = root.querySelector('[data-walkthrough-intro]');
     const walkthroughSteps = [
-      { ...allSteps[0], title: 'Interactive Walkthrough', intro: true },
+      { ...allSteps[0], title: intro.textContent.trim(), intro: true },
       ...sharedSteps.map((step) => ({ ...step, intro: false })),
       ...(hasChoices ? [{ choice: true }] : []),
     ];
     const image = root.querySelector('[data-walkthrough-image]');
     const media = root.querySelector('.guide-walkthrough__media');
-    const intro = root.querySelector('[data-walkthrough-intro]');
     const choice = root.querySelector('[data-walkthrough-choice]');
     const title = root.querySelector('[data-walkthrough-title]');
     const progress = root.querySelector('[data-walkthrough-progress]');
@@ -256,6 +265,25 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
     position: relative;
     overflow: hidden;
     background: #070809;
+  }
+
+  .guide-walkthrough__written-paths {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .guide-walkthrough__written-paths a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .guide-walkthrough__written-paths a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
   }
 
   .guide-walkthrough__media {

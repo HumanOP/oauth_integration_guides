@@ -1,4 +1,5 @@
 import { createProcessor } from '@mdx-js/mdx';
+import { parseExpressionAt } from 'acorn';
 import YAML from 'yaml';
 
 const mdx = createProcessor();
@@ -15,12 +16,67 @@ function element(node, name) {
 }
 
 function attribute(node, name) {
-  return node?.attributes.find(attr => attr.type === 'mdxJsxAttribute' && attr.name === name)?.value;
+  return node?.attributes?.find(attr => attr.type === 'mdxJsxAttribute' && attr.name === name)?.value;
 }
 
 function visit(node, fn) {
   fn(node);
   for (const child of node.children ?? []) visit(child, fn);
+}
+
+export function readLiteral(node) {
+  if (node.type === 'Literal') return node.value;
+  if (node.type === 'UnaryExpression' && ['-', '+'].includes(node.operator) && typeof node.argument?.value === 'number') {
+    return node.operator === '-' ? -node.argument.value : node.argument.value;
+  }
+  if (node.type === 'ArrayExpression') return node.elements.map(readLiteral);
+  if (node.type === 'ObjectExpression') return Object.fromEntries(node.properties.map(property => {
+    if (property.type !== 'Property' || property.computed || property.kind !== 'init' || property.method) {
+      throw Error('setupPlan must contain only literal data');
+    }
+    return [property.key.name ?? property.key.value, readLiteral(property.value)];
+  }));
+  throw Error('setupPlan must contain only literal data');
+}
+
+export function readSetupPlan(source) {
+  const declaration = source.match(/(?:export\s+)?const\s+setupPlan\s*=/);
+  if (!declaration) return null;
+  const start = declaration.index + declaration[0].length;
+  return readLiteral(parseExpressionAt(source, start, { ecmaVersion: 'latest' }));
+}
+
+function collectHeadings(tree, plan) {
+  const primarySectionIds = new Set(
+    (Array.isArray(plan?.paths) ? plan.paths : []).map(route => route?.link?.href),
+  );
+  const headings = [];
+  const walk = (node, parent) => {
+    const heading = element(node, 'h2') ?? element(node, 'h3');
+    if (heading) {
+      const level = heading.name;
+      const classes = attribute(parent, 'className');
+      const inPrimarySection = Boolean(element(parent, 'section')) &&
+        typeof classes === 'string' && classes.split(/\s+/).includes('guide-content-section') &&
+        primarySectionIds.has(`#${attribute(parent, 'aria-labelledby')}`);
+      headings.push({
+        id: attribute(heading, 'id'),
+        level,
+        eligible: level === 'h2' || inPrimarySection,
+        node: heading,
+      });
+      return;
+    }
+    for (const child of node.children ?? []) walk(child, node);
+  };
+  walk(tree);
+  return headings;
+}
+
+export function primaryStageIds(body, plan) {
+  return new Set(collectHeadings(mdx.parse(body), plan)
+    .filter(heading => heading.level === 'h3' && heading.eligible)
+    .map(heading => heading.id));
 }
 
 /** Check the authored structure that walkthrough generation depends on. */
@@ -66,20 +122,24 @@ export function inspectAuthoredGuideLayout(source) {
     failAt('INVALID_GUIDE_FIRST_SECTION', 'Place the Before you start section immediately after the opening paragraph. Give it aria-labelledby="before-you-start" and start it with <h2 id="before-you-start">Before you start</h2>.', firstSection);
   }
 
-  const headings = [];
+  const headings = collectHeadings(tree, readSetupPlan(body));
   visit(tree, node => {
     if (element(node, 'InteractiveWalkthrough')) {
       failAt('RESERVED_GUIDE_WALKTHROUGH', 'Remove the authored InteractiveWalkthrough. The backend inserts it after the opening paragraph.', node);
     }
-    if (node.name !== 'h2' || !element(node, 'h2')) return;
-    const id = attribute(node, 'id');
-    if (id === walkthroughId) failAt('RESERVED_GUIDE_WALKTHROUGH', 'Use a different heading ID. The backend reserves interactive-walkthrough.', node);
-    if (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
-      failAt('INVALID_GUIDE_HEADING_ID', 'Give every authored <h2> a literal, kebab-case id for the table of contents.', node);
+    const authoredH2 = element(node, 'h2');
+    const authoredH3 = element(node, 'h3');
+    const authoredHeading = authoredH2 ?? authoredH3;
+    if (!authoredHeading) return;
+    const id = attribute(authoredHeading, 'id');
+    if (id === walkthroughId) failAt('RESERVED_GUIDE_WALKTHROUGH', 'Use a different heading ID. The backend reserves interactive-walkthrough.', authoredHeading);
+    const isTocTarget = Boolean(authoredH2) || frontmatter?.toc?.some?.(entry => entry?.id === id);
+    if (isTocTarget && (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) {
+      failAt('INVALID_GUIDE_HEADING_ID', 'Give every table-of-contents heading a literal, kebab-case id.', authoredHeading);
     }
-    headings.push(id);
   });
-  if (headings[0] !== beforeYouStart) {
+  const authoredHeadings = headings.filter(heading => heading.level === 'h2');
+  if (authoredHeadings[0]?.id !== beforeYouStart) {
     failAt('INVALID_GUIDE_INTRO', 'Keep the opening paragraph unheaded. Before you start must be the first authored heading.', opening);
   }
 
@@ -89,14 +149,24 @@ export function inspectAuthoredGuideLayout(source) {
   if (ids.includes(walkthroughId)) {
     throw layoutError('RESERVED_GUIDE_WALKTHROUGH', 'Remove interactive-walkthrough from the draft TOC. The backend adds that entry first.', 1, 1);
   }
-  if (new Set(headings).size !== headings.length) {
+  const authoredHeadingIds = headings.map(heading => heading.id).filter(Boolean);
+  if (new Set(authoredHeadingIds).size !== authoredHeadingIds.length) {
     throw layoutError('DUPLICATE_GUIDE_HEADING_ID', 'Give each authored heading a distinct ID and update its TOC entry.', 1, 1);
   }
-  const mismatch = headings.findIndex((id, index) => ids[index] !== id);
-  if (mismatch !== -1 || ids.length !== headings.length) {
-    const index = mismatch === -1 ? headings.length : mismatch;
-    const actual = typeof ids[index] === 'string' && /^[a-z0-9-]+$/.test(ids[index]) ? ids[index] : 'missing or invalid';
-    throw layoutError('INVALID_AUTHORED_TOC', `Match the draft TOC to the authored headings in order. Entry ${index + 1}: expected ${headings[index] ?? 'no entry'}, found ${actual}. Start with before-you-start and omit the introduction and generated walkthrough entries.`, 1, 1);
+  const targetById = new Map(headings.filter(heading => heading.eligible).map(heading => [heading.id, heading]));
+  const tocHeadings = ids.map(id => targetById.get(id));
+  const invalidIndex = tocHeadings.findIndex(heading => !heading);
+  const missingH2 = authoredHeadings.find(heading => !ids.includes(heading.id));
+  const outOfOrder = invalidIndex === -1 && tocHeadings.some((heading, index) =>
+    index > 0 && tocHeadings[index - 1].node.position.start.offset >= heading.node.position.start.offset);
+  if (invalidIndex !== -1 || missingH2 || outOfOrder) {
+    const entry = invalidIndex === -1 ? ids.length + 1 : invalidIndex + 1;
+    const reason = invalidIndex !== -1
+      ? `TOC entry ${entry} must target an h2 section or an h3 stage inside a primary method.`
+      : missingH2
+        ? `Add the authored h2 section "${missingH2.id}" to the TOC.`
+        : 'List the selected headings in document order.';
+    throw layoutError('INVALID_AUTHORED_TOC', `${reason} Start with before-you-start. The backend adds the walkthrough entry.`, 1, 1);
   }
 
   const importEnd = tree.children.flatMap(node => node.data?.estree?.body ?? [])
