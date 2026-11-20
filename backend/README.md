@@ -12,6 +12,12 @@ For screenshots, the worker stages the manifest template and configures a job-sc
 
 Screenshot ownership: `packages/screenshot-capture-system/index.js` owns reusable manifest and capture validation, Python invocation, and structured capture errors. `src/screenshot-capture.js` is the guide adapter: it selects referenced images, enforces the guide workspace layout and capture limit, and manages candidate-image and temporary-job cleanup. The worker continues to own same-session repairs and failure logs. Run the package's independent checks with `npm test --prefix ../packages/screenshot-capture-system` from this backend directory.
 
+### Candidate render check
+
+After the structural checks pass, the worker builds the candidate as a published Astro page in a temporary checkout of the locally fetched `origin/<GITHUB_BASE_BRANCH>` commit. It uses the real route and shared components, then checks for the candidate's generated `/auth/<slug>` page. It sends correctable render errors back to the same Codex thread before opening a PR. The check renders only the candidate guide and leaves tracked files in the working checkout untouched.
+
+Keep the local base ref current and install the matching frontend dependencies with `npm ci --prefix ../frontend` from the backend directory. The render check reuses those dependencies and does not install packages per job.
+
 ### Codex session, browser, and queue lifecycle
 
 - The worker keeps the existing database-backed global queue. It claims one guide job and awaits its Codex turn before it can claim another, so guide jobs do not open browsers in parallel.

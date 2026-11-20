@@ -38,7 +38,7 @@ Use the configured Playwright MCP for navigation and exploration. Use ordinary s
 
 Start `guide.mdx` with frontmatter matching `guide-frontmatter.schema.json`; use the supplied `order`, `destination: internal`, and `draft: true`. Preserve a supplied guide title unless the brief explicitly requests a title change. If none is supplied, write a title that describes the guide's authentication task. Estimate `readTime` at 200 words per minute of reader-facing article prose. Exclude code, raw URLs, setup durations, and provider waits. Round up to a whole minute, with a minimum of one. The publisher sets `draft: false` for publication. Give every article `h2` and every major method-level `h3` selected for the TOC a stable kebab-case ID.
 
-Use the shared `Note`, `CodeBlock`, `GuideImage`, and `SetupPlan` components. Give each `GuideImage` literal `src`, `alt`, and `walkthroughTitle` props. Follow `content.article_order` in the spec for walkthrough metadata and image coverage. Reference images as `/images/article/<slug>/<filename>.svg`. The backend generates the SVGs, player, and player TOC entry. The publisher maps the referenced SVGs to `frontend/src/assets/images/article/<slug>/`.
+Use the shared `Note`, `CodeBlock`, `GuideImage`, and `SetupPlan` components. Give each `GuideImage` literal `src`, `alt`, and `walkthroughTitle` props. Pass snippets to `CodeBlock` through its string `code` prop. For multiline code, use the template literal shown in `example/guide.mdx` and escape any backslashes, backticks, or interpolation markers that are part of the snippet. Keep the snippet inside its numbered step. Follow `content.article_order` in the spec for walkthrough metadata and image coverage. Reference images as `/images/article/<slug>/<filename>.svg`. The backend generates the SVGs, player, and player TOC entry. The publisher maps the referenced SVGs to `frontend/src/assets/images/article/<slug>/`.
 
 Wrap each top-level `h2` and its content in `section.guide-content-section` with a matching `aria-labelledby`; wrap numbered procedure steps in `section.guide-step-section`. Keep each step's text, code, and actor cue together. Use `guide-step__details` only for related content inside a step. Use the shared guide type scale throughout: 16px body text and step descriptions, 20px numbered step titles, 24px subsection headings, 32px section headings, and 48px page titles. Reuse the existing shared components and styles for typography, spacing, and callouts, including the shared hybrid 4px/8px spacing grid; do not add spacer elements, inline margins, per-guide layout overrides, or guide-specific styling.
 
@@ -47,6 +47,8 @@ Give each numbered step a standalone title using the shared `guide-step__title` 
 Follow `content.article_order` in the spec for draft TOC eligibility and primary method headings.
 
 Declare one schema-valid `setupPlan` object and pass it to the shared `SetupPlan` views `timeline` and `permission-review` as applicable. Follow the spec's `content.timing_and_permissions` for placement and timing rules. See `example/setup-plan.mdx` for the MDX.
+
+Keep guide MDX declarative. Import only the shared article components, use literal content and props, and reference `setupPlan` only through the `SetupPlan` component's `plan` prop.
 
 The shared layout controls gaps between blocks. Components control their internal spacing. Keep related step text, nested lists, media, and notes together with the existing markup so the shared styles apply smaller gaps within a group and larger gaps between sections.
 

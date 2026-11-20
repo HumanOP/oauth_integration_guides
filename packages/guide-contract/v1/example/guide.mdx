@@ -18,6 +18,7 @@ toc:
 ---
 
 import Note from "../../components/ArticleBlocks/Note.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
 import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
 import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
 
@@ -116,6 +117,10 @@ export const setupPlan = {
 <section className="guide-step-section" aria-labelledby="example-step-6">
 <p className="guide-step"><strong id="example-step-6" className="guide-step__title">Step 6: Start authorization for an application user</strong></p>
 <p>In your server-side Composio integration, start a connection using the saved Auth Config and the stable ID your application assigns to this user. Return the resulting authorization link to the user through your application.</p>
+<CodeBlock code={`{
+  "authConfigId": "<your-auth-config-id>",
+  "userId": "<stable-application-user-id>"
+}`} />
 <GuideImage src="/images/article/example/05-start-connection.svg" alt="Application starts a Composio connection for a specific application user" walkthroughTitle="Composio: Start authorization for an application user" walkthroughStage="connection" />
 <Note text="This can be done by an authorized agent" label="" />
 </section>

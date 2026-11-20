@@ -10,6 +10,7 @@ import { GitHub } from './github.js';
 import { inspectCandidate } from './review-package.js';
 import { buildScreenshotCaptures } from './screenshot-capture.js';
 import { buildWalkthrough } from './build-walkthrough.js';
+import { renderCandidate as renderPublishedCandidate } from './candidate-render.js';
 import { blockedHandoffFilename, reviewCandidate, recordReviewFailure } from './candidate-review.js';
 import { browserSessionFilename, captureThreadConfig } from './playwright-capture-mcp.js';
 const store=new Store(config.db), github=new GitHub(config), owner=randomUUID();
@@ -207,9 +208,11 @@ ${captureManifest}`;
 }
 export async function processJob(job, deps = {}) {
   const db=deps.store || store, service=deps.github || github, runGenerator=deps.runCodex || runCodex, inspect=deps.inspectCandidate || inspectCandidate, buildCaptures=deps.buildScreenshotCaptures||buildScreenshotCaptures,makeWalkthrough=deps.buildWalkthrough||buildWalkthrough,settings=deps.config || config, leaseOwner=deps.owner || owner;
+  const render = deps.renderCandidate ?? ((workspace, slug, candidate) =>
+    renderPublishedCandidate(workspace, slug, candidate, { branch: settings.branch ?? config.branch }));
   const dir=path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false,session=null,cleanupPromise=null,checked=null,terminalFailure=false;
   const validateCandidate=async()=>{
-    checked=await reviewCandidate(dir,job.slug,{buildCaptures,makeWalkthrough,inspect,onStage:stage=>{
+    checked=await reviewCandidate(dir,job.slug,{buildCaptures,makeWalkthrough,inspect,renderCandidate:render,onStage:stage=>{
       db.update(job.id,leaseOwner,{...(stage==='authored-layout'?{state:'reviewing'}:{}),progress:`Preparing the guide: ${stage}.`});
       log.info(`[guide-worker] job=${job.id} state=reviewing phase=${stage}`);
     }});
@@ -250,11 +253,16 @@ export async function processJob(job, deps = {}) {
         try {await validateCandidate();}
         catch(error){await recordReviewFailure(dir,error,0,log);throw error;}
       }
-      const validation=JSON.stringify({ok:true,errors:[],sha256:checked.sha256});
+      const validation=JSON.stringify({ok:true,errors:[],sha256:checked.sha256,rendered:true});
       db.update(job.id,leaseOwner,{state:'publishing',validation,progress:'Automated checks passed. Preparing the GitHub branch and pull request.'}); log.info(`[guide-worker] job=${job.id} state=publishing validation passed`); job.validation=validation;
     }
     const result=await inspect(output,job.slug); const validated=JSON.parse(job.validation || '{}');
     if (!validated.ok || validated.sha256!==result.sha256) throw Error('Candidate changed after validation');
+    if (validated.rendered !== true) {
+      await render(dir,job.slug,result);
+      job.validation=JSON.stringify({...validated,rendered:true});
+      db.update(job.id,leaseOwner,{validation:job.validation,progress:'The candidate rendered successfully in the Astro frontend.'});
+    }
     const pr=await service.publish(job,output,result); db.update(job.id,leaseOwner,{state:'awaiting_merge',pr_number:pr.number,pr_url:pr.url,head_sha:pr.sha,progress:'Pull request opened. Waiting for GitHub checks and automatic merge.',thread_id:null,active_turn_id:null}); log.info(`[guide-worker] job=${job.id} state=awaiting_merge pr=${pr.number}`); await rm(dir,{recursive:true,force:true});
   } catch(e) {
     terminalFailure=!lost&&!e.cleanupPending;

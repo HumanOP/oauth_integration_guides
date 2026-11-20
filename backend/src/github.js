@@ -2,6 +2,7 @@ import { createSign, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createLocalBranch } from './local-branch.js';
+import { publishedGuideSource } from './published-guide.js';
 export class GitHub {
   constructor(cfg,fetcher=fetch) {this.cfg=cfg;this.fetch=fetcher;}
   async request(method,endpoint,body,app=false) {
@@ -12,7 +13,7 @@ export class GitHub {
   endpoint(s) {return `/repos/${encodeURIComponent(this.cfg.owner)}/${encodeURIComponent(this.cfg.repository)}${s}`;}
   async publish(job,dir,result) {
     const api=(method,p,b)=>this.request(method,this.endpoint(p),b); const branch=`new-guide/${job.slug}-${job.id}`;
-    const published=result.source.replace(/^(draft:\s*)true\s*$/m,'$1false'); if(published===result.source) throw Error('Unable to set draft false safely');
+    const published=publishedGuideSource(result.source);
     const files=[{path:`frontend/src/content/guides/${job.slug}.mdx`,content:Buffer.from(published)}];
     for(const image of result.images) files.push({path:`frontend/src/assets/images/article/${job.slug}/${image}`,content:await readFile(path.join(dir,'images',image))});
     // Recover only an identical PR created before the prior worker recorded it.
