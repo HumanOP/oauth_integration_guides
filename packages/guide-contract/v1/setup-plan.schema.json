@@ -61,6 +61,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "label": { "type": "string", "minLength": 1 },
+        "requiresProviderSetup": { "type": "boolean", "description": "Defaults to true for visual coverage. Set false when the route needs no provider-side setup." },
         "link": {
           "description": "Link to the top-level h2 section containing this primary method's numbered procedure.",
           "type": "object",
@@ -99,7 +100,7 @@
         "screenshotBlocker": {
           "type": "string",
           "minLength": 10,
-          "description": "A concise, user-safe reason an action's UI could not be captured. The matching numbered article step must include this exact text in a SCREENSHOT LIMITATION note. Its GuideImage may be omitted; other captures should still be included."
+          "description": "A concise, reader-facing reason an action's UI could not be captured. Within a primary path, reuse the exact value for the same access condition and next action. Include a matching SCREENSHOT LIMITATION note at the first affected step. Keep other safe captures."
         }
       }
     },

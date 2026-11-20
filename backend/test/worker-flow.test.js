@@ -92,8 +92,9 @@ test('a documentation-based guide without screenshots can finish and validate',a
   assert.match(prompt,/Leave the browser open at the end of authoring and repair turns/);
   assert.match(prompt,/Close the browser when the backend requests final cleanup/);
   assert.doesNotMatch(prompt,/before reporting the guide task complete|overrides any instruction below to close/i);
-  assert.equal([...prompt.matchAll(/screenshotBlocker field, and repeat the exact reason/g)].length,1);
-  assert.match(prompt,/source_policy:[\s\S]*official provider documentation[\s\S]*community-reported/);
+  assert.doesNotMatch(prompt,/Apply the specification's screenshot-blocker rule/);
+  assert.match(prompt,/screenshotBlocker field\. Within one route,[\s\S]*beside the first\s+affected/);
+  assert.match(prompt,/source_policy:[\s\S]*official documentation[\s\S]*community-reported/);
   assert.match(prompt,/complete current official scope\/permission inventory/);
   assert.match(prompt,/exactly one corresponding non-provider setupPlan item/);
   assert.match(prompt,/## Browser observations and retries[\s\S]*## Draft handoff/);

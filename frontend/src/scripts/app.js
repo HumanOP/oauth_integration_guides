@@ -212,9 +212,10 @@ window.addEventListener('scroll', () => {
   previousScrollY = currentScrollY;
 }, { passive: true });
 
-const headings = [...document.querySelectorAll('article h2[id]')];
 const tocLinks = [...document.querySelectorAll('aside a[href^="#"]')];
-if ('IntersectionObserver' in window && headings.length && tocLinks.length) {
+const tocTargets = [...new Set(tocLinks.map(link => document.getElementById(link.hash.slice(1)))
+  .filter(target => target?.closest('article')))];
+if ('IntersectionObserver' in window && tocTargets.length) {
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
@@ -230,7 +231,7 @@ if ('IntersectionObserver' in window && headings.length && tocLinks.length) {
       });
     });
   }, { rootMargin: '-15% 0px -75% 0px' });
-  headings.forEach(heading => observer.observe(heading));
+  tocTargets.forEach(target => observer.observe(target));
 }
 
 const article = document.querySelector('article');
@@ -311,15 +312,28 @@ document.querySelectorAll('button').forEach(button => {
 document.querySelectorAll('button[data-copy-btn]').forEach(button => {
   let resetCopyState;
   const originalIcon = button.innerHTML;
+  const status = button.parentElement?.querySelector('[data-copy-status]');
+  const resetIcon = () => {
+    button.classList.remove('text-green-400');
+    button.innerHTML = originalIcon;
+  };
+
   button.addEventListener('click', async () => {
-    const code = button.parentElement?.querySelector('pre')?.innerText ?? '';
-    try { await navigator.clipboard.writeText(code); } catch {}
     window.clearTimeout(resetCopyState);
-    button.classList.add('text-green-400');
-    button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"></path></svg>';
-    resetCopyState = window.setTimeout(() => {
-      button.classList.remove('text-green-400');
-      button.innerHTML = originalIcon;
-    }, 1500);
+    resetIcon();
+    if (status) status.textContent = '';
+    button.disabled = true;
+    try {
+      const code = JSON.parse(button.dataset.copyCode);
+      await navigator.clipboard.writeText(code);
+      button.classList.add('text-green-400');
+      button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"></path></svg>';
+      if (status) status.textContent = 'Code copied.';
+      resetCopyState = window.setTimeout(resetIcon, 1500);
+    } catch {
+      if (status) status.textContent = 'Could not copy code. Select and copy it manually.';
+    } finally {
+      button.disabled = false;
+    }
   });
 });
