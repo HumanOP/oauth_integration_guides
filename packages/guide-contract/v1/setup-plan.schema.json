@@ -100,7 +100,7 @@
         "screenshotBlocker": {
           "type": "string",
           "minLength": 10,
-          "description": "A concise, reader-facing reason an action's UI could not be captured. Within a primary path, reuse the exact value for the same access condition and next action. Include a matching SCREENSHOT LIMITATION note at the first affected step. Keep other safe captures."
+          "description": "A concise reason an action's UI could not be captured. Reuse the exact value for the same blocker and remedy across the guide. If it also affects the reader, use a matching ACCESS REQUIRED note only at the first affected step."
         }
       }
     },

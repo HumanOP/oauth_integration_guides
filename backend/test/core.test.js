@@ -87,13 +87,15 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/TOC stage #configure-composio must be a direct h3/);
 
   const reason='Open the provider app after signing in.';
+  const note = `<Note label="ACCESS REQUIRED:" text="${reason}" />\n`;
+  const authorizeStep = '<p className="guide-step"><strong id="example-step-7" className="guide-step__title">Step 7: Authorize the Example account</strong></p>\n';
   const partial=source
     .replace(/walkthroughStage="provider-setup"/g,'walkthroughStage="navigation"')
     .replace(/<GuideImage [^\n]+walkthroughStage="connection" \/>\n/g,'')
     .replace(/(title: "(?:Start authorization for an application user|Authorize the Example account)", kind: "(?:agent|manual)",)/g,
       `$1 screenshotBlocker: "${reason}",`)
-    .replace('<Note text="This can be done by an authorized agent." label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-6">',
-      `<Note label="SCREENSHOT LIMITATION:" text="${reason}" />\n<Note text="This can be done by an authorized agent." label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-6">`);
+    .replace('<Note text="This can be done by an authorized agent" label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-7">',
+      `${note}<Note text="This can be done by an authorized agent" label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-7">`);
   await writeFile(path.join(dir,'guide.mdx'),partial);
   await rm(path.join(dir,'images','05-start-connection.svg'));
   await rm(path.join(dir,'images','06-authorize-account.svg'));
@@ -105,8 +107,8 @@ test('contract guide example passes candidate validation with its walkthrough im
   const player=preview.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
   assert.doesNotMatch(player,/01-create-app\.svg/);
   assert.ok(preview.images.includes('01-create-app.svg'));
-  await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(`<Note label="SCREENSHOT LIMITATION:" text="${reason}" />\n`,''));
-  assert.match((await validatePackage(dir,'example')).errors.join(' '),/step 5 needs a matching SCREENSHOT LIMITATION note/);
+  await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(authorizeStep, authorizeStep + note));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/step 7 repeats an ACCESS REQUIRED note/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 

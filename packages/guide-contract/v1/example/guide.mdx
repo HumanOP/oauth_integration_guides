@@ -32,7 +32,7 @@ export const setupPlan = {
     steps: [
       { number: "1", title: "Create an OAuth app", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Developer access and app details are ready.", high: "Account setup or portal navigation takes longer." }, sources: [] }, dependency: "Requires access to the provider developer settings.", parallelizableWith: [] },
       { number: "2", title: "Choose permissions", kind: "agent", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The scope for the verification action is known.", high: "The integration uses additional actions whose permissions need review." }, sources: ["https://example.com/docs/oauth-review"] }, dependency: "After creating the Example app.", parallelizableWith: [] },
-      { number: "3", title: "Get the callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config form is available.", high: "Project navigation or form setup takes longer." }, sources: [] }, dependency: "After creating the provider app.", parallelizableWith: [], screenshotBlocker: "Open the Auth Config form after signing in to a Composio project you can configure." },
+      { number: "3", title: "Get the callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config form is available.", high: "Project navigation or form setup takes longer." }, sources: [] }, dependency: "After creating the provider app.", parallelizableWith: [], screenshotBlocker: "Sign in to a Composio project where you can create Auth Configs." },
       { number: "4", title: "Register the callback URL", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The exact Composio callback is available.", high: "The provider settings take longer to locate." }, sources: [] }, dependency: "Requires the provider app and callback URL.", parallelizableWith: [] },
       { number: "5", title: "Create the Composio Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The provider credentials are ready.", high: "Project navigation or configuration takes longer." }, sources: [] }, dependency: "Requires the provider client credentials and registered callback URL.", parallelizableWith: [] },
       { number: "6", title: "Start authorization for an application user", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The saved Auth Config and application user ID are ready.", high: "The reader needs to locate the saved Auth Config or identify the user ID." }, sources: [] }, dependency: "After saving the Auth Config and identifying the application user.", parallelizableWith: [] },
@@ -93,14 +93,14 @@ export const setupPlan = {
 
 <section className="guide-step-section" aria-labelledby="example-step-3">
 <p className="guide-step"><strong id="example-step-3" className="guide-step__title">Step 3: Get the callback URL</strong></p>
-<p>In a separate tab, open Auth Configs in your Composio project and start an Example OAuth2 config. Copy the callback shown in the form and keep the tab open.</p>
-<Note label="SCREENSHOT LIMITATION:" text="Open the Auth Config form after signing in to a Composio project you can configure." />
+<p>In a second tab, open <strong>Auth Configs</strong> in your Composio project. Start an Example OAuth2 config, copy the <strong>Redirect URI</strong>, and leave the form open.</p>
+<Note label="ACCESS REQUIRED:" text="Sign in to a Composio project where you can create Auth Configs." />
 <Note text="This can be done by an authorized agent" label="" />
 </section>
 
 <section className="guide-step-section" aria-labelledby="example-step-4">
 <p className="guide-step"><strong id="example-step-4" className="guide-step__title">Step 4: Register the callback URL</strong></p>
-<p>In the Example app's Redirect URLs settings, paste the exact callback URL from the Composio form and save.</p>
+<p>In the Example app, paste the value you copied into <strong>Redirect URLs</strong> and save.</p>
 <GuideImage src="/images/article/example/03-register-callback.svg" alt="Example provider redirect URL settings" walkthroughTitle="Example: Register the callback URL" walkthroughStage="provider-setup" />
 <Note text="This can be done by an authorized agent" label="" />
 </section>

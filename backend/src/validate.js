@@ -153,6 +153,11 @@ export async function validatePackage(dir,slug) {
     }
   }
 
+  const accessNotePattern = /<Note\b(?=[^>]*\blabel\s*=\s*(["'])ACCESS REQUIRED:\1)([^>]*?)\/>/g;
+  const unmatchedAccessNotes = new Set([...body.matchAll(accessNotePattern)].map(note => note.index + m[0].length));
+  if (/<Note\b(?=[^>]*\blabel\s*=\s*(["'])SCREENSHOT LIMITATION:\1)/.test(body)) {
+    fail('Remove SCREENSHOT LIMITATION notes. Keep capture details in the handoff and use ACCESS REQUIRED only for reader access blockers.');
+  }
   if(setupPlanValue?.paths?.length) {
     const primaryPaths=setupPlanValue.paths;
     const sections=[...source.matchAll(/<section\b(?=[^>]*\bclassName=["']guide-content-section["'])(?=[^>]*\baria-labelledby=["']([^"']+)["'])[^>]*>/g)];
@@ -162,7 +167,7 @@ export async function validatePackage(dir,slug) {
       if(index<0) return null;
       const start=sections[index].index;
       const end=index+1<sections.length?sections[index+1].index:source.length;
-      return {id,source:source.slice(start,end)};
+      return {id,start,source:source.slice(start,end)};
     };
     const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
     const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
@@ -172,34 +177,39 @@ export async function validatePackage(dir,slug) {
       walkthroughValue.writtenPaths.length!==primaryPaths.length ||
       primaryPaths.some((method,index)=>method.link?.href!==walkthroughValue.writtenPaths[index]?.href)
     )) fail('Setup preview written links must match the primary setup paths');
-    for(const method of primaryPaths) {
-      const section=methodSectionFor(method.link?.href);
+    const methodsInArticleOrder = primaryPaths.map(method => ({ method, section: methodSectionFor(method.link?.href) }))
+      .sort((a, b) => (a.section?.start ?? Infinity) - (b.section?.start ?? Infinity));
+    const seenBlockers = new Set();
+    for(const { method, section } of methodsInArticleOrder) {
       if(!section) {fail(`Setup path ${method.id} needs a link to its method section`);continue;}
       const stepSections=[...section.source.matchAll(/<section\b(?=[^>]*\bclassName=["']guide-step-section["'])[^>]*>[\s\S]*?<\/section>/g)];
       const articleSteps=[];
       for(const stepSection of stepSections) {
         const title=stepSection[0].match(/<strong\b(?=[^>]*\bclassName=["']guide-step__title["'])[^>]*>\s*Step\s+(\d+)\s*:\s*([^<]+)<\/strong>/);
         if(!title) continue;
-        const screenshotNote=[...stepSection[0].matchAll(/<Note\b([^>]*?)\/>/g)]
-          .map(([,attrs])=>attrs)
-          .find(attrs=>/\blabel\s*=\s*(["'])SCREENSHOT LIMITATION:\1/.test(attrs))
-          ?.match(/\btext\s*=\s*(["'])([\s\S]*?)\1/)?.[2];
-        articleSteps.push({number:title[1],title:title[2].trim(),hasImage:/<GuideImage\b/.test(stepSection[0]),screenshotNote});
+        const accessNotes = [...stepSection[0].matchAll(accessNotePattern)].map(note => {
+          unmatchedAccessNotes.delete(section.start + stepSection.index + note.index);
+          return note[2].match(/\btext\s*=\s*(["'])([\s\S]*?)\1/)?.[2].trim();
+        });
+        articleSteps.push({number:title[1],title:title[2].trim(),hasImage:/<GuideImage\b/.test(stepSection[0]),accessNotes});
       }
       const timelineSteps=(method.steps||[]).filter(step=>step.kind!=='provider');
       if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered guide steps but ${timelineSteps.length} action timeline items`);
-      const seenBlockers=new Set();
       for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
         if(articleSteps[i].number!==String(timelineSteps[i].number)||articleSteps[i].title!==timelineSteps[i].title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
         const blocker=typeof timelineSteps[i].screenshotBlocker==='string'?timelineSteps[i].screenshotBlocker.trim():'';
         if(!articleSteps[i].hasImage&&!blocker) fail(`Primary path ${method.id} step ${articleSteps[i].number} needs an inline GuideImage or a documented screenshotBlocker`);
-        const note=articleSteps[i].screenshotNote?.trim();
-        if (blocker && (!seenBlockers.has(blocker) || note!==undefined) && note!==blocker) {
-          fail(`Primary path ${method.id} step ${articleSteps[i].number} needs a matching SCREENSHOT LIMITATION note at the first step for this blocker`);
+        const { accessNotes } = articleSteps[i];
+        if (accessNotes.length && (!blocker || accessNotes[0] !== blocker)) {
+          fail(`Primary path ${method.id} step ${articleSteps[i].number} has an ACCESS REQUIRED note that must match its screenshotBlocker`);
+        }
+        if (accessNotes.length > 1 || (accessNotes.length && seenBlockers.has(blocker))) {
+          fail(`Primary path ${method.id} step ${articleSteps[i].number} repeats an ACCESS REQUIRED note or places it after the first affected step`);
         }
         if (blocker) seenBlockers.add(blocker);
       }
     }
   }
+  if (unmatchedAccessNotes.size) fail('Place ACCESS REQUIRED notes inside their first affected numbered primary setup step.');
   return {ok:errors.length===0, errors, images:[...images], frontmatter:front, source};
 }

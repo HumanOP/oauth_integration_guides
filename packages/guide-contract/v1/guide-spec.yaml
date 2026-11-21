@@ -96,12 +96,13 @@ research:
         complete that step. Title and annotate the image for the action it actually
         shows. If no safe, relevant capture is possible, omit that step's GuideImage
         and continue authoring. Put a concise reason in that step's setupPlan
-        screenshotBlocker field. Within one route, use the same trimmed blocker
-        string when the access condition and reader action are the same. Put one
-        matching <Note label="SCREENSHOT LIMITATION:" text="..." /> beside the first
-        affected step. Add another note when the reader needs a different action. In one short
-        sentence, explain the access condition and what the reader can do. Keep research-session
-        details in the job handoff. Use documented control names and a relevant
+        screenshotBlocker field. Reuse the same text throughout the guide when
+        the blocker and remedy are the same. If the blocker also affects what
+        the reader can do, put one <Note label="ACCESS REQUIRED:" text="..." />
+        at its first affected step. Use the same text as the blocker: state what
+        access is needed and what to do next in one short sentence. Keep capture
+        errors, research-session details, and reasons that only explain a missing
+        image in the job handoff. Use documented control names and a relevant
         source link so the step is usable without an image. Preserve all other safe
         captures. Never fabricate a UI or imply an inaccessible screen was observed.
         Every primary route must retain at least one safe screenshot for its walkthrough; if a
@@ -193,10 +194,12 @@ content:
         copy, where to enter it in Composio, and which Composio screen to reopen;
         after saving the Composio configuration, point to the connection procedure
         and say which saved project or configuration it uses. Adapt these examples
-        to the documented route and controls. Give substantial stages descriptive
-        headings with stable anchors inside the method. Add a compact
-        set of stage links at the start of a long procedure. Break the procedure
-        into one numbered action per step. Give a required security or identity
+        to the documented route and controls. Use anchored h3 headings for stages
+        readers may jump to independently, such as provider setup, Composio
+        configuration, or connection and verification. Use the numbered step
+        title for each individual action and omit a heading that repeats the step
+        below it. Add a compact set of stage links at the start of a long
+        procedure. Give a required security or identity
         preflight a short ordered list of its documented checks when the reader
         must complete them together. Explain any account-specific differences and
         link the official instructions. Follow source_policy and capture_and_classify.
@@ -249,11 +252,12 @@ content:
         name the credential, approved storage location, and relevant settings or
         operation for rotation or disconnect.
   writing:
-    - Address the reader as you; lead with actions, use active voice and present tense, and explain terms such as scopes when first needed.
+    - Address the reader as you. Lead with the action in active voice and present tense. Name the exact screen, field, or API. Tell the reader what to carry forward or how to recognize success where they need it, and explain unfamiliar terms at first use.
+    - Explain each constraint in full where the reader first acts on it. If it matters later, use a short reminder or link to that instruction. Keep research-session observations in the handoff unless they change what the reader needs to do.
     - Use short paragraphs, numbered steps, exact code-formatted values, and inline screenshots near their actions. Preserve useful transitions.
     - Follow source_policy for source links. Do not add a detached or collapsed bibliography. Keep scope details and their source note in the shared collapsed permission comparison when useful.
     - Follow the authoring contract for actor cues and step layout. Omit internal labels such as Who, Evidence, Effort, or Done when.
-    - Place each inline screenshot immediately after the instruction or choice it illustrates. Keep multiple images in reading order inside the same step. Keep any limitation note beside the affected action.
+    - Place each inline screenshot immediately after the instruction or choice it illustrates. Keep multiple images in reading order inside the same step.
     - Put uncertainty in plain language where it affects the action; do not label routine prerequisites confirmed or unverified. Omit generic filler and avoid unsupported completion claims.
   timing_and_permissions:
     - Use one setupPlan object for the timeline and optional permission comparison. Put the timeline in Before you start and the comparison beside permission selection.
