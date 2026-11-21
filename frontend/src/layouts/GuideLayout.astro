@@ -14,12 +14,15 @@ import GuideHeader from '../components/GuideHeader.astro';
 import Article from '../components/Article.astro';
 import TableOfContents from '../components/TableOfContents.astro';
 import Footer from '../components/Footer.astro';
-const { title, readTime, toc = [] } = Astro.props;
+const { title, readTime, toc = [], sectionOutline = false } = Astro.props;
 ---
 <style is:global>
   /* Article flow owns component spacing; component styles own only internal spacing. */
   article .cms-prose > section.guide-walkthrough {
     margin-block:var(--guide-space-10) var(--guide-space-10);
+  }
+  article .cms-prose > p:first-child + section.guide-walkthrough {
+    margin-block:var(--guide-space-4) 0;
   }
   .cms-prose .guide-content-section > .guide-walkthrough,
   .cms-prose .guide-step-section > .guide-walkthrough {
@@ -55,7 +58,7 @@ const { title, readTime, toc = [] } = Astro.props;
     <Fragment set:html={afterGuideHeader} />
     <Article><slot /></Article>
     <Fragment set:html={afterArticle} />
-    <TableOfContents items={toc} />
+    <TableOfContents items={toc} sectionOutline={sectionOutline} />
     <Fragment set:html={afterToc} />
     <Footer />
     <Fragment set:html={afterFooter} />

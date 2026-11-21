@@ -7,7 +7,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
 ---
 
 {firstStep && (
-  <section id={id} class="guide-walkthrough" data-interactive-walkthrough aria-label={`${modeLabel}: ${title}`}>
+  <section id={id} class="guide-walkthrough" data-interactive-walkthrough data-toc-label={modeLabel} aria-label={`${modeLabel}: ${title}`}>
     <div class="guide-walkthrough__player" data-intro="true">
       <div class="guide-walkthrough__media">
         <img

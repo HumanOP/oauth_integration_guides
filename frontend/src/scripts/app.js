@@ -212,7 +212,50 @@ window.addEventListener('scroll', () => {
   previousScrollY = currentScrollY;
 }, { passive: true });
 
-const tocLinks = [...document.querySelectorAll('aside a[href^="#"]')];
+const outline = document.querySelector('[data-section-outline]');
+const guideProse = document.querySelector('article .cms-prose');
+if (outline && guideProse) {
+  const entries = guideProse.querySelectorAll(
+    ':scope > .guide-content-section > :is(h2, h3)[id], :scope > [data-toc-label][id]'
+  );
+  const list = document.createDocumentFragment();
+  let section;
+  let sectionItem;
+  let stages;
+
+  for (const entry of entries) {
+    const isStage = entry.matches('h3');
+    if (isStage && entry.parentElement !== section) continue;
+
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.className = outline.dataset.sectionOutline;
+    link.href = `#${entry.id}`;
+    link.textContent = entry.dataset.tocLabel ?? entry.textContent.trim();
+    item.append(link);
+
+    if (isStage) {
+      if (!stages) {
+        stages = document.createElement('ul');
+        stages.className = 'guide-template__toc-stages';
+        sectionItem.append(stages);
+      }
+      stages.append(item);
+      continue;
+    }
+
+    list.append(item);
+    if (entry.matches('h2')) {
+      section = entry.parentElement;
+      sectionItem = item;
+      stages = undefined;
+    }
+  }
+
+  if (list.childElementCount) outline.replaceChildren(list);
+}
+
+const tocLinks = [...document.querySelectorAll('.guide-template__toc-list a[href^="#"]')];
 const tocTargets = [...new Set(tocLinks.map(link => document.getElementById(link.hash.slice(1)))
   .filter(target => target?.closest('article')))];
 if ('IntersectionObserver' in window && tocTargets.length) {

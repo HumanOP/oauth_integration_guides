@@ -14,11 +14,7 @@ toc:
   - id: set-up-canva
     label: "Set up Canva"
   - id: configure-composio
-    label: "Configure Composio"
-  - id: connect-your-canva-account
-    label: "Connect your Canva account"
-  - id: verify-the-connection
-    label: "Verify the connection"
+    label: "Configure Composio and connect your account"
   - id: use-composio-managed-oauth
     label: "Use Composio-managed OAuth"
   - id: production-readiness
@@ -31,6 +27,8 @@ import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
 import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
 import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
 import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+
+export const sectionOutline = true;
 
 export const canvaSetupPlan = {
   id: "setup-time-estimates",
@@ -209,7 +207,7 @@ export const canvaSetupPlan = {
 </GuideStep>
 </div>
 
-<h3 id="configure-composio">Configure Composio</h3>
+<h3 id="configure-composio">Configure Composio and connect your account</h3>
 
 <div className="guide-step-list">
 <GuideStep id="canva-step-6" title="Step 6: Select Canva and OAuth2" actor="agent">
@@ -246,19 +244,19 @@ export const canvaSetupPlan = {
 
 <p>Choose this path if you do not need to register your own Canva OAuth app or control its consent-screen identity. Composio provides the OAuth app; you do not create Canva credentials or add the custom callback URL.</p>
 <div className="guide-step-list">
-<GuideStep id="canva-managed-step-1" title="Step 1: Create an Auth Config for Canva" actor="agent">
+<GuideStep id="canva-managed-step-1" title="Step 1: Create an Auth Config for Canva" actor="agent" variant="secondary">
 <p>In the Composio project, create an Auth Config and select the Canva toolkit.</p>
 </GuideStep>
 
-<GuideStep id="canva-managed-step-2" title="Step 2: Choose managed OAuth and review scopes" actor="manual">
+<GuideStep id="canva-managed-step-2" title="Step 2: Choose managed OAuth and review scopes" actor="manual" variant="secondary">
 <p>Choose <strong>OAuth2</strong> and <strong>Composio Managed</strong>. Keep the provided scopes unless your use case requires a change, and check that those permissions fit the work you plan to do.</p>
 </GuideStep>
 
-<GuideStep id="canva-managed-step-3" title="Step 3: Connect the Canva account" actor="manual">
+<GuideStep id="canva-managed-step-3" title="Step 3: Connect the Canva account" actor="manual" variant="secondary">
 <p>Save the Auth Config and start a connection. If prompted, sign in as the owner of the Canva account you want to connect. Review the requested permissions and approve access.</p>
 </GuideStep>
 
-<GuideStep id="canva-managed-step-4" title="Step 4: Verify the connection" actor="agent">
+<GuideStep id="canva-managed-step-4" title="Step 4: Verify the connection" actor="agent" variant="secondary">
 <p>Confirm the connected account is <strong>Active</strong>. Where available, run a safe read-only Canva action to check the selected account.</p>
 </GuideStep>
 </div>

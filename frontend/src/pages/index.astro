@@ -1,7 +1,7 @@
 ---
 import GuideLayout from '../layouts/GuideLayout.astro';
-import CanvaGuide, { frontmatter as guide } from '../content/guides/canva.mdx';
+import CanvaGuide, { frontmatter as guide, sectionOutline } from '../content/guides/canva.mdx';
 ---
-<GuideLayout title={guide.title} readTime={guide.readTime} toc={guide.toc}>
+<GuideLayout title={guide.title} readTime={guide.readTime} toc={guide.toc} sectionOutline={sectionOutline}>
   <CanvaGuide />
 </GuideLayout>
