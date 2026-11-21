@@ -91,7 +91,7 @@
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "number": { "type": "string", "minLength": 1, "description": "For agent/manual action steps, matches the numbered article action exactly. Provider waits are separate timeline items." },
         "title": { "type": "string", "minLength": 1, "description": "For agent/manual action steps, exactly matches the numbered article step title." },
-        "kind": { "enum": ["agent", "manual", "provider"], "description": "agent: an authorized digital/browser/API agent can do the action; manual: a human identity, security, consent, secret-handling, or physical gate is required; provider: an external review or wait." },
+        "kind": { "enum": ["agent", "manual", "provider"], "description": "agent: an authorized digital/browser/API agent can do the action; manual: the reader must act or approve, including a GuideStep with actor mixed; provider: an external review or wait." },
         "estimate": { "$ref": "#/$defs/estimate" },
         "reviewEstimateRef": { "type": "string", "minLength": 1 },
         "dependency": { "type": "string" },
@@ -100,7 +100,7 @@
         "screenshotBlocker": {
           "type": "string",
           "minLength": 10,
-          "description": "A concise, reader-facing reason an action's UI could not be captured. Within a primary path, reuse the exact value for the same access condition and next action. Include a matching SCREENSHOT LIMITATION note at the first affected step. Keep other safe captures."
+          "description": "A concise reason an action's UI could not be captured. Reader-facing access requirements are documented independently in the written step."
         }
       }
     },

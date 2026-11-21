@@ -30,11 +30,11 @@ test('validated generation proceeds directly to publication without an approval 
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
  const store={update(id,owner,fields){if(fields.state)events.push(fields.state);},heartbeat(){return true;}};
  const github={async publish(){events.push('pr');return {number:1,url:'https://example.test/pr',sha:'sha'};}};
- try {await processJob(job,{store,github,config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{events.push('codex');await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{events.push('validate');return {ok:true,sha256:'hash'};}}); assert.deepEqual(events,['generating','codex','reviewing','validate','publishing','validate','pr','awaiting_merge']);} finally {await rm(work,{recursive:true,force:true});}
+ try {await processJob(job,{store,github,config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{events.push('codex');await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{events.push('validate');return {ok:true,sha256:'hash'};},renderCandidate:async()=>{events.push('render');}}); assert.deepEqual(events,['generating','codex','reviewing','validate','render','publishing','validate','pr','awaiting_merge']);} finally {await rm(work,{recursive:true,force:true});}
 });
 test('failed validation never publishes',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
- try {await processJob(job,{store:{update(id,owner,fields){if(fields.state)events.push(fields.state);},heartbeat(){return true;}},github:{async publish(){events.push('pr');}},config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{throw Error('Invalid guide');}});assert.deepEqual(events,['generating','reviewing','failed']);} finally {await rm(work,{recursive:true,force:true});}
+ try {await processJob(job,{store:{update(id,owner,fields){if(fields.state)events.push(fields.state);},heartbeat(){return true;}},github:{async publish(){events.push('pr');}},config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{throw Error('Invalid guide');},renderCandidate:async()=>{throw Error('must not render invalid candidate');}});assert.deepEqual(events,['generating','reviewing','failed']);} finally {await rm(work,{recursive:true,force:true});}
 });
 test('lease recovery retries only after the resumed thread confirms browser close and turn completion',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-cleanup-'));const job={id:'cleanup-job',slug:'example',state:'cleanup_pending',thread_id:'saved-thread'};const events=[];let row={...job,lease_owner:'worker',lease_until:Date.now()+60000};
@@ -93,7 +93,8 @@ test('a documentation-based guide without screenshots can finish and validate',a
   assert.match(prompt,/Close the browser when the backend requests final cleanup/);
   assert.doesNotMatch(prompt,/before reporting the guide task complete|overrides any instruction below to close/i);
   assert.doesNotMatch(prompt,/Apply the specification's screenshot-blocker rule/);
-  assert.match(prompt,/screenshotBlocker field\. Within one route,[\s\S]*beside the first\s+affected/);
+  assert.match(prompt,/screenshotBlocker field/);
+  assert.match(prompt,/ACCESS REQUIRED:[\s\S]*first affected step/);
   assert.match(prompt,/source_policy:[\s\S]*official documentation[\s\S]*community-reported/);
   assert.match(prompt,/complete current official scope\/permission inventory/);
   assert.match(prompt,/exactly one corresponding non-provider setupPlan item/);

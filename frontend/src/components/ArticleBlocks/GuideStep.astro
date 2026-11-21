@@ -1,0 +1,259 @@
+---
+import GuideStepRole from './GuideStepRole.astro';
+
+const { id, title, actor, variant = 'primary' } = Astro.props;
+const hasSupportingDetails = Astro.slots.has('details');
+const supportingId = `${id}-supporting`;
+---
+
+{variant === 'secondary' ? (
+  <section class:list={['guide-step-secondary', actor === 'mixed' && 'guide-step--mixed']} aria-labelledby={id}>
+    <header class="guide-step-header guide-step-secondary__header">
+      {hasSupportingDetails ? (
+        <button
+          class="guide-step-secondary__toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls={supportingId}
+          aria-label={`Supporting details for ${title}`}
+        >
+          <span class="guide-step-indicator guide-step-secondary__indicator" aria-hidden="true"></span>
+        </button>
+      ) : (
+        <span class="guide-step-secondary__toggle-placeholder" aria-hidden="true"></span>
+      )}
+      <h3 id={id} class="guide-step-secondary__title">
+        {title}
+      </h3>
+      <span class="guide-step-secondary__actor"><GuideStepRole actor={actor} /></span>
+    </header>
+    <div class="guide-step-section guide-step-secondary__core"><slot /></div>
+    {hasSupportingDetails && (
+      <div id={supportingId} class="guide-step-section guide-step-secondary__supporting" hidden>
+        <slot name="details" />
+      </div>
+    )}
+  </section>
+) : (
+  <details class:list={['guide-step-disclosure', actor === 'mixed' && 'guide-step--mixed']} aria-labelledby={id}>
+    <summary id={id} class="guide-step-header guide-step-disclosure__summary">
+      <span class="guide-step-indicator guide-step-disclosure__indicator" aria-hidden="true"></span>
+      <strong class="guide-step-disclosure__title">{title}</strong>
+      <span class="guide-step-disclosure__actor"><GuideStepRole actor={actor} /></span>
+    </summary>
+    <div class="guide-step-section guide-step-disclosure__body"><slot /></div>
+  </details>
+)}
+
+<style>
+  .guide-step-disclosure,
+  .guide-step-secondary {
+    --step-leading-padding:var(--guide-space-1);
+    --step-toggle-width:var(--guide-space-3);
+    --step-column-gap:var(--guide-space-2);
+    --step-actor-width:var(--guide-space-5);
+    --step-text-inset:calc(var(--step-leading-padding) + var(--step-toggle-width) + var(--step-column-gap));
+  }
+
+  .guide-step--mixed {
+    --step-actor-width:calc(var(--guide-space-4) * 2 + var(--guide-space-1));
+  }
+
+  details.guide-step-disclosure {
+    min-inline-size:0;
+    border:1px solid #0000001a;
+    border-radius:var(--guide-space-2);
+  }
+
+  .guide-step-header {
+    display:grid;
+    grid-template-columns:var(--step-toggle-width) minmax(0,1fr) var(--step-actor-width);
+    align-items:start;
+    column-gap:var(--step-column-gap);
+    scroll-margin-top:6rem;
+    padding-block:var(--guide-space-1);
+    padding-inline:var(--step-leading-padding) var(--guide-space-4);
+  }
+
+  details.guide-step-disclosure > summary {
+    cursor:pointer;
+    list-style:none;
+  }
+
+  details.guide-step-disclosure > summary::-webkit-details-marker {
+    display:none;
+  }
+
+  .guide-step-indicator {
+    display:grid;
+    place-items:center;
+    color:var(--color-brand);
+    font-size:22px;
+    font-weight:400;
+    line-height:1.35;
+  }
+
+  .guide-step-indicator::before {
+    content:"+";
+  }
+
+  details.guide-step-disclosure[open] .guide-step-disclosure__indicator::before {
+    content:"−";
+  }
+
+  details.guide-step-disclosure > summary:focus-visible {
+    outline:2px solid var(--color-brand);
+    outline-offset:-2px;
+    border-radius:var(--guide-space-2);
+  }
+
+  details.guide-step-disclosure > .guide-step-disclosure__body {
+    margin:0;
+    padding-block:var(--guide-space-4);
+    border-block-start:1px solid #0000001a;
+  }
+
+  details.guide-step-disclosure > .guide-step-disclosure__body,
+  .guide-step-secondary__core,
+  .guide-step-secondary__supporting {
+    padding-inline:var(--step-text-inset) var(--guide-space-4);
+  }
+
+  .guide-step-disclosure__body :global([id]),
+  .guide-step-secondary__supporting :global([id]) {
+    scroll-margin-top:6rem;
+  }
+
+  details.guide-step-disclosure .guide-step-disclosure__title {
+    font-family:var(--font-geist-sans),sans-serif;
+    font-size:var(--guide-type-step);
+    font-weight:600;
+    line-height:1.35;
+  }
+
+  .guide-step-disclosure__actor {
+    display:grid;
+    justify-items:center;
+    padding-block-start:.1em;
+  }
+
+  .guide-step-secondary {
+    min-inline-size:0;
+  }
+
+  .guide-step-secondary__toggle,
+  .guide-step-secondary__toggle-placeholder {
+    display:grid;
+    place-items:center;
+    inline-size:var(--step-toggle-width);
+    min-block-size:1.35em;
+    margin:0;
+    padding:0;
+  }
+
+  .guide-step-secondary__toggle {
+    border:0;
+    border-radius:var(--guide-space-1);
+    background:transparent;
+    color:var(--color-brand);
+    cursor:pointer;
+    font:inherit;
+  }
+
+  .guide-step-secondary__toggle:focus-visible {
+    outline:2px solid var(--color-brand);
+    outline-offset:2px;
+  }
+
+  .guide-step-secondary__indicator {
+    display:block;
+  }
+
+  .guide-step-secondary__toggle[aria-expanded="true"] .guide-step-secondary__indicator::before {
+    content:"−";
+  }
+
+  .guide-step-secondary__title {
+    min-inline-size:0;
+    margin:0;
+    font-family:var(--font-geist-sans),sans-serif;
+    font-size:var(--guide-type-step);
+    font-weight:600;
+    line-height:1.35;
+  }
+
+  .guide-step-secondary__actor {
+    display:grid;
+    justify-items:center;
+    padding-block-start:.1em;
+  }
+
+  .guide-step-secondary__core,
+  .guide-step-secondary__supporting {
+    min-inline-size:0;
+  }
+
+  .guide-step-secondary__core {
+    margin-block:var(--guide-space-1) 0;
+  }
+
+  .guide-step-secondary__supporting {
+    margin-block:var(--guide-space-3) 0;
+  }
+
+  :global(.cms-prose) .guide-step-secondary {
+    margin-block-start:var(--guide-space-2);
+  }
+
+  .guide-step-secondary__supporting[hidden] {
+    display:none;
+  }
+</style>
+
+<script>
+  function revealAddressedContent() {
+    const rawId = window.location.hash.slice(1);
+    if (!rawId) return;
+
+    let id;
+    try {
+      id = decodeURIComponent(rawId);
+    } catch {
+      id = rawId;
+    }
+
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    const primaryDisclosure = target.closest('details.guide-step-disclosure');
+    if (primaryDisclosure && !primaryDisclosure.open) primaryDisclosure.open = true;
+
+    const supportingPanel = target.closest('.guide-step-secondary__supporting');
+    if (supportingPanel instanceof HTMLElement && supportingPanel.hidden) {
+      supportingPanel.hidden = false;
+      const toggle = document.querySelector(`button[aria-controls="${CSS.escape(supportingPanel.id)}"]`);
+      toggle?.setAttribute('aria-expanded', 'true');
+    }
+
+    if (primaryDisclosure || supportingPanel) requestAnimationFrame(() => target.scrollIntoView());
+  }
+
+  document.addEventListener('click', event => {
+    const toggle = event.target instanceof Element && event.target.closest('.guide-step-secondary__toggle');
+    if (toggle instanceof HTMLButtonElement) {
+      const panelId = toggle.getAttribute('aria-controls');
+      const panel = panelId && document.getElementById(panelId);
+      if (panel instanceof HTMLElement) {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', String(!expanded));
+        panel.hidden = expanded;
+      }
+    }
+
+    const link = event.target instanceof Element && event.target.closest('a[href^="#"]');
+    if (link && link.getAttribute('href') === window.location.hash) revealAddressedContent();
+  });
+
+  revealAddressedContent();
+  window.addEventListener('hashchange', revealAddressedContent);
+</script>

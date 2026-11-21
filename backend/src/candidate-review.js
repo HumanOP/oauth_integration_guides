@@ -1,6 +1,7 @@
 import { appendFile, lstat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectAuthoredGuideLayout } from './guide-layout.js';
+import { renderCandidate as renderPublishedCandidate } from './candidate-render.js';
 
 export const blockedHandoffFilename = '.guide-blocked.json';
 
@@ -57,7 +58,13 @@ export async function recordReviewFailure(workspace, error, attempt, logger) {
 }
 
 /** Each attempt starts with authored MDX; generated walkthrough edits are rolled back on error. */
-export async function reviewCandidate(workspace, slug, { buildCaptures, makeWalkthrough, inspect, onStage = () => {} }) {
+export async function reviewCandidate(workspace, slug, {
+  buildCaptures,
+  makeWalkthrough,
+  inspect,
+  renderCandidate = renderPublishedCandidate,
+  onStage = () => {},
+}) {
   const guide = path.join(workspace, 'output', slug, 'guide.mdx');
   let authored, walkthroughStarted = false, stage = 'handoff';
   try {
@@ -78,7 +85,10 @@ export async function reviewCandidate(workspace, slug, { buildCaptures, makeWalk
     walkthroughStarted = true;
     await makeWalkthrough(path.dirname(guide));
     stage = 'validation'; onStage(stage);
-    return await inspect(path.dirname(guide), slug);
+    const checked = await inspect(path.dirname(guide), slug);
+    stage = 'astro-render'; onStage(stage);
+    await renderCandidate(workspace, slug, checked);
+    return checked;
   } catch (error) {
     // Filesystem/service failures should not consume authoring repair attempts.
     const missingInput = error.code === 'ENOENT' && [guide,path.dirname(guide),path.join(workspace,'output')].includes(error.path);

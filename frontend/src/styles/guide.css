@@ -48,6 +48,14 @@
   .guide-template__toc-list {
     gap:var(--guide-space-2);
   }
+  .guide-template__toc-stages {
+    display:flex;
+    flex-direction:column;
+    gap:var(--guide-space-2);
+    margin-block-start:var(--guide-space-2);
+    padding-inline-start:var(--guide-space-3);
+    list-style:none;
+  }
   .guide-template__toc-panel {
     gap:var(--guide-space-4);
   }
@@ -133,7 +141,10 @@
   .cms-prose .guide-content-section > h2 {
     margin:0;
   }
-  .cms-prose .guide-content-section > h3,
+  .cms-prose .guide-content-section > h3 {
+    /* The section grid already supplies 16px between blocks. */
+    margin-block-start:var(--guide-space-2);
+  }
   .cms-prose .guide-step-section > h3 {
     margin-block-start:var(--guide-space-6);
   }
@@ -144,6 +155,21 @@
     display:grid;
     gap:var(--guide-space-4);
     margin-block:var(--guide-space-10) 0;
+  }
+  .cms-prose .guide-step-legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:var(--guide-space-1) var(--guide-space-4);
+    font-size:var(--guide-type-caption);
+    opacity:.8;
+  }
+  .cms-prose .guide-step-legend,
+  .cms-prose .setup-plan__timeline > .setup-timeline {
+    padding-inline:var(--guide-space-4);
+  }
+  .cms-prose .guide-step-list {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
   }
   .cms-prose .guide-step-section > h2 {
     margin:0;

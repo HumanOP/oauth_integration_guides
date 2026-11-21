@@ -43,8 +43,9 @@ research:
         job research notes. Use current
         official provider and Composio documentation for supported methods, account
         and developer access, app registration, callbacks, scopes, credentials,
-        consent, connection checks, plan limits, and review or release gates. Check
-        applicable Composio production-readiness guidance.
+        consent, connection checks, plan limits, and review or release gates. Use
+        https://docs.composio.dev/docs/production-readiness as the reference for
+        Composio guidance when researching launch decisions for the route.
     - id: inspect_provider_flow
       instructions: >-
         Use Playwright MCP to inspect the developer portal and attempt the relevant
@@ -96,12 +97,18 @@ research:
         complete that step. Title and annotate the image for the action it actually
         shows. If no safe, relevant capture is possible, omit that step's GuideImage
         and continue authoring. Put a concise reason in that step's setupPlan
-        screenshotBlocker field. Within one route, use the same trimmed blocker
-        string when the access condition and reader action are the same. Put one
-        matching <Note label="SCREENSHOT LIMITATION:" text="..." /> beside the first
-        affected step. Add another note when the reader needs a different action. In one short
-        sentence, explain the access condition and what the reader can do. Keep research-session
-        details in the job handoff. Use documented control names and a relevant
+        screenshotBlocker field. Reuse the same text throughout the guide when
+        the blocker and remedy are the same. If a material access requirement
+        changes how the reader can proceed, put one <Note label="ACCESS REQUIRED:"
+        text="..." /> in the visible default slot of its first affected step.
+        State the access needed and the reader's exact
+        next action in one short sentence. Access notes are independent of
+        screenshotBlocker: a missing capture alone does not require an access note,
+        and a reader-facing access requirement still needs a note when a screenshot
+        is available. A note may sit beside a relevant screenshot. Keep ordinary
+        sign-in instructions in the numbered step. Keep capture errors,
+        research-session details, and reasons that only explain a missing image in
+        the job handoff. Use documented control names and a relevant
         source link so the step is usable without an image. Preserve all other safe
         captures. Never fabricate a UI or imply an inaccessible screen was observed.
         Every primary route must retain at least one safe screenshot for its walkthrough; if a
@@ -114,17 +121,20 @@ content:
     - id: introduction
       include: always
       instructions: >-
-        Start the article body with one very short, standalone <p>. In one
-        sentence, give the reader a quick preview of what the guide covers or what
-        they will be able to do. Add a useful detail the title does not convey.
+        Start the article body with one very short, standalone <p> in Composio's
+        voice, addressing the reader directly and using “we” where it sounds
+        natural. In one sentence, preview what the guide covers or what the reader
+        will be able to do, add a useful detail the title does not convey, and lead
+        into the walkthrough or setup preview.
         The opening paragraph has no heading, section wrapper,
         ID, or TOC entry. Immediately after it, start the first authored section
         with <h2 id="before-you-start">Before you start</h2> inside its labeled
         section wrapper. The draft TOC starts with before-you-start and lists the
-        authored h2 IDs and selected major h3 stage IDs in document order. Omit
+        authored h2 IDs and major h3 stage IDs in document order. Omit
         status labels and long summaries. Include every article h2. Include major
         anchored h3 headings that are direct children of a primary method section.
-        Omit step headings, widget headings, and h3 headings outside primary methods.
+        Use section-level h3 headings only for primary stages. Keep individual
+        step and widget titles out of the TOC. The sidebar nests stages under their methods.
         Keep each setupPlan path link on its method h2.
     - id: walkthrough
       include: always for the primary method or methods
@@ -151,7 +161,8 @@ content:
         that name the product and action shown. Keep detailed instructions in the
         written step. Set each route-specific image's
         `walkthroughPath` to its `setupPlan.paths` id. Do not branch for a secondary
-        suggestion. The backend determines coverage from structured stage values.
+        suggestion. Keep its screenshots in the written steps. The backend copies the
+        written step role into each slide title and determines coverage from stage values.
         Image titles, screenshot count, and the cover state do not establish coverage.
     - id: before_you_start
       include: always
@@ -185,18 +196,22 @@ content:
         two products, give each its own step. When switching tabs or products, name
         both locations, what to copy or keep open, which screen to save on, and where
         to resume. Preserve meaningful action boundaries and useful transitions
-        when revising an existing guide. Use distinct stages for provider setup,
-        Composio configuration, and connection when the route includes them.
-        Close a stage with a short success or transition line when it helps the
-        reader know what is ready and where to resume.
+        when revising an existing guide. Use distinct stages for provider setup
+        and Composio configuration when the route includes them.
+        Close a stage with a natural, reader-directed checkpoint when it helps:
+        acknowledge what the reader has completed, identify the resulting saved
+        state or value, and say what to do next or where to resume. Avoid generic
+        “success” labels.
         For example, after saving provider settings, tell the reader which value to
         copy, where to enter it in Composio, and which Composio screen to reopen;
         after saving the Composio configuration, point to the connection procedure
         and say which saved project or configuration it uses. Adapt these examples
-        to the documented route and controls. Give substantial stages descriptive
-        headings with stable anchors inside the method. Add a compact
-        set of stage links at the start of a long procedure. Break the procedure
-        into one numbered action per step. Give a required security or identity
+        to the documented route and controls. Use anchored h3 headings for stages
+        readers may jump to independently, such as provider setup and Composio
+        configuration. Use the numbered step
+        title for each individual action and omit a heading that repeats the step
+        below it. Add a compact set of stage links at the start of a long
+        procedure. Give a required security or identity
         preflight a short ordered list of its documented checks when the reader
         must complete them together. Explain any account-specific differences and
         link the official instructions. Follow source_policy and capture_and_classify.
@@ -225,7 +240,10 @@ content:
           identifier returned when available. For an expected-account check, state
           where the expected identifier comes from. For first-time linking, explain
           that the result identifies the account that granted access. If only status
-          is available, state precisely what it confirms.
+          is available, state precisely what it confirms. Keep connection and
+          verification together here. Number the required actions when needed to
+          complete the route. Add a standalone stage only for a substantial,
+          independently resumable procedure, as described in setup_paths.
     - id: troubleshooting
       include: only when specific actionable guidance adds value
       instructions: >-
@@ -237,8 +255,14 @@ content:
         Recommend changing scopes or reconnecting only when the corresponding check
         points to it.
     - id: production_readiness
-      include: only when specific guidance adds value
+      include: only when the provider or authentication route has actionable launch guidance
       instructions: >-
+        Select relevant points from Composio's production-readiness guidance and
+        adapt them to the provider and authentication route taught here. Include a
+        point only if it changes what the reader must check, configure, or decide
+        before launch for this setup. Link to the relevant documentation for
+        broader guidance. Present launch checks as short list items, using a
+        numbered list when the reader needs to follow an order.
         When saving, publishing, submission, and approval are distinct states, put
         the required state-changing action in the numbered route before the affected
         users connect. Name the status that confirms readiness and who can proceed
@@ -249,11 +273,12 @@ content:
         name the credential, approved storage location, and relevant settings or
         operation for rotation or disconnect.
   writing:
-    - Address the reader as you; lead with actions, use active voice and present tense, and explain terms such as scopes when first needed.
-    - Use short paragraphs, numbered steps, exact code-formatted values, and inline screenshots near their actions. Preserve useful transitions.
+    - Address the reader as you. Lead with the action in active voice and present tense. Name the exact screen, field, or API. Tell the reader what to carry forward or how to recognize success where they need it, and explain unfamiliar terms at first use.
+    - Explain each constraint in full where the reader first acts on it. If it matters later, use a short reminder or link to that instruction. Keep research-session observations in the handoff unless they change what the reader needs to do.
+    - Prefer short bullets for independent checks, choices, and requirements. Use numbered steps for actions that must be followed in order. Use brief paragraphs for context and transitions. Keep exact values in code formatting and screenshots near their actions.
     - Follow source_policy for source links. Do not add a detached or collapsed bibliography. Keep scope details and their source note in the shared collapsed permission comparison when useful.
-    - Follow the authoring contract for actor cues and step layout. Omit internal labels such as Who, Evidence, Effort, or Done when.
-    - Place each inline screenshot immediately after the instruction or choice it illustrates. Keep multiple images in reading order inside the same step. Keep any limitation note beside the affected action.
+    - Follow the authoring contract for step roles and disclosure layout. Omit internal labels such as Who, Evidence, Effort, or Done when.
+    - Place each inline screenshot immediately after the instruction or choice it illustrates. Keep multiple images in reading order inside the same step.
     - Put uncertainty in plain language where it affects the action; do not label routine prerequisites confirmed or unverified. Omit generic filler and avoid unsupported completion claims.
   timing_and_permissions:
     - Use one setupPlan object for the timeline and optional permission comparison. Put the timeline in Before you start and the comparison beside permission selection.

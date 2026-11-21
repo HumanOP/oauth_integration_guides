@@ -39,6 +39,7 @@ test('validation returns errors to the same session, restores authored MDX, then
   await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
    buildCaptures:async()=>{assert.equal(app.closed,false);assert.equal(await readFile(path.join(dir,'output/example/guide.mdx'),'utf8'),authoredDraft);},
    makeWalkthrough:async output=>writeFile(path.join(output,'guide.mdx'),'generated'),
+   renderCandidate:async()=>{},
    inspect:async()=>{if(checks++===0)throw candidateError('Invalid title',{file:'output/example/guide.mdx',code:'INVALID_TITLE'});return {sha256:'ok'};},
   })});
   assert.equal(app.prompts.length,2);assert.match(app.prompts[1],/INVALID_TITLE/);assert.ok(app.closed&&app.deleted);
@@ -61,6 +62,7 @@ test('a headed introduction must be corrected before screenshot rendering', asyn
   await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
    buildCaptures:async()=>{renders++;assert.equal(app.prompts.length,2);},
    makeWalkthrough:async()=>{},
+   renderCandidate:async()=>{},
    inspect:async()=>({sha256:'ok'}),
   })});
   assert.equal(renders,1);
@@ -89,7 +91,7 @@ test('worker exhausts same-session repairs without publishing and retains only f
  try{
   await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},heartbeat(){return true;},update(_id,_owner,fields){Object.assign(row,fields);}},github:{async publish(){published=true;}},
    runCodex:(value,dir,options)=>runCodex(value,dir,{...options,appServer:app}),
-   buildScreenshotCaptures:async dir=>{
+   renderCandidate:async()=>{},buildScreenshotCaptures:async dir=>{
     await mkdir(path.join(dir,'output/example/images'),{recursive:true});await writeFile(path.join(dir,'output/example/images/failed.svg'),'capture');
     await writeFile(path.join(dir,'.capture-tmp/records/failed.json'),'private-capture-content');
    },buildWalkthrough:async()=>{},inspectCandidate:async()=>{throw candidateError('Invalid guide',{code:'INVALID_GUIDE'});}});

@@ -74,12 +74,39 @@ test('contract guide example passes candidate validation with its walkthrough im
   await mkdir(path.join(dir,'images'));
   const source=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
   await writeFile(path.join(dir,'guide.mdx'),source);
-  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
+  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg','08-managed-config.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
   await buildWalkthrough(dir);
   const complete=await validatePackage(dir,'example');
   assert.deepEqual(complete.errors,[]);
   assert.equal(complete.frontmatter.toc[0].label,'Interactive walkthrough');
   assert.match(complete.source, /mode="walkthrough"/);
+  const playerMarkup=complete.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
+  assert.match(playerMarkup,/02-choose-permissions\.svg[^}]+actor: "mixed"/);
+  assert.match(playerMarkup,/06-authorize-account\.svg[^}]+actor: "manual"/);
+  assert.doesNotMatch(playerMarkup,/08-managed-config\.svg/);
+  assert.ok(complete.images.includes('08-managed-config.svg'));
+  assert.match(complete.source,/export const sectionOutline = true;/);
+  assert.equal(complete.source.match(/aria-label="Step icon legend"/g).length,1);
+
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace('title="Step 1: Create a managed Auth Config" actor="agent" variant="secondary"', 'title="Step 1: Create a managed Auth Config" actor="agent"'));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use the secondary variant/);
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(/<p>In your Composio project, select Example and choose .*?<\/p>\n/, ''));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/needs a visible instruction/);
+
+  const mixedStepTitle = source.match(/<GuideStep id="example-step-2" title="Step 2: ([^"]+)" actor="mixed"/)[1];
+  const mixedTimeline = `number: "2", title: "${mixedStepTitle}", kind: "manual"`;
+  assert.ok(complete.source.includes(mixedTimeline));
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(mixedTimeline,mixedTimeline.replace('kind: "manual"','kind: "agent"')));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use timeline kind "manual" for actor "mixed"/);
+
+  const capturedStep = '<GuideStep id="example-step-1" title="Step 1: Create an OAuth app" actor="agent">\n';
+  const readerNote = '<Note label="ACCESS REQUIRED:" text="Ask a workspace administrator for developer access before opening Apps." />\n';
+  assert.ok(complete.source.includes(capturedStep));
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(capturedStep,capturedStep+readerNote));
+  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace('<div slot="details">\n','<div slot="details">\n'+readerNote));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/ACCESS REQUIRED note in the default slot/);
+
   const stageHeading='<h3 id="configure-composio">Configure Composio</h3>';
   const nestedStage=`<div>\n${stageHeading}\n</div>`;
   assert.throws(() => inspectAuthoredGuideLayout(source.replace(stageHeading,nestedStage)), {code:'INVALID_AUTHORED_TOC'});
@@ -87,13 +114,14 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/TOC stage #configure-composio must be a direct h3/);
 
   const reason='Open the provider app after signing in.';
+  const note = `<Note label="ACCESS REQUIRED:" text="${reason}" />\n`;
+  const authorizeStep = '<GuideStep id="example-step-7" title="Step 7: Authorize the Example account" actor="manual">\n';
   const partial=source
     .replace(/walkthroughStage="provider-setup"/g,'walkthroughStage="navigation"')
     .replace(/<GuideImage [^\n]+walkthroughStage="connection" \/>\n/g,'')
     .replace(/(title: "(?:Start authorization for an application user|Authorize the Example account)", kind: "(?:agent|manual)",)/g,
       `$1 screenshotBlocker: "${reason}",`)
-    .replace('<Note text="This can be done by an authorized agent." label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-6">',
-      `<Note label="SCREENSHOT LIMITATION:" text="${reason}" />\n<Note text="This can be done by an authorized agent." label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-6">`);
+    .replace(`</GuideStep>\n\n${authorizeStep}`, `${note}</GuideStep>\n\n${authorizeStep}`);
   await writeFile(path.join(dir,'guide.mdx'),partial);
   await rm(path.join(dir,'images','05-start-connection.svg'));
   await rm(path.join(dir,'images','06-authorize-account.svg'));
@@ -105,8 +133,8 @@ test('contract guide example passes candidate validation with its walkthrough im
   const player=preview.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
   assert.doesNotMatch(player,/01-create-app\.svg/);
   assert.ok(preview.images.includes('01-create-app.svg'));
-  await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(`<Note label="SCREENSHOT LIMITATION:" text="${reason}" />\n`,''));
-  assert.match((await validatePackage(dir,'example')).errors.join(' '),/step 5 needs a matching SCREENSHOT LIMITATION note/);
+  await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(authorizeStep, authorizeStep + note));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/example-step-7 repeats an ACCESS REQUIRED note/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 
