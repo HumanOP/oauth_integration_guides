@@ -74,12 +74,24 @@ test('contract guide example passes candidate validation with its walkthrough im
   await mkdir(path.join(dir,'images'));
   const source=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
   await writeFile(path.join(dir,'guide.mdx'),source);
-  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
+  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg','08-managed-config.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
   await buildWalkthrough(dir);
   const complete=await validatePackage(dir,'example');
   assert.deepEqual(complete.errors,[]);
   assert.equal(complete.frontmatter.toc[0].label,'Interactive walkthrough');
   assert.match(complete.source, /mode="walkthrough"/);
+  const playerMarkup=complete.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
+  assert.match(playerMarkup,/06-authorize-account\.svg[^}]+actor: "manual"/);
+  assert.doesNotMatch(playerMarkup,/08-managed-config\.svg/);
+  assert.ok(complete.images.includes('08-managed-config.svg'));
+  assert.match(complete.source,/export const sectionOutline = true;/);
+  assert.equal(complete.source.match(/aria-label="Step icon legend"/g).length,1);
+
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace('title="Step 1: Create a managed Auth Config" actor="agent" variant="secondary"', 'title="Step 1: Create a managed Auth Config" actor="agent"'));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use the secondary variant/);
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(/<p>In your Composio project, select Example and choose .*?<\/p>\n/, ''));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/needs a visible instruction/);
+
   const stageHeading='<h3 id="configure-composio">Configure Composio</h3>';
   const nestedStage=`<div>\n${stageHeading}\n</div>`;
   assert.throws(() => inspectAuthoredGuideLayout(source.replace(stageHeading,nestedStage)), {code:'INVALID_AUTHORED_TOC'});
@@ -88,14 +100,13 @@ test('contract guide example passes candidate validation with its walkthrough im
 
   const reason='Open the provider app after signing in.';
   const note = `<Note label="ACCESS REQUIRED:" text="${reason}" />\n`;
-  const authorizeStep = '<p className="guide-step"><strong id="example-step-7" className="guide-step__title">Step 7: Authorize the Example account</strong></p>\n';
+  const authorizeStep = '<GuideStep id="example-step-7" title="Step 7: Authorize the Example account" actor="manual">\n';
   const partial=source
     .replace(/walkthroughStage="provider-setup"/g,'walkthroughStage="navigation"')
     .replace(/<GuideImage [^\n]+walkthroughStage="connection" \/>\n/g,'')
     .replace(/(title: "(?:Start authorization for an application user|Authorize the Example account)", kind: "(?:agent|manual)",)/g,
       `$1 screenshotBlocker: "${reason}",`)
-    .replace('<Note text="This can be done by an authorized agent" label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-7">',
-      `${note}<Note text="This can be done by an authorized agent" label="" />\n</section>\n\n<section className="guide-step-section" aria-labelledby="example-step-7">`);
+    .replace(`</GuideStep>\n\n${authorizeStep}`, `${note}</GuideStep>\n\n${authorizeStep}`);
   await writeFile(path.join(dir,'guide.mdx'),partial);
   await rm(path.join(dir,'images','05-start-connection.svg'));
   await rm(path.join(dir,'images','06-authorize-account.svg'));

@@ -24,6 +24,57 @@ function visit(node, fn) {
   for (const child of node.children ?? []) visit(child, fn);
 }
 
+export function readGuideSteps(body) {
+  const tree = typeof body === 'string' ? mdx.parse(body) : body;
+  const steps = [], screenshots = [], accessNotes = [];
+  function walk(node, sectionId, inStepList, step) {
+    const jsx = /^mdxJsx(?:Flow|Text)Element$/.test(node.type);
+    if (jsx && node.name === 'section' && attribute(node, 'className') === 'guide-content-section') {
+      sectionId = attribute(node, 'aria-labelledby');
+      inStepList = false;
+    }
+    if (jsx && node.name === 'div' && attribute(node, 'className') === 'guide-step-list') inStepList = true;
+    if (jsx && node.name === 'GuideStep') {
+      const variant = attribute(node, 'variant');
+      step = {
+        id: attribute(node, 'id'),
+        title: attribute(node, 'title'),
+        actor: attribute(node, 'actor'),
+        variant: variant === undefined ? 'primary' : variant,
+        sectionId,
+        inStepList,
+        nested: Boolean(step),
+        children: node.children,
+        screenshots: [],
+        accessNotes: [],
+      };
+      steps.push(step);
+    }
+    if (jsx && node.name === 'GuideImage') {
+      const image = {
+        src: attribute(node, 'src'),
+        alt: attribute(node, 'alt'),
+        title: attribute(node, 'walkthroughTitle'),
+        fit: attribute(node, 'fit'),
+        path: attribute(node, 'walkthroughPath'),
+        stage: attribute(node, 'walkthroughStage'),
+        actor: step?.actor,
+        secondary: step?.variant === 'secondary',
+      };
+      screenshots.push(image);
+      step?.screenshots.push(image);
+    }
+    if (jsx && node.name === 'Note' && attribute(node, 'label') === 'ACCESS REQUIRED:') {
+      const note = { text: attribute(node, 'text'), sectionId: step?.sectionId };
+      accessNotes.push(note);
+      step?.accessNotes.push(note);
+    }
+    for (const child of node.children ?? []) walk(child, sectionId, inStepList, step);
+  }
+  walk(tree);
+  return { steps, screenshots, accessNotes };
+}
+
 export function readLiteral(node) {
   if (node.type === 'Literal') return node.value;
   if (node.type === 'UnaryExpression' && ['-', '+'].includes(node.operator) && typeof node.argument?.value === 'number') {
@@ -56,12 +107,13 @@ function collectHeadings(tree, plan) {
     if (heading) {
       const level = heading.name;
       const classes = attribute(parent, 'className');
-      const inPrimarySection = Boolean(element(parent, 'section')) &&
-        typeof classes === 'string' && classes.split(/\s+/).includes('guide-content-section') &&
-        primarySectionIds.has(`#${attribute(parent, 'aria-labelledby')}`);
+      const isSectionHeading = Boolean(element(parent, 'section')) &&
+        typeof classes === 'string' && classes.split(/\s+/).includes('guide-content-section');
+      const inPrimarySection = isSectionHeading && primarySectionIds.has(`#${attribute(parent, 'aria-labelledby')}`);
       headings.push({
         id: attribute(heading, 'id'),
         level,
+        isSectionHeading,
         eligible: level === 'h2' || inPrimarySection,
         node: heading,
       });
@@ -122,6 +174,7 @@ export function inspectAuthoredGuideLayout(source) {
     failAt('INVALID_GUIDE_FIRST_SECTION', 'Place the Before you start section immediately after the opening paragraph. Give it aria-labelledby="before-you-start" and start it with <h2 id="before-you-start">Before you start</h2>.', firstSection);
   }
 
+  const guide = readGuideSteps(tree);
   const headings = collectHeadings(tree, readSetupPlan(body));
   visit(tree, node => {
     if (element(node, 'InteractiveWalkthrough')) {
@@ -157,6 +210,16 @@ export function inspectAuthoredGuideLayout(source) {
   const tocHeadings = ids.map(id => targetById.get(id));
   const invalidIndex = tocHeadings.findIndex(heading => !heading);
   const missingH2 = authoredHeadings.find(heading => !ids.includes(heading.id));
+  if (guide.steps.length) {
+    for (const heading of headings.filter(heading => heading.level === 'h3' && heading.isSectionHeading)) {
+      if (!heading.eligible) {
+        failAt('INVALID_AUTHORED_TOC', 'Use direct h3 stage headings inside primary method sections.', heading.node);
+      }
+      if (!ids.includes(heading.id)) {
+        failAt('INVALID_AUTHORED_TOC', 'Add this stage heading with its stable ID to the draft TOC.', heading.node);
+      }
+    }
+  }
   const outOfOrder = invalidIndex === -1 && tocHeadings.some((heading, index) =>
     index > 0 && tocHeadings[index - 1].node.position.start.offset >= heading.node.position.start.offset);
   if (invalidIndex !== -1 || missingH2 || outOfOrder) {
@@ -172,5 +235,5 @@ export function inspectAuthoredGuideLayout(source) {
   const importEnd = tree.children.flatMap(node => node.data?.estree?.body ?? [])
     .filter(node => node.type === 'ImportDeclaration' && node.end <= opening.position.start.offset)
     .at(-1)?.end;
-  return { frontmatter, body, openingEnd: opening.position.end.offset, importEnd };
+  return { frontmatter, body, guide, openingEnd: opening.position.end.offset, importEnd };
 }

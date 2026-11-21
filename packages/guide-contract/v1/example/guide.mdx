@@ -15,8 +15,11 @@ toc:
     label: "Configure Composio"
   - id: connect-and-verify
     label: "Connect and verify the account"
+  - id: use-managed-oauth
+    label: "Use Composio-managed OAuth"
 ---
 
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
 import Note from "../../components/ArticleBlocks/Note.astro"
 import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
 import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
@@ -63,6 +66,7 @@ export const setupPlan = {
   <li>Have an application backend where you can start authorization for an application user.</li>
 </ul>
 <SetupPlan plan={setupPlan} view="timeline" />
+<p>For an initial test, see <a href="#use-managed-oauth">Use Composio-managed OAuth</a>.</p>
 </section>
 
 <section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
@@ -76,66 +80,77 @@ export const setupPlan = {
 </ul>
 
 <h3 id="set-up-example">Set up Example</h3>
-<section className="guide-step-section" aria-labelledby="example-step-1">
-<p className="guide-step"><strong id="example-step-1" className="guide-step__title">Step 1: Create an OAuth app</strong></p>
+<div className="guide-step-list">
+<GuideStep id="example-step-1" title="Step 1: Create an OAuth app" actor="agent">
 <p>Open the <a href="https://example.com/developer/apps">Example developer dashboard</a> and create an OAuth app. Leave the app settings open for the permission and redirect steps.</p>
 <GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" walkthroughStage="provider-setup" />
-<Note text="This can be done by an authorized agent" label="" />
-</section>
+</GuideStep>
 
-<section className="guide-step-section" aria-labelledby="example-step-2">
-<p className="guide-step"><strong id="example-step-2" className="guide-step__title">Step 2: Choose permissions</strong></p>
+<GuideStep id="example-step-2" title="Step 2: Choose permissions" actor="agent">
 <p>In the Example app's Permissions settings, select <code>profile:read</code> for the Get My Profile check. Add <code>files:write</code> only if the integration will write files. Save your selection.</p>
 <GuideImage src="/images/article/example/02-choose-permissions.svg" alt="Example provider permission settings" walkthroughTitle="Example: Choose permissions" walkthroughStage="provider-setup" />
 <SetupPlan plan={setupPlan} view="permission-review" />
-<Note text="This can be done by an authorized agent" label="" />
-</section>
+</GuideStep>
 
-<section className="guide-step-section" aria-labelledby="example-step-3">
-<p className="guide-step"><strong id="example-step-3" className="guide-step__title">Step 3: Get the callback URL</strong></p>
+<GuideStep id="example-step-3" title="Step 3: Get the callback URL" actor="agent">
 <p>In a second tab, open <strong>Auth Configs</strong> in your Composio project. Start an Example OAuth2 config, copy the <strong>Redirect URI</strong>, and leave the form open.</p>
 <Note label="ACCESS REQUIRED:" text="Sign in to a Composio project where you can create Auth Configs." />
-<Note text="This can be done by an authorized agent" label="" />
-</section>
+</GuideStep>
 
-<section className="guide-step-section" aria-labelledby="example-step-4">
-<p className="guide-step"><strong id="example-step-4" className="guide-step__title">Step 4: Register the callback URL</strong></p>
+<GuideStep id="example-step-4" title="Step 4: Register the callback URL" actor="agent">
 <p>In the Example app, paste the value you copied into <strong>Redirect URLs</strong> and save.</p>
 <GuideImage src="/images/article/example/03-register-callback.svg" alt="Example provider redirect URL settings" walkthroughTitle="Example: Register the callback URL" walkthroughStage="provider-setup" />
-<Note text="This can be done by an authorized agent" label="" />
-</section>
+</GuideStep>
+</div>
 
 <h3 id="configure-composio">Configure Composio</h3>
-<section className="guide-step-section" aria-labelledby="example-step-5">
-<p className="guide-step"><strong id="example-step-5" className="guide-step__title">Step 5: Create the Composio Auth Config</strong></p>
+<div className="guide-step-list">
+<GuideStep id="example-step-5" title="Step 5: Create the Composio Auth Config" actor="agent">
 <p>Return to the open Composio form. From the Example app's Credentials tab, transfer the Client ID and Client Secret into the corresponding fields. Request <code>profile:read</code> for the profile check and save the Auth Config.</p>
 <GuideImage src="/images/article/example/04-create-auth-config.svg" alt="Composio Auth Config form with Example selected" walkthroughTitle="Composio: Create an Auth Config" walkthroughStage="composio-configuration" />
-<Note text="This can be done by an authorized agent" label="" />
-</section>
+</GuideStep>
+</div>
 
 <h3 id="connect-and-verify">Connect and verify the account</h3>
-<section className="guide-step-section" aria-labelledby="example-step-6">
-<p className="guide-step"><strong id="example-step-6" className="guide-step__title">Step 6: Start authorization for an application user</strong></p>
+<div className="guide-step-list">
+<GuideStep id="example-step-6" title="Step 6: Start authorization for an application user" actor="agent">
 <p>In your server-side Composio integration, start a connection using the saved Auth Config and the stable ID your application assigns to this user. Return the resulting authorization link to the user through your application.</p>
 <CodeBlock code={`{
   "authConfigId": "<your-auth-config-id>",
   "userId": "<stable-application-user-id>"
 }`} />
 <GuideImage src="/images/article/example/05-start-connection.svg" alt="Application starts a Composio connection for a specific application user" walkthroughTitle="Composio: Start authorization for an application user" walkthroughStage="connection" />
-<Note text="This can be done by an authorized agent" label="" />
-</section>
+</GuideStep>
 
-<section className="guide-step-section" aria-labelledby="example-step-7">
-<p className="guide-step"><strong id="example-step-7" className="guide-step__title">Step 7: Authorize the Example account</strong></p>
+<GuideStep id="example-step-7" title="Step 7: Authorize the Example account" actor="manual">
 <p>Open the authorization link in your application. The account owner signs in, reviews the app name and requested access, and approves if the account and permissions are correct. The connection has only the permissions granted on this screen.</p>
 <GuideImage src="/images/article/example/06-authorize-account.svg" alt="Example OAuth consent screen with personal account details hidden" walkthroughTitle="Example: Authorize the account" walkthroughStage="connection" />
-<Note text="You have to do this manually" label="" />
-</section>
+</GuideStep>
 
-<section className="guide-step-section" aria-labelledby="example-step-8">
-<p className="guide-step"><strong id="example-step-8" className="guide-step__title">Step 8: Verify the connection for that user</strong></p>
+<GuideStep id="example-step-8" title="Step 8: Verify the connection for that user" actor="agent">
 <p>From your application backend, use the same Auth Config and application user ID to run the read-only Get My Profile action with <code>profile:read</code>. Check that the returned Example account ID is the account the user intended to connect.</p>
 <GuideImage src="/images/article/example/07-verify-connection.svg" alt="Application verifies the connected Example account for the application user" walkthroughTitle="Composio: Verify the connection for that user" walkthroughStage="verification" />
-<Note text="This can be done by an authorized agent" label="" />
+</GuideStep>
+</div>
 </section>
+
+<section className="guide-content-section" aria-labelledby="use-managed-oauth">
+<h2 id="use-managed-oauth">Use Composio-managed OAuth</h2>
+<p>Use this route to test a connection with the managed OAuth app.</p>
+<div className="guide-step-list">
+<GuideStep id="example-managed-step-1" title="Step 1: Create a managed Auth Config" actor="agent" variant="secondary">
+<p>In your Composio project, select Example and choose <strong>Composio Managed</strong> when creating the Auth Config.</p>
+<div slot="details">
+<GuideImage src="/images/article/example/08-managed-config.svg" alt="Composio-managed OAuth option for Example" walkthroughTitle="Composio: Choose managed OAuth" walkthroughStage="composio-configuration" />
+</div>
+</GuideStep>
+
+<GuideStep id="example-managed-step-2" title="Step 2: Connect your Example account" actor="manual" variant="secondary">
+<p>Start a connection from the saved Auth Config. Sign in to Example and approve the requested access.</p>
+</GuideStep>
+
+<GuideStep id="example-managed-step-3" title="Step 3: Verify the connection" actor="agent" variant="secondary">
+<p>In Connected Accounts, confirm that the Example account you authorized is active.</p>
+</GuideStep>
+</div>
 </section>

@@ -1,6 +1,6 @@
 import { execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, mkdir, readdir, rm, symlink, writeFile, access, readFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, symlink, writeFile, access, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import { createProcessor } from '@mdx-js/mdx';
 import path from 'node:path';
@@ -50,7 +50,7 @@ function candidateFailure(message, diagnostic, file) {
 }
 
 const mdx = createProcessor();
-const sharedComponents = new Set(['CodeBlock', 'GuideImage', 'InteractiveWalkthrough', 'Note', 'SetupPlan']);
+const sharedComponents = new Set(['CodeBlock', 'GuideImage', 'GuideStep', 'GuideStepRole', 'InteractiveWalkthrough', 'Note', 'SetupPlan']);
 const embeddedElements = new Set(['script', 'style', 'iframe', 'object', 'embed']);
 
 function isStaticValue(node) {
@@ -118,7 +118,12 @@ function inspectCandidateRenderInput(source, file) {
       for (const statement of node.data?.estree?.body ?? []) {
         if (statement.type === 'ImportDeclaration' && isSharedImport(statement)) continue;
         if (isSetupPlanExport(statement)) continue;
-        reject(node, 'Use only shared article component imports and the literal setupPlan export.');
+        const declaration = statement.type === 'ExportNamedDeclaration' && statement.declaration;
+        const [binding] = declaration?.declarations ?? [];
+        if (declaration?.kind === 'const' && declaration.declarations.length === 1 &&
+            binding.id.type === 'Identifier' && binding.id.name === 'sectionOutline' &&
+            binding.init?.type === 'Literal' && binding.init.value === true) continue;
+        reject(node, 'Use only shared article component imports and literal guide metadata exports.');
       }
     } else if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
       checkExpression(node);
@@ -147,7 +152,7 @@ function validSlug(slug) {
 
 /**
  * Render the candidate against the locally available configured base branch.
- * Only the candidate MDX remains in the guide collection in the isolated clone.
+ * Keep the base site's guides available to pages that import them directly.
  */
 export async function renderCandidate(workspace, slug, checked, {
   branch = config.branch,
@@ -215,19 +220,6 @@ export async function renderCandidate(workspace, slug, checked, {
     }
 
     const guidesDir = path.join(frontend, 'src', 'content', 'guides');
-    let guideEntries;
-    try {
-      guideEntries = await readdir(guidesDir, { withFileTypes: true });
-    } catch (error) {
-      throw infrastructure('Configured frontend base has no guide content directory.', {
-        diagnostic: conciseOutput(error, tempRoot),
-      });
-    }
-    for (const entry of guideEntries) {
-      if (entry.name.endsWith('.mdx') && entry.name !== `${slug}.mdx`) {
-        await rm(path.join(guidesDir, entry.name), { force: true, recursive: entry.isDirectory() });
-      }
-    }
     await writeFile(path.join(guidesDir, `${slug}.mdx`), published);
 
     const imageDir = path.join(frontend, 'src', 'assets', 'images', 'article', slug);

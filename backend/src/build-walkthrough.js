@@ -18,11 +18,6 @@ function hasCompleteCoverage(images, route) {
     (stages.has('connection') || stages.has('verification'));
 }
 
-function attribute(attrs, name) {
-  const match = attrs.match(new RegExp(`\\b${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`));
-  return match?.[2];
-}
-
 function stepObject(image) {
   const fields = [
     `image: ${JSON.stringify(image.src)}`,
@@ -30,6 +25,7 @@ function stepObject(image) {
     `title: ${JSON.stringify(image.title)}`,
   ];
   if (image.fit) fields.push(`fit: ${JSON.stringify(image.fit)}`);
+  if (image.actor) fields.push(`actor: ${JSON.stringify(image.actor)}`);
   return `{ ${fields.join(', ')} }`;
 }
 
@@ -96,42 +92,43 @@ function renderWalkthrough(images, plan, title, fallbackHref) {
 export async function buildWalkthrough(packageDir) {
   const guidePath = path.join(packageDir, 'guide.mdx');
   const source = await readFile(guidePath, 'utf8');
-  const { frontmatter, body, openingEnd, importEnd } = inspectAuthoredGuideLayout(source);
+  const { frontmatter, body, guide, openingEnd, importEnd } = inspectAuthoredGuideLayout(source);
   if (importEnd === undefined) throw new Error('Cannot build walkthrough: guide has no component imports');
 
   const plan = readSetupPlan(source) ?? {};
 
-  const images = [...source.matchAll(/<GuideImage\b([\s\S]*?)\/>/g)].map((match) => {
-    const attrs = match[1];
-    const image = {
-      src: attribute(attrs, 'src'),
-      alt: attribute(attrs, 'alt'),
-      title: attribute(attrs, 'walkthroughTitle'),
-      fit: attribute(attrs, 'fit'),
-      path: attribute(attrs, 'walkthroughPath'),
-      stage: attribute(attrs, 'walkthroughStage'),
-    };
-    if (!image.src || !image.alt?.trim() || !image.title?.trim()) {
+  const { steps, screenshots: images } = guide;
+  for (const image of images) {
+    if (![image.src, image.alt, image.title].every(value => typeof value === 'string' && value.trim())) {
       throw new Error('Every GuideImage needs literal src, alt, and walkthroughTitle attributes before walkthrough generation');
     }
-    if (/\bwalkthroughStage\s*=/.test(attrs) && !isWalkthroughStage(image.stage)) {
+    if (image.stage !== undefined && !isWalkthroughStage(image.stage)) {
       throw Error('GuideImage walkthroughStage must name a supported stage');
     }
-    return image;
-  });
+  }
   if (!images.length) throw new Error('Cannot build walkthrough: the guide has no GuideImage screenshots');
 
-  const { label, markup } = renderWalkthrough(images.filter(image => image.stage !== 'navigation'),
+  const { label, markup } = renderWalkthrough(images.filter(image => !image.secondary && image.stage !== 'navigation'),
     plan, frontmatter.title || 'Guide', '#before-you-start');
   frontmatter.toc.unshift({ id: walkthroughId, label });
   const header = `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`;
   const playerImport = '\nimport InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"\n';
+  const outline = steps.length
+    ? 'import GuideStepRole from "../../components/ArticleBlocks/GuideStepRole.astro"\n\nexport const sectionOutline = true;\n'
+    : '';
+  const legend = steps.length ? `\n<div className="guide-step-legend" role="group" aria-label="Step icon legend">
+  <GuideStepRole actor="manual" legend />
+  <GuideStepRole actor="agent" legend />
+  <GuideStepRole actor="review" legend />
+</div>\n` : '';
   await writeFile(guidePath, [
     header,
     body.slice(0, importEnd),
     playerImport,
+    outline,
     body.slice(importEnd, openingEnd),
     `\n\n${markup}\n`,
+    legend,
     body.slice(openingEnd),
   ].join(''));
   return { screenshotCount: images.length, primaryPathCount: plan.paths?.length ?? 0 };

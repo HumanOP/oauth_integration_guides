@@ -14,7 +14,7 @@ Screenshot ownership: `packages/screenshot-capture-system/index.js` owns reusabl
 
 ### Candidate render check
 
-After the structural checks pass, the worker builds the candidate as a published Astro page in a temporary checkout of the locally fetched `origin/<GITHUB_BASE_BRANCH>` commit. It uses the real route and shared components, then checks for the candidate's generated `/auth/<slug>` page. It sends correctable render errors back to the same Codex thread before opening a PR. The check renders only the candidate guide and leaves tracked files in the working checkout untouched.
+After the structural checks pass, the worker builds the candidate as a published Astro page in a temporary checkout of the locally fetched `origin/<GITHUB_BASE_BRANCH>` commit. It uses the real route and shared components, then checks for the candidate's generated `/auth/<slug>` page. It sends correctable render errors back to the same Codex thread before opening a PR. The check builds the base site with the candidate added, preserving guides imported by other site routes. It leaves tracked files in the working checkout untouched.
 
 Keep the local base ref current and install the matching frontend dependencies with `npm ci --prefix ../frontend` from the backend directory. The render check reuses those dependencies and does not install packages per job.
 

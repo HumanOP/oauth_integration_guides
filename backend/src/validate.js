@@ -7,7 +7,12 @@ import addFormats from 'ajv-formats';
 import { parseExpressionAt } from 'acorn';
 import { repo } from './config.js';
 import { isWalkthroughStage } from './build-walkthrough.js';
-import { primaryStageIds, readLiteral, readSetupPlan } from './guide-layout.js';
+import { primaryStageIds, readGuideSteps, readLiteral, readSetupPlan } from './guide-layout.js';
+function hasInstructionText(node) {
+  return (node.type==='text' && Boolean(node.value.trim())) ||
+    Boolean(node.children?.some(hasInstructionText));
+}
+
 const contract=path.join(repo,'packages/guide-contract/v1');
 export async function validatePackage(dir,slug) {
   const errors=[]; const fail=x=>errors.push(x); const guide=path.join(dir,'guide.mdx');
@@ -20,13 +25,18 @@ export async function validatePackage(dir,slug) {
   const ajv=new Ajv2020({allErrors:true,strict:false}); addFormats(ajv);
   const frontSchema=JSON.parse(await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8')); const check=ajv.compile(frontSchema); if(!check(front)) fail(`Frontmatter: ${ajv.errorsText(check.errors)}`);
   if(front?.draft!==true) fail('Candidate must have draft: true');
-  try {await compile(source.slice(m[0].length));} catch(e) {fail(`MDX: ${e.message}`);}
+  const body=source.slice(m[0].length);
+  let structure={steps:[],screenshots:[],accessNotes:[]};
+  try {
+    await compile(body);
+    structure=readGuideSteps(body);
+  } catch(e) {fail(`MDX: ${e.message}`);}
   const headings=[...source.matchAll(/<h([23])\b[^>]*\bid=["']([^"']+)["'][^>]*>/g)];
   const walkthroughs=[...source.matchAll(/<InteractiveWalkthrough\b([\s\S]*?)\/>/g)];
   if([...source.matchAll(/<InteractiveWalkthrough\b/g)].length!==walkthroughs.length) fail('InteractiveWalkthrough must be self-closing with literal steps');
   if(walkthroughs.length>1) fail('Only one InteractiveWalkthrough is supported');
   const images=new Set();
-  const walkthroughTitles=new Map(), pathAnchors=[];
+  const walkthroughImages=new Map(), pathAnchors=[];
   let walkthroughValue=null;
   for(const match of walkthroughs) {
     const attrs=match[1];
@@ -68,8 +78,10 @@ export async function validatePackage(dir,slug) {
         const prefix=`/images/article/${slug}/`;
         if(!step || typeof step!=='object' || typeof step.image!=='string' || !step.image.startsWith(prefix) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(step.image.slice(prefix.length)) || typeof step.alt!=='string' || !step.alt.trim() || typeof step.title!=='string' || !step.title.trim() || (step.fit!==undefined && !['contain','cover'].includes(step.fit))) {fail('Invalid walkthrough image path, alt text, title, or fit');continue;}
         images.add(step.image.slice(prefix.length));
-        if(walkthroughTitles.has(step.image)&&walkthroughTitles.get(step.image)!==step.title) fail(`Inconsistent walkthrough title: ${step.image}`);
-        walkthroughTitles.set(step.image,step.title);
+        if(step.actor!==undefined&&!['agent','manual','review'].includes(step.actor)) fail(`Invalid walkthrough role: ${step.image}`);
+        const prior=walkthroughImages.get(step.image);
+        if(prior&&(prior.title!==step.title||prior.actor!==step.actor)) fail(`Inconsistent walkthrough title or role: ${step.image}`);
+        walkthroughImages.set(step.image,step);
       }
     } catch(e) {fail(`Invalid InteractiveWalkthrough steps: ${e.message}`);}
   }
@@ -89,17 +101,18 @@ export async function validatePackage(dir,slug) {
   for(const id of pathAnchors) if(!ids.has(id)) fail(`Unresolved walkthrough path #${id}`);
   if (/<br\s*\/?\s*>|\bstyle\s*=|<p>\s*<\/p>/i.test(source)) fail('Disallowed spacer or inline style');
   const inlineImages=new Set(), actionableImages=new Set();
-  for(const match of source.matchAll(/<GuideImage\b([^>]*?)\/>/g)) {
-    const attrs=match[1], src=attrs.match(/\bsrc=["']([^"']+)["']/)?.[1], alt=attrs.match(/\balt=["']([^"']+)["']/)?.[1], title=attrs.match(/\bwalkthroughTitle=["']([^"']+)["']/)?.[1];
-    const stage=attrs.match(/\bwalkthroughStage\s*=\s*["']([^"']+)["']/)?.[1];
+  for(const {src, alt, title, stage, secondary, actor} of structure.screenshots) {
     const prefix=`/images/article/${slug}/`;
-    if(!src?.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(src.slice(prefix.length))||!alt?.trim()||!title?.trim()) {fail('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
+    if(typeof src!=='string'||!src.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(src.slice(prefix.length))||
+       typeof alt!=='string'||!alt.trim()||typeof title!=='string'||!title.trim()) {fail('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
     const name=src.slice(prefix.length);
     inlineImages.add(name);
-    if (/\bwalkthroughStage\s*=/.test(attrs) && !isWalkthroughStage(stage)) fail(`Invalid walkthroughStage for ${src}`);
-    if (stage==='navigation') continue;
+    if (stage!==undefined && !isWalkthroughStage(stage)) fail(`Invalid walkthroughStage for ${src}`);
+    if (secondary || stage==='navigation') continue;
     actionableImages.add(name);
-    if(walkthroughTitles.get(src)!==title) fail(`Inline image is missing from walkthrough or has a different title: ${src}`);
+    const slide=walkthroughImages.get(src);
+    if(slide?.title!==title) fail(`Inline image is missing from walkthrough or has a different title: ${src}`);
+    else if(slide.actor!==actor) fail(`Walkthrough role must match its written step: ${src}`);
   }
   for(const image of images) if(!actionableImages.has(image)) fail(`Walkthrough image is not present in guide as an actionable screenshot: ${image}`);
   for(const image of inlineImages) images.add(image);
@@ -114,13 +127,15 @@ export async function validatePackage(dir,slug) {
     if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`);
   }
   let setupPlanValue=null;
-  const body=source.slice(m[0].length);
   try { setupPlanValue=readSetupPlan(body); }
   catch(e) { fail(`Setup plan: ${e.message}`); }
   if(setupPlanValue!==null) {
     try {
       const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8')));
-      if(!validate(setupPlanValue)) fail(`Setup plan: ${ajv.errorsText(validate.errors)}`);
+      if(!validate(setupPlanValue)) {
+        fail(`Setup plan: ${ajv.errorsText(validate.errors)}`);
+        setupPlanValue=null;
+      }
       else {
         const review = setupPlanValue.permissionReview;
         const missingEstimates = review?.permissions.filter(permission => !permission.approvalEstimate) ?? [];
@@ -138,7 +153,7 @@ export async function validatePackage(dir,slug) {
     } catch(e) {fail(`Setup plan: ${e.message}`);}
   } else {
     if(/<SetupPlan\b/.test(source)) fail('SetupPlan requires static setupPlan data');
-    if(/className=["']guide-step-section["']/.test(source)) fail('A numbered primary procedure requires static setupPlan data for its timeline');
+    if(structure.steps.length||/className=["']guide-step-section["']/.test(source)) fail('A numbered procedure requires static setupPlan data for its primary timeline');
   }
 
   const stageTargets=tocTargets.filter(target=>target?.level===3);
@@ -153,22 +168,40 @@ export async function validatePackage(dir,slug) {
     }
   }
 
-  const accessNotePattern = /<Note\b(?=[^>]*\blabel\s*=\s*(["'])ACCESS REQUIRED:\1)([^>]*?)\/>/g;
-  const unmatchedAccessNotes = new Set([...body.matchAll(accessNotePattern)].map(note => note.index + m[0].length));
   if (/<Note\b(?=[^>]*\blabel\s*=\s*(["'])SCREENSHOT LIMITATION:\1)/.test(body)) {
     fail('Remove SCREENSHOT LIMITATION notes. Keep capture details in the handoff and use ACCESS REQUIRED only for reader access blockers.');
   }
-  if(setupPlanValue?.paths?.length) {
-    const primaryPaths=setupPlanValue.paths;
-    const sections=[...source.matchAll(/<section\b(?=[^>]*\bclassName=["']guide-content-section["'])(?=[^>]*\baria-labelledby=["']([^"']+)["'])[^>]*>/g)];
-    const methodSectionFor=href=>{
-      const id=href?.match(/^#([A-Za-z0-9._:-]+)$/)?.[1];
-      const index=sections.findIndex(section=>section[1]===id);
-      if(index<0) return null;
-      const start=sections[index].index;
-      const end=index+1<sections.length?sections[index+1].index:source.length;
-      return {id,start,source:source.slice(start,end)};
-    };
+
+  const primaryPaths=Array.isArray(setupPlanValue?.paths)?setupPlanValue.paths:[];
+  const primarySections=new Set(primaryPaths.map(method=>method?.link?.href?.slice(1)));
+  const stepsBySection=new Map();
+  const stepIds=new Set(headingTargets.map(target=>target.id));
+  for (const step of structure.steps) {
+    const title=typeof step.title==='string' && step.title.match(/^Step (\d+): (\S.*)$/);
+    if (!title) fail('Give each GuideStep a literal title in the form "Step 1: Action".');
+    if (typeof step.id!=='string'||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(step.id)||stepIds.has(step.id)) {
+      fail(`Give each GuideStep a unique kebab-case ID: ${step.id ?? '(missing)'}`);
+    }
+    stepIds.add(step.id);
+    if (!['manual','agent','review'].includes(step.actor)) fail(`GuideStep ${step.id} needs a literal manual, agent, or review actor.`);
+    if (step.nested||!step.inStepList) fail(`Place GuideStep ${step.id} in a guide-step-list beside the other steps, with each step closed before the next.`);
+    if (!step.sectionId || !headingTargets.some(target=>target.level===2&&target.id===step.sectionId)) {
+      fail(`GuideStep ${step.id} must belong to a labeled route section.`);
+    }
+    const primary=primarySections.has(step.sectionId);
+    if (step.variant!==(primary?'primary':'secondary')) {
+      fail(`GuideStep ${step.id} must use the ${primary?'primary':'secondary'} variant for route #${step.sectionId}.`);
+    }
+    const details=step.children.filter(node=>node.attributes?.some(attr=>attr.name==='slot'&&attr.value==='details'));
+    if (details.length>1||primary&&details.length) fail(`GuideStep ${step.id} may use one details slot in a secondary route.`);
+    const core=step.children.filter(node=>!details.includes(node));
+    if (!core.some(hasInstructionText)) fail(`GuideStep ${step.id} needs a visible instruction in its default slot.`);
+    if (details.some(node=>!node.children?.length)) fail(`GuideStep ${step.id} has an empty details slot.`);
+    if (!stepsBySection.has(step.sectionId)) stepsBySection.set(step.sectionId, []);
+    stepsBySection.get(step.sectionId).push({...step, number:title?.[1], actionTitle:title?.[2].trim()});
+  }
+
+  if (primaryPaths.length) {
     const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
     const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
     if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) fail('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
@@ -177,39 +210,36 @@ export async function validatePackage(dir,slug) {
       walkthroughValue.writtenPaths.length!==primaryPaths.length ||
       primaryPaths.some((method,index)=>method.link?.href!==walkthroughValue.writtenPaths[index]?.href)
     )) fail('Setup preview written links must match the primary setup paths');
-    const methodsInArticleOrder = primaryPaths.map(method => ({ method, section: methodSectionFor(method.link?.href) }))
-      .sort((a, b) => (a.section?.start ?? Infinity) - (b.section?.start ?? Infinity));
-    const seenBlockers = new Set();
-    for(const { method, section } of methodsInArticleOrder) {
-      if(!section) {fail(`Setup path ${method.id} needs a link to its method section`);continue;}
-      const stepSections=[...section.source.matchAll(/<section\b(?=[^>]*\bclassName=["']guide-step-section["'])[^>]*>[\s\S]*?<\/section>/g)];
-      const articleSteps=[];
-      for(const stepSection of stepSections) {
-        const title=stepSection[0].match(/<strong\b(?=[^>]*\bclassName=["']guide-step__title["'])[^>]*>\s*Step\s+(\d+)\s*:\s*([^<]+)<\/strong>/);
-        if(!title) continue;
-        const accessNotes = [...stepSection[0].matchAll(accessNotePattern)].map(note => {
-          unmatchedAccessNotes.delete(section.start + stepSection.index + note.index);
-          return note[2].match(/\btext\s*=\s*(["'])([\s\S]*?)\1/)?.[2].trim();
-        });
-        articleSteps.push({number:title[1],title:title[2].trim(),hasImage:/<GuideImage\b/.test(stepSection[0]),accessNotes});
-      }
+
+    const methodsBySection=new Map(primaryPaths.map(method=>[method.link?.href?.slice(1),method]));
+    const seenBlockers=new Set();
+    for (const heading of headingTargets.filter(target=>target.level===2)) {
+      const method=methodsBySection.get(heading.id);
+      if (!method) continue;
+      methodsBySection.delete(heading.id);
+      const articleSteps=stepsBySection.get(heading.id) ?? [];
       const timelineSteps=(method.steps||[]).filter(step=>step.kind!=='provider');
-      if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered guide steps but ${timelineSteps.length} action timeline items`);
+      if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered GuideStep components but ${timelineSteps.length} action timeline items`);
       for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
-        if(articleSteps[i].number!==String(timelineSteps[i].number)||articleSteps[i].title!==timelineSteps[i].title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
-        const blocker=typeof timelineSteps[i].screenshotBlocker==='string'?timelineSteps[i].screenshotBlocker.trim():'';
-        if(!articleSteps[i].hasImage&&!blocker) fail(`Primary path ${method.id} step ${articleSteps[i].number} needs an inline GuideImage or a documented screenshotBlocker`);
-        const { accessNotes } = articleSteps[i];
-        if (accessNotes.length && (!blocker || accessNotes[0] !== blocker)) {
-          fail(`Primary path ${method.id} step ${articleSteps[i].number} has an ACCESS REQUIRED note that must match its screenshotBlocker`);
+        const step=articleSteps[i], timed=timelineSteps[i];
+        if(step.number!==String(timed.number)||step.actionTitle!==timed.title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
+        if(step.actor!=='review'&&step.actor!==timed.kind) fail(`Primary path ${method.id} step ${step.number} must match its timeline actor`);
+        const blocker=typeof timed.screenshotBlocker==='string'?timed.screenshotBlocker.trim():'';
+        if(!step.screenshots.length&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs an inline GuideImage or a documented screenshotBlocker`);
+        const {accessNotes}=step;
+        if (accessNotes.length && (!blocker || typeof accessNotes[0].text!=='string'||accessNotes[0].text.trim()!==blocker)) {
+          fail(`Primary path ${method.id} step ${step.number} has an ACCESS REQUIRED note that must match its screenshotBlocker`);
         }
-        if (accessNotes.length > 1 || (accessNotes.length && seenBlockers.has(blocker))) {
-          fail(`Primary path ${method.id} step ${articleSteps[i].number} repeats an ACCESS REQUIRED note or places it after the first affected step`);
+        if (accessNotes.length>1 || (accessNotes.length&&seenBlockers.has(blocker))) {
+          fail(`Primary path ${method.id} step ${step.number} repeats an ACCESS REQUIRED note or places it after the first affected step`);
         }
         if (blocker) seenBlockers.add(blocker);
       }
     }
+    for (const method of methodsBySection.values()) fail(`Setup path ${method.id} needs a link to its method section`);
   }
-  if (unmatchedAccessNotes.size) fail('Place ACCESS REQUIRED notes inside their first affected numbered primary setup step.');
+  if (structure.accessNotes.some(note=>!primarySections.has(note.sectionId))) {
+    fail('Place ACCESS REQUIRED notes inside their first affected numbered primary setup step.');
+  }
   return {ok:errors.length===0, errors, images:[...images], frontmatter:front, source};
 }

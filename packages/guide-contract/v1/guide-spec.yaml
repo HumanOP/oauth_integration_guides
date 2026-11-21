@@ -122,10 +122,11 @@ content:
         ID, or TOC entry. Immediately after it, start the first authored section
         with <h2 id="before-you-start">Before you start</h2> inside its labeled
         section wrapper. The draft TOC starts with before-you-start and lists the
-        authored h2 IDs and selected major h3 stage IDs in document order. Omit
+        authored h2 IDs and major h3 stage IDs in document order. Omit
         status labels and long summaries. Include every article h2. Include major
         anchored h3 headings that are direct children of a primary method section.
-        Omit step headings, widget headings, and h3 headings outside primary methods.
+        Use section-level h3 headings only for primary stages. Keep individual
+        step and widget titles out of the TOC. The sidebar nests stages under their methods.
         Keep each setupPlan path link on its method h2.
     - id: walkthrough
       include: always for the primary method or methods
@@ -152,7 +153,8 @@ content:
         that name the product and action shown. Keep detailed instructions in the
         written step. Set each route-specific image's
         `walkthroughPath` to its `setupPlan.paths` id. Do not branch for a secondary
-        suggestion. The backend determines coverage from structured stage values.
+        suggestion. Keep its screenshots in the written steps. The backend copies the
+        written step role into each slide title and determines coverage from stage values.
         Image titles, screenshot count, and the cover state do not establish coverage.
     - id: before_you_start
       include: always
@@ -195,8 +197,10 @@ content:
         after saving the Composio configuration, point to the connection procedure
         and say which saved project or configuration it uses. Adapt these examples
         to the documented route and controls. Use anchored h3 headings for stages
-        readers may jump to independently, such as provider setup, Composio
-        configuration, or connection and verification. Use the numbered step
+        readers may jump to independently, such as provider setup and Composio
+        configuration. Give connection and verification their own stage when they
+        form a substantial separate procedure; otherwise keep them as steps in
+        the relevant stage. Use the numbered step
         title for each individual action and omit a heading that repeats the step
         below it. Add a compact set of stage links at the start of a long
         procedure. Give a required security or identity
@@ -256,7 +260,7 @@ content:
     - Explain each constraint in full where the reader first acts on it. If it matters later, use a short reminder or link to that instruction. Keep research-session observations in the handoff unless they change what the reader needs to do.
     - Use short paragraphs, numbered steps, exact code-formatted values, and inline screenshots near their actions. Preserve useful transitions.
     - Follow source_policy for source links. Do not add a detached or collapsed bibliography. Keep scope details and their source note in the shared collapsed permission comparison when useful.
-    - Follow the authoring contract for actor cues and step layout. Omit internal labels such as Who, Evidence, Effort, or Done when.
+    - Follow the authoring contract for step roles and disclosure layout. Omit internal labels such as Who, Evidence, Effort, or Done when.
     - Place each inline screenshot immediately after the instruction or choice it illustrates. Keep multiple images in reading order inside the same step.
     - Put uncertainty in plain language where it affects the action; do not label routine prerequisites confirmed or unverified. Omit generic filler and avoid unsupported completion claims.
   timing_and_permissions:
