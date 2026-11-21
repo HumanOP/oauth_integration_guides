@@ -43,8 +43,9 @@ research:
         job research notes. Use current
         official provider and Composio documentation for supported methods, account
         and developer access, app registration, callbacks, scopes, credentials,
-        consent, connection checks, plan limits, and review or release gates. Check
-        applicable Composio production-readiness guidance.
+        consent, connection checks, plan limits, and review or release gates. Use
+        https://docs.composio.dev/docs/production-readiness as the reference for
+        Composio guidance when researching launch decisions for the route.
     - id: inspect_provider_flow
       instructions: >-
         Use Playwright MCP to inspect the developer portal and attempt the relevant
@@ -254,8 +255,14 @@ content:
         Recommend changing scopes or reconnecting only when the corresponding check
         points to it.
     - id: production_readiness
-      include: only when specific guidance adds value
+      include: only when the provider or authentication route has actionable launch guidance
       instructions: >-
+        Select relevant points from Composio's production-readiness guidance and
+        adapt them to the provider and authentication route taught here. Include a
+        point only if it changes what the reader must check, configure, or decide
+        before launch for this setup. Link to the relevant documentation for
+        broader guidance. Present launch checks as short list items, using a
+        numbered list when the reader needs to follow an order.
         When saving, publishing, submission, and approval are distinct states, put
         the required state-changing action in the numbered route before the affected
         users connect. Name the status that confirms readiness and who can proceed
@@ -268,7 +275,7 @@ content:
   writing:
     - Address the reader as you. Lead with the action in active voice and present tense. Name the exact screen, field, or API. Tell the reader what to carry forward or how to recognize success where they need it, and explain unfamiliar terms at first use.
     - Explain each constraint in full where the reader first acts on it. If it matters later, use a short reminder or link to that instruction. Keep research-session observations in the handoff unless they change what the reader needs to do.
-    - Use short paragraphs, numbered steps, exact code-formatted values, and inline screenshots near their actions. Preserve useful transitions.
+    - Prefer short bullets for independent checks, choices, and requirements. Use numbered steps for actions that must be followed in order. Use brief paragraphs for context and transitions. Keep exact values in code formatting and screenshots near their actions.
     - Follow source_policy for source links. Do not add a detached or collapsed bibliography. Keep scope details and their source note in the shared collapsed permission comparison when useful.
     - Follow the authoring contract for step roles and disclosure layout. Omit internal labels such as Who, Evidence, Effort, or Done when.
     - Place each inline screenshot immediately after the instruction or choice it illustrates. Keep multiple images in reading order inside the same step.
