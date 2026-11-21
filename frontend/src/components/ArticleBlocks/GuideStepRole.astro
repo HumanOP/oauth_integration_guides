@@ -13,13 +13,20 @@ const roles = {
     label: 'Provider review follows',
     path: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 6v6l4 2',
   },
+  mixed: {
+    label: 'An authorized agent can help. You must act or approve.',
+    icons: ['manual', 'agent'],
+  },
 };
 const role = roles[actor];
+const icons = role?.icons?.map((name) => roles[name]) ?? (role ? [role] : []);
 ---
 
 {role && (
-  <span class="guide-step-role" title={legend ? undefined : role.label}>
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d={role.path} /></svg>
+  <span class:list={['guide-step-role', actor === 'mixed' && 'guide-step-role--mixed']} title={legend ? undefined : role.label}>
+    {icons.map((icon) => (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d={icon.path} /></svg>
+    ))}
     <span class:list={[!legend && 'sr-only']}>{role.label}</span>
   </span>
 )}
@@ -36,5 +43,10 @@ const role = roles[actor];
     inline-size:var(--guide-space-4);
     block-size:var(--guide-space-4);
     opacity:.62;
+  }
+
+  .guide-step-role--mixed {
+    gap:var(--guide-space-1);
+    white-space:nowrap;
   }
 </style>

@@ -7,7 +7,7 @@ const supportingId = `${id}-supporting`;
 ---
 
 {variant === 'secondary' ? (
-  <section class="guide-step-secondary" aria-labelledby={id}>
+  <section class:list={['guide-step-secondary', actor === 'mixed' && 'guide-step--mixed']} aria-labelledby={id}>
     <header class="guide-step-header guide-step-secondary__header">
       {hasSupportingDetails ? (
         <button
@@ -35,7 +35,7 @@ const supportingId = `${id}-supporting`;
     )}
   </section>
 ) : (
-  <details class="guide-step-disclosure" aria-labelledby={id}>
+  <details class:list={['guide-step-disclosure', actor === 'mixed' && 'guide-step--mixed']} aria-labelledby={id}>
     <summary id={id} class="guide-step-header guide-step-disclosure__summary">
       <span class="guide-step-indicator guide-step-disclosure__indicator" aria-hidden="true"></span>
       <strong class="guide-step-disclosure__title">{title}</strong>
@@ -51,7 +51,12 @@ const supportingId = `${id}-supporting`;
     --step-leading-padding:var(--guide-space-1);
     --step-toggle-width:var(--guide-space-3);
     --step-column-gap:var(--guide-space-2);
+    --step-actor-width:var(--guide-space-5);
     --step-text-inset:calc(var(--step-leading-padding) + var(--step-toggle-width) + var(--step-column-gap));
+  }
+
+  .guide-step--mixed {
+    --step-actor-width:calc(var(--guide-space-4) * 2 + var(--guide-space-1));
   }
 
   details.guide-step-disclosure {
@@ -62,7 +67,7 @@ const supportingId = `${id}-supporting`;
 
   .guide-step-header {
     display:grid;
-    grid-template-columns:var(--step-toggle-width) minmax(0,1fr) var(--guide-space-5);
+    grid-template-columns:var(--step-toggle-width) minmax(0,1fr) var(--step-actor-width);
     align-items:start;
     column-gap:var(--step-column-gap);
     scroll-margin-top:6rem;

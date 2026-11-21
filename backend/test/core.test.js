@@ -81,6 +81,7 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.equal(complete.frontmatter.toc[0].label,'Interactive walkthrough');
   assert.match(complete.source, /mode="walkthrough"/);
   const playerMarkup=complete.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
+  assert.match(playerMarkup,/02-choose-permissions\.svg[^}]+actor: "mixed"/);
   assert.match(playerMarkup,/06-authorize-account\.svg[^}]+actor: "manual"/);
   assert.doesNotMatch(playerMarkup,/08-managed-config\.svg/);
   assert.ok(complete.images.includes('08-managed-config.svg'));
@@ -91,6 +92,20 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use the secondary variant/);
   await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(/<p>In your Composio project, select Example and choose .*?<\/p>\n/, ''));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/needs a visible instruction/);
+
+  const mixedStepTitle = source.match(/<GuideStep id="example-step-2" title="Step 2: ([^"]+)" actor="mixed"/)[1];
+  const mixedTimeline = `number: "2", title: "${mixedStepTitle}", kind: "manual"`;
+  assert.ok(complete.source.includes(mixedTimeline));
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(mixedTimeline,mixedTimeline.replace('kind: "manual"','kind: "agent"')));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use timeline kind "manual" for actor "mixed"/);
+
+  const capturedStep = '<GuideStep id="example-step-1" title="Step 1: Create an OAuth app" actor="agent">\n';
+  const readerNote = '<Note label="ACCESS REQUIRED:" text="Ask a workspace administrator for developer access before opening Apps." />\n';
+  assert.ok(complete.source.includes(capturedStep));
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(capturedStep,capturedStep+readerNote));
+  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace('<div slot="details">\n','<div slot="details">\n'+readerNote));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/ACCESS REQUIRED note in the default slot/);
 
   const stageHeading='<h3 id="configure-composio">Configure Composio</h3>';
   const nestedStage=`<div>\n${stageHeading}\n</div>`;
@@ -119,7 +134,7 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.doesNotMatch(player,/01-create-app\.svg/);
   assert.ok(preview.images.includes('01-create-app.svg'));
   await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(authorizeStep, authorizeStep + note));
-  assert.match((await validatePackage(dir,'example')).errors.join(' '),/step 7 repeats an ACCESS REQUIRED note/);
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/example-step-7 repeats an ACCESS REQUIRED note/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 

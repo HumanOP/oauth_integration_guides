@@ -14,6 +14,7 @@ function hasInstructionText(node) {
 }
 
 const contract=path.join(repo,'packages/guide-contract/v1');
+const guideActors=new Set(['manual','agent','mixed','review']);
 export async function validatePackage(dir,slug) {
   const errors=[]; const fail=x=>errors.push(x); const guide=path.join(dir,'guide.mdx');
   if (!(await lstat(dir)).isDirectory()) throw Error('Candidate directory must be a real directory');
@@ -78,7 +79,7 @@ export async function validatePackage(dir,slug) {
         const prefix=`/images/article/${slug}/`;
         if(!step || typeof step!=='object' || typeof step.image!=='string' || !step.image.startsWith(prefix) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(step.image.slice(prefix.length)) || typeof step.alt!=='string' || !step.alt.trim() || typeof step.title!=='string' || !step.title.trim() || (step.fit!==undefined && !['contain','cover'].includes(step.fit))) {fail('Invalid walkthrough image path, alt text, title, or fit');continue;}
         images.add(step.image.slice(prefix.length));
-        if(step.actor!==undefined&&!['agent','manual','review'].includes(step.actor)) fail(`Invalid walkthrough role: ${step.image}`);
+        if(step.actor!==undefined&&!guideActors.has(step.actor)) fail(`Invalid walkthrough role: ${step.image}`);
         const prior=walkthroughImages.get(step.image);
         if(prior&&(prior.title!==step.title||prior.actor!==step.actor)) fail(`Inconsistent walkthrough title or role: ${step.image}`);
         walkthroughImages.set(step.image,step);
@@ -183,7 +184,7 @@ export async function validatePackage(dir,slug) {
       fail(`Give each GuideStep a unique kebab-case ID: ${step.id ?? '(missing)'}`);
     }
     stepIds.add(step.id);
-    if (!['manual','agent','review'].includes(step.actor)) fail(`GuideStep ${step.id} needs a literal manual, agent, or review actor.`);
+    if (!guideActors.has(step.actor)) fail(`GuideStep ${step.id} needs a literal manual, agent, mixed, or review actor.`);
     if (step.nested||!step.inStepList) fail(`Place GuideStep ${step.id} in a guide-step-list beside the other steps, with each step closed before the next.`);
     if (!step.sectionId || !headingTargets.some(target=>target.level===2&&target.id===step.sectionId)) {
       fail(`GuideStep ${step.id} must belong to a labeled route section.`);
@@ -212,7 +213,6 @@ export async function validatePackage(dir,slug) {
     )) fail('Setup preview written links must match the primary setup paths');
 
     const methodsBySection=new Map(primaryPaths.map(method=>[method.link?.href?.slice(1),method]));
-    const seenBlockers=new Set();
     for (const heading of headingTargets.filter(target=>target.level===2)) {
       const method=methodsBySection.get(heading.id);
       if (!method) continue;
@@ -223,23 +223,24 @@ export async function validatePackage(dir,slug) {
       for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
         const step=articleSteps[i], timed=timelineSteps[i];
         if(step.number!==String(timed.number)||step.actionTitle!==timed.title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
-        if(step.actor!=='review'&&step.actor!==timed.kind) fail(`Primary path ${method.id} step ${step.number} must match its timeline actor`);
+        const requiredKind=step.actor==='mixed'?'manual':step.actor;
+        if(step.actor!=='review'&&requiredKind!==timed.kind) fail(`Primary path ${method.id} step ${step.number} must use timeline kind "${requiredKind}" for actor "${step.actor}"`);
         const blocker=typeof timed.screenshotBlocker==='string'?timed.screenshotBlocker.trim():'';
         if(!step.screenshots.length&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs an inline GuideImage or a documented screenshotBlocker`);
-        const {accessNotes}=step;
-        if (accessNotes.length && (!blocker || typeof accessNotes[0].text!=='string'||accessNotes[0].text.trim()!==blocker)) {
-          fail(`Primary path ${method.id} step ${step.number} has an ACCESS REQUIRED note that must match its screenshotBlocker`);
-        }
-        if (accessNotes.length>1 || (accessNotes.length&&seenBlockers.has(blocker))) {
-          fail(`Primary path ${method.id} step ${step.number} repeats an ACCESS REQUIRED note or places it after the first affected step`);
-        }
-        if (blocker) seenBlockers.add(blocker);
       }
     }
     for (const method of methodsBySection.values()) fail(`Setup path ${method.id} needs a link to its method section`);
   }
-  if (structure.accessNotes.some(note=>!primarySections.has(note.sectionId))) {
-    fail('Place ACCESS REQUIRED notes inside their first affected numbered primary setup step.');
+  const seenAccessNotes=new Set();
+  for (const {text, stepId, inDetails} of structure.accessNotes) {
+    if (!stepId || inDetails) fail('Put each ACCESS REQUIRED note in the default slot of its first affected GuideStep.');
+    if (typeof text!=='string'||!text.trim()) {
+      fail('Give each ACCESS REQUIRED note literal text that explains what access is needed and how to proceed.');
+      continue;
+    }
+    const requirement=text.trim().replace(/\s+/g,' ');
+    if (seenAccessNotes.has(requirement)) fail(`GuideStep ${stepId ?? '(outside a step)'} repeats an ACCESS REQUIRED note. Keep it at the first affected step.`);
+    seenAccessNotes.add(requirement);
   }
   return {ok:errors.length===0, errors, images:[...images], frontmatter:front, source};
 }

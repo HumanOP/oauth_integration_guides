@@ -27,7 +27,7 @@ function visit(node, fn) {
 export function readGuideSteps(body) {
   const tree = typeof body === 'string' ? mdx.parse(body) : body;
   const steps = [], screenshots = [], accessNotes = [];
-  function walk(node, sectionId, inStepList, step) {
+  function walk(node, sectionId, inStepList, step, inDetails = false) {
     const jsx = /^mdxJsx(?:Flow|Text)Element$/.test(node.type);
     if (jsx && node.name === 'section' && attribute(node, 'className') === 'guide-content-section') {
       sectionId = attribute(node, 'aria-labelledby');
@@ -46,10 +46,10 @@ export function readGuideSteps(body) {
         nested: Boolean(step),
         children: node.children,
         screenshots: [],
-        accessNotes: [],
       };
       steps.push(step);
     }
+    if (jsx && attribute(node, 'slot') === 'details') inDetails = true;
     if (jsx && node.name === 'GuideImage') {
       const image = {
         src: attribute(node, 'src'),
@@ -65,11 +65,9 @@ export function readGuideSteps(body) {
       step?.screenshots.push(image);
     }
     if (jsx && node.name === 'Note' && attribute(node, 'label') === 'ACCESS REQUIRED:') {
-      const note = { text: attribute(node, 'text'), sectionId: step?.sectionId };
-      accessNotes.push(note);
-      step?.accessNotes.push(note);
+      accessNotes.push({ text: attribute(node, 'text'), stepId: step?.id, inDetails });
     }
-    for (const child of node.children ?? []) walk(child, sectionId, inStepList, step);
+    for (const child of node.children ?? []) walk(child, sectionId, inStepList, step, inDetails);
   }
   walk(tree);
   return { steps, screenshots, accessNotes };

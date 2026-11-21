@@ -41,28 +41,19 @@ export const canvaSetupPlan = {
     {
       id: "public-oauth",
       label: "Use your own OAuth app · Public",
+      link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" },
       steps: [
-        { number: "0", title: "Canva MFA setup", kind: "manual", estimate: { low: 5, high: 20, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "MFA is already enabled or the account can be verified quickly.", high: "A Canva password, email verification, MFA setup, and backup-code storage are needed." }, sources: ["https://www.canva.dev/docs/apps/prerequisites/"] }, dependency: "Required before using Canva REST APIs.", parallelizableWith: [] },
-        { number: "1", title: "Create the Canva integration", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Developer Portal is accessible and standard settings are sufficient.", high: "Portal navigation or account setup adds time." }, sources: [] }, dependency: "After access to Canva's Developer Portal.", parallelizableWith: [] },
-        { number: "2", title: "Retrieve OAuth credentials", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Client ID and secret are visible in the Configuration tab.", high: "Finding the integration or handling one-time secret visibility takes longer." }, sources: ["https://www.canva.dev/docs/apps/rest-apis/authentication/"] }, dependency: "After integration creation. Store the secret securely.", parallelizableWith: [] },
-        { number: "3", title: "Select the app scopes", kind: "agent", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The use case and minimum permissions are documented.", high: "Reviewing permission descriptions or mapping features to scopes takes longer." }, sources: ["https://www.canva.dev/docs/apps/app-review-process/"] }, dependency: "Requires the product's approved use case and minimum scopes.", parallelizableWith: [] },
-        { number: "4", title: "Add the callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Add the supplied Composio callback URL to Authorized Redirects.", high: "Locating settings or correcting a mismatch adds time." }, sources: ["https://www.canva.dev/docs/apps/rest-apis/authentication/"] }, dependency: "After integration creation; required before a successful OAuth redirect.", parallelizableWith: [] },
-        { number: "5", title: "Submit the public app", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "App details, redirect, and scopes are ready.", high: "Final checks and the submission confirmation take a few minutes." }, sources: ["https://www.canva.dev/docs/apps/app-review-process/"] }, dependency: "After app configuration. Review starts after submission.", parallelizableWith: [] },
-        { id: "public-app-review", number: "P", title: "Canva Public app approval", kind: "provider", reviewEstimateRef: "canva-public-scopes", dependency: "Starts after submission; public availability waits for approval.", parallelizableWith: ["Create the Composio Auth Config", "Enter credentials and save"], appliesWhen: "Public app path only." },
-        { number: "6", title: "Create the Composio Auth Config", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Select Canva and OAuth2 in the intended Composio project.", high: "Project navigation or toolkit selection takes extra time." }, sources: [] }, dependency: "Can be prepared while Canva reviews the public app.", parallelizableWith: ["Canva Public app review"] },
-        { number: "7", title: "Enter credentials and save", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Paste the Client ID and Client Secret and save the Auth Config.", high: "Credential retrieval, scope changes, or form corrections add time." }, sources: [] }, dependency: "Can be prepared during Public review; connect when the app is usable.", parallelizableWith: ["Canva Public app review"] },
-        { number: "8", title: "Connect the Canva account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The owner is signed in and approves the expected permissions.", high: "Sign-in, MFA, account selection, or consent review needs extra interaction." }, sources: [] }, dependency: "After the Auth Config is saved and the selected app path is usable.", parallelizableWith: [] },
+        { number: "0", title: "Set up Canva account security", kind: "manual", estimate: { low: 5, high: 20, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "MFA is already enabled or the account can be verified quickly.", high: "A Canva password, email verification, MFA setup, and backup-code storage are needed." }, sources: ["https://www.canva.dev/docs/apps/prerequisites/"] }, dependency: "Required before using Canva REST APIs.", parallelizableWith: [] },
+        { number: "1", title: "Create an integration", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Developer Portal is accessible and standard settings are sufficient.", high: "Portal navigation or account setup adds time." }, sources: [] }, dependency: "After access to Canva's Developer Portal.", parallelizableWith: [] },
+        { number: "2", title: "Retrieve the credentials", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Client ID and secret are visible in the Configuration tab.", high: "Finding the integration or handling one-time secret visibility takes longer." }, sources: ["https://www.canva.dev/docs/apps/rest-apis/authentication/"] }, dependency: "After integration creation. Store the secret securely.", parallelizableWith: [] },
+        { number: "3", title: "Choose scopes", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The use case and minimum permissions are documented.", high: "Reviewing permission descriptions or mapping features to scopes takes longer." }, sources: ["https://www.canva.dev/docs/apps/app-review-process/"] }, dependency: "Requires the product's approved use case and minimum scopes.", parallelizableWith: [] },
+        { number: "4", title: "Add Composio's callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Add the supplied Composio callback URL to Authorized Redirects.", high: "Locating settings or correcting a mismatch adds time." }, sources: ["https://www.canva.dev/docs/apps/rest-apis/authentication/"] }, dependency: "After integration creation; required before a successful OAuth redirect.", parallelizableWith: [] },
+        { number: "5", title: "Submit the public integration for review", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "App details, redirect, and scopes are ready.", high: "Final checks and the submission confirmation take a few minutes." }, sources: ["https://www.canva.dev/docs/apps/app-review-process/"] }, dependency: "After app configuration. Review starts after submission.", parallelizableWith: [] },
+        { id: "public-app-review", number: "P", title: "Canva Public app approval", kind: "provider", reviewEstimateRef: "canva-public-scopes", dependency: "Starts after submission; public availability waits for approval.", parallelizableWith: ["Select Canva and OAuth2", "Enter your Canva credentials"], appliesWhen: "Public app path only." },
+        { number: "6", title: "Select Canva and OAuth2", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Select Canva and OAuth2 in the intended Composio project.", high: "Project navigation or toolkit selection takes extra time." }, sources: [] }, dependency: "Can be prepared while Canva reviews the public app.", parallelizableWith: ["Canva Public app approval"] },
+        { number: "7", title: "Enter your Canva credentials", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Paste the Client ID and Client Secret and save the Auth Config.", high: "Credential retrieval, scope changes, or form corrections add time." }, sources: [] }, dependency: "Can be prepared during Public review; connect when the app is approved and usable.", parallelizableWith: ["Canva Public app approval"] },
+        { number: "8", title: "Connect your Canva account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The owner is signed in and approves the expected permissions.", high: "Sign-in, MFA, account selection, or consent review needs extra interaction." }, sources: [] }, dependency: "After the Auth Config is saved and the selected app path is usable.", parallelizableWith: [] },
         { number: "9", title: "Verify the connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Confirm Active status in Composio.", high: "A safe read-only action or troubleshooting adds time." }, sources: [] }, dependency: "After account authorization.", parallelizableWith: [] },
-      ],
-    },
-    {
-      id: "managed-oauth",
-      label: "Use Composio-managed OAuth",
-      steps: [
-        { number: "1", title: "Create the managed Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Select Canva, OAuth2, and Composio Managed in the project.", high: "Project or scope configuration takes longer." }, sources: [] }, dependency: "No Canva registration, custom credentials, or Canva review wait.", parallelizableWith: [] },
-        { number: "2", title: "Review the permissions", kind: "manual", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Provided scopes match the intended use.", high: "Checking or adjusting permissions takes longer." }, sources: [] }, dependency: "Before saving the Auth Config.", parallelizableWith: [] },
-        { number: "3", title: "Connect the Canva account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The owner is signed in and approves consent.", high: "Sign-in, MFA, account selection, or consent review adds time." }, sources: [] }, dependency: "After saving the Auth Config; access is limited to granted permissions.", parallelizableWith: [] },
-        { number: "4", title: "Verify the connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Confirm Active status.", high: "A safe read-only action or troubleshooting adds time." }, sources: [] }, dependency: "After authorization.", parallelizableWith: [] },
       ],
     },
   ],
@@ -106,7 +97,7 @@ export const canvaSetupPlan = {
   },
 };
 
-<p>In this guide, I will share the process for customizing the auth config for Canva. So, let&#39;s begin.</p>
+<p>We’ll help you connect Canva to Composio with only the permissions your workflow needs, and the visual walkthrough below highlights the key setup screens.</p>
 
 <InteractiveWalkthrough
   id="interactive-walkthrough"
@@ -138,10 +129,10 @@ export const canvaSetupPlan = {
   <li>Open Canva's Developer Portal. If you do not have access, ask the team owner or administrator to grant it.</li>
   <li>For the “Use your own OAuth app” path, complete <a href="#canva-account-security">Step 0</a> before using Canva REST APIs.</li>
   <li>Public integrations go through Canva's <a href="https://www.canva.dev/docs/apps/app-review-process/">review process</a>.</li>
+  <li>For a shorter setup, <a href="#use-composio-managed-oauth">use Composio-managed OAuth</a>.</li>
 </ul>
 
   <SetupPlan plan={canvaSetupPlan} view="timeline" />
-  {canvaSetupPlan.paths.length > 1 && <blockquote><p>You can also use <a href="#use-composio-managed-oauth">Composio Managed OAuth</a> to simply test the feature.</p></blockquote>}
 </section>
 
 <section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
@@ -202,10 +193,10 @@ export const canvaSetupPlan = {
 <GuideStep id="canva-step-5" title="Step 5: Submit the public integration for review" actor="review">
 <p className="guide-step">After choosing the required scopes, submit the public integration for review. An authorized agent can submit it; Canva handles the review. Canva says review duration varies with app complexity and feedback and does not publish an average. <a href="https://www.canva.dev/docs/apps/app-review-process/">Canva app review process</a>.</p>
 <GuideImage src="/images/article/canva/CuEzVb4ywksgRRqSneHEmgXFzc0.png" alt="Canva integration scopes and review controls" walkthroughTitle="Canva: Review scopes and submit" />
-<p>That's all you need to set up on the Canva side.</p>
-
 </GuideStep>
 </div>
+
+<p>You’ve submitted your app for review. While Canva reviews it, you can set up your Auth Config in Composio.</p>
 
 <h3 id="configure-composio">Configure Composio and connect your account</h3>
 
@@ -222,7 +213,7 @@ export const canvaSetupPlan = {
 <p>After the Auth Config is created, use <strong>Manage Auth Config</strong> to edit its fields or scopes. Default scopes are prefilled.</p>
 <GuideImage src="/images/article/canva/BRFiqAX1PO34tCHPS0cm8tCBid0.png" alt="Composio page showing the completed Canva auth configuration" walkthroughTitle="Composio: Create and save the configuration" />
 <p>Copy the Auth Config ID, which starts with <code>ac_</code>, and store it in your server-side configuration or secret manager.</p>
-<p>Your custom Canva auth config is now ready to go! 🚀</p>
+<p>You’ve saved your Auth Config. Once Canva approves your public app, you’re ready to connect your account.</p>
 
 </GuideStep>
 

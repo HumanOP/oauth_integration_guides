@@ -97,12 +97,17 @@ research:
         shows. If no safe, relevant capture is possible, omit that step's GuideImage
         and continue authoring. Put a concise reason in that step's setupPlan
         screenshotBlocker field. Reuse the same text throughout the guide when
-        the blocker and remedy are the same. If the blocker also affects what
-        the reader can do, put one <Note label="ACCESS REQUIRED:" text="..." />
-        at its first affected step. Use the same text as the blocker: state what
-        access is needed and what to do next in one short sentence. Keep capture
-        errors, research-session details, and reasons that only explain a missing
-        image in the job handoff. Use documented control names and a relevant
+        the blocker and remedy are the same. If a material access requirement
+        changes how the reader can proceed, put one <Note label="ACCESS REQUIRED:"
+        text="..." /> in the visible default slot of its first affected step.
+        State the access needed and the reader's exact
+        next action in one short sentence. Access notes are independent of
+        screenshotBlocker: a missing capture alone does not require an access note,
+        and a reader-facing access requirement still needs a note when a screenshot
+        is available. A note may sit beside a relevant screenshot. Keep ordinary
+        sign-in instructions in the numbered step. Keep capture errors,
+        research-session details, and reasons that only explain a missing image in
+        the job handoff. Use documented control names and a relevant
         source link so the step is usable without an image. Preserve all other safe
         captures. Never fabricate a UI or imply an inaccessible screen was observed.
         Every primary route must retain at least one safe screenshot for its walkthrough; if a
@@ -115,9 +120,11 @@ content:
     - id: introduction
       include: always
       instructions: >-
-        Start the article body with one very short, standalone <p>. In one
-        sentence, give the reader a quick preview of what the guide covers or what
-        they will be able to do. Add a useful detail the title does not convey.
+        Start the article body with one very short, standalone <p> in Composio's
+        voice, addressing the reader directly and using “we” where it sounds
+        natural. In one sentence, preview what the guide covers or what the reader
+        will be able to do, add a useful detail the title does not convey, and lead
+        into the walkthrough or setup preview.
         The opening paragraph has no heading, section wrapper,
         ID, or TOC entry. Immediately after it, start the first authored section
         with <h2 id="before-you-start">Before you start</h2> inside its labeled
@@ -188,19 +195,19 @@ content:
         two products, give each its own step. When switching tabs or products, name
         both locations, what to copy or keep open, which screen to save on, and where
         to resume. Preserve meaningful action boundaries and useful transitions
-        when revising an existing guide. Use distinct stages for provider setup,
-        Composio configuration, and connection when the route includes them.
-        Close a stage with a short success or transition line when it helps the
-        reader know what is ready and where to resume.
+        when revising an existing guide. Use distinct stages for provider setup
+        and Composio configuration when the route includes them.
+        Close a stage with a natural, reader-directed checkpoint when it helps:
+        acknowledge what the reader has completed, identify the resulting saved
+        state or value, and say what to do next or where to resume. Avoid generic
+        “success” labels.
         For example, after saving provider settings, tell the reader which value to
         copy, where to enter it in Composio, and which Composio screen to reopen;
         after saving the Composio configuration, point to the connection procedure
         and say which saved project or configuration it uses. Adapt these examples
         to the documented route and controls. Use anchored h3 headings for stages
         readers may jump to independently, such as provider setup and Composio
-        configuration. Give connection and verification their own stage when they
-        form a substantial separate procedure; otherwise keep them as steps in
-        the relevant stage. Use the numbered step
+        configuration. Use the numbered step
         title for each individual action and omit a heading that repeats the step
         below it. Add a compact set of stage links at the start of a long
         procedure. Give a required security or identity
@@ -232,7 +239,10 @@ content:
           identifier returned when available. For an expected-account check, state
           where the expected identifier comes from. For first-time linking, explain
           that the result identifies the account that granted access. If only status
-          is available, state precisely what it confirms.
+          is available, state precisely what it confirms. Keep connection and
+          verification together here. Number the required actions when needed to
+          complete the route. Add a standalone stage only for a substantial,
+          independently resumable procedure, as described in setup_paths.
     - id: troubleshooting
       include: only when specific actionable guidance adds value
       instructions: >-

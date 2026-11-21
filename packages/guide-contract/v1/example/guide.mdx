@@ -34,7 +34,7 @@ export const setupPlan = {
     link: { label: "Use a customer-owned OAuth app", href: "#use-your-own-oauth-app" },
     steps: [
       { number: "1", title: "Create an OAuth app", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Developer access and app details are ready.", high: "Account setup or portal navigation takes longer." }, sources: [] }, dependency: "Requires access to the provider developer settings.", parallelizableWith: [] },
-      { number: "2", title: "Choose permissions", kind: "agent", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The scope for the verification action is known.", high: "The integration uses additional actions whose permissions need review." }, sources: ["https://example.com/docs/oauth-review"] }, dependency: "After creating the Example app.", parallelizableWith: [] },
+      { number: "2", title: "Choose permissions", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The scope for the verification action is known.", high: "The integration uses additional actions whose permissions need review." }, sources: ["https://example.com/docs/oauth-review"] }, dependency: "After creating the Example app.", parallelizableWith: [] },
       { number: "3", title: "Get the callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config form is available.", high: "Project navigation or form setup takes longer." }, sources: [] }, dependency: "After creating the provider app.", parallelizableWith: [], screenshotBlocker: "Sign in to a Composio project where you can create Auth Configs." },
       { number: "4", title: "Register the callback URL", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The exact Composio callback is available.", high: "The provider settings take longer to locate." }, sources: [] }, dependency: "Requires the provider app and callback URL.", parallelizableWith: [] },
       { number: "5", title: "Create the Composio Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The provider credentials are ready.", high: "Project navigation or configuration takes longer." }, sources: [] }, dependency: "Requires the provider client credentials and registered callback URL.", parallelizableWith: [] },
@@ -56,7 +56,7 @@ export const setupPlan = {
   },
 };
 
-<p>Connect an Example account to your application through a customer-owned OAuth app.</p>
+<p>We’ll take you from registering an Example OAuth app to a verified connection for each application user.</p>
 
 <section className="guide-content-section" aria-labelledby="before-you-start">
 <h2 id="before-you-start">Before you start</h2>
@@ -86,15 +86,15 @@ export const setupPlan = {
 <GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" walkthroughStage="provider-setup" />
 </GuideStep>
 
-<GuideStep id="example-step-2" title="Step 2: Choose permissions" actor="agent">
-<p>In the Example app's Permissions settings, select <code>profile:read</code> for the Get My Profile check. Add <code>files:write</code> only if the integration will write files. Save your selection.</p>
+<GuideStep id="example-step-2" title="Step 2: Choose permissions" actor="mixed">
+<p>Have an authorized agent prepare the scope selection in the Example app's Permissions settings: choose <code>profile:read</code> for the Get My Profile check, and add <code>files:write</code> only if the integration will write files. As the app owner, review the selection, approve it, and save it.</p>
 <GuideImage src="/images/article/example/02-choose-permissions.svg" alt="Example provider permission settings" walkthroughTitle="Example: Choose permissions" walkthroughStage="provider-setup" />
 <SetupPlan plan={setupPlan} view="permission-review" />
 </GuideStep>
 
 <GuideStep id="example-step-3" title="Step 3: Get the callback URL" actor="agent">
-<p>In a second tab, open <strong>Auth Configs</strong> in your Composio project. Start an Example OAuth2 config, copy the <strong>Redirect URI</strong>, and leave the form open.</p>
-<Note label="ACCESS REQUIRED:" text="Sign in to a Composio project where you can create Auth Configs." />
+<p>Sign in to your Composio project. In a second tab, open <strong>Auth Configs</strong>, start an Example OAuth2 config, copy the <strong>Redirect URI</strong>, and leave the form open.</p>
+<Note label="ACCESS REQUIRED:" text="You need a project role that can create Auth Configs. Ask a project admin to grant it if Auth Configs is unavailable." />
 </GuideStep>
 
 <GuideStep id="example-step-4" title="Step 4: Register the callback URL" actor="agent">
@@ -102,6 +102,7 @@ export const setupPlan = {
 <GuideImage src="/images/article/example/03-register-callback.svg" alt="Example provider redirect URL settings" walkthroughTitle="Example: Register the callback URL" walkthroughStage="provider-setup" />
 </GuideStep>
 </div>
+<p>The Example app now has the saved redirect URL. Return to the open Composio Auth Config form to enter its client credentials.</p>
 
 <h3 id="configure-composio">Configure Composio</h3>
 <div className="guide-step-list">
@@ -110,6 +111,7 @@ export const setupPlan = {
 <GuideImage src="/images/article/example/04-create-auth-config.svg" alt="Composio Auth Config form with Example selected" walkthroughTitle="Composio: Create an Auth Config" walkthroughStage="composio-configuration" />
 </GuideStep>
 </div>
+<p>The Auth Config is saved in your Composio project. Use that configuration and your application's stable user ID to start the connection.</p>
 
 <h3 id="connect-and-verify">Connect and verify the account</h3>
 <div className="guide-step-list">
