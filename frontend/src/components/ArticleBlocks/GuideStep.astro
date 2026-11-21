@@ -1,0 +1,109 @@
+---
+import GuideStepRole from './GuideStepRole.astro';
+const { id, title, actor } = Astro.props;
+---
+
+<details class="guide-step-disclosure" aria-labelledby={id}>
+  <summary id={id} class="guide-step-disclosure__summary">
+    <span class="guide-step-disclosure__indicator" aria-hidden="true"></span>
+    <strong class="guide-step-disclosure__title">{title}</strong>
+    <span class="guide-step-disclosure__actor"><GuideStepRole actor={actor} /></span>
+  </summary>
+  <div class="guide-step-section guide-step-disclosure__body"><slot /></div>
+</details>
+
+<style>
+  details.guide-step-disclosure {
+    min-inline-size:0;
+    border:1px solid #0000001a;
+    border-radius:var(--guide-space-2);
+  }
+
+  details.guide-step-disclosure > summary {
+    display:grid;
+    grid-template-columns:var(--guide-space-3) minmax(0,1fr) var(--guide-space-5);
+    align-items:center;
+    gap:var(--guide-space-3);
+    cursor:pointer;
+    list-style:none;
+    scroll-margin-top:6rem;
+    padding:var(--guide-space-1) var(--guide-space-4);
+  }
+
+  details.guide-step-disclosure > summary::-webkit-details-marker {
+    display:none;
+  }
+
+  .guide-step-disclosure__indicator {
+    display:grid;
+    place-items:center;
+    color:var(--color-brand);
+    font-size:22px;
+    font-weight:400;
+    line-height:1;
+  }
+
+  .guide-step-disclosure__indicator::before {
+    content:"+";
+  }
+
+  details.guide-step-disclosure[open] .guide-step-disclosure__indicator::before {
+    content:"−";
+  }
+
+  details.guide-step-disclosure > summary:focus-visible {
+    outline:2px solid var(--color-brand);
+    outline-offset:-2px;
+    border-radius:var(--guide-space-2);
+  }
+
+  details.guide-step-disclosure > .guide-step-disclosure__body {
+    margin:0;
+    padding:var(--guide-space-4);
+    border-block-start:1px solid #0000001a;
+  }
+
+  .guide-step-disclosure__body :global([id]) {
+    scroll-margin-top:6rem;
+  }
+
+  details.guide-step-disclosure .guide-step-disclosure__title {
+    font-family:var(--font-geist-sans),sans-serif;
+    font-size:var(--guide-type-step);
+    font-weight:600;
+    line-height:1.35;
+  }
+
+  .guide-step-disclosure__actor {
+    display:grid;
+    place-items:center;
+  }
+</style>
+
+<script>
+  function openAddressedStep() {
+    const rawId = window.location.hash.slice(1);
+    if (!rawId) return;
+
+    let id;
+    try {
+      id = decodeURIComponent(rawId);
+    } catch {
+      id = rawId;
+    }
+
+    const target = document.getElementById(id);
+    const disclosure = target?.closest('details.guide-step-disclosure');
+    if (!disclosure || disclosure.open) return;
+
+    disclosure.open = true;
+    requestAnimationFrame(() => target.scrollIntoView());
+  }
+
+  openAddressedStep();
+  window.addEventListener('hashchange', openAddressedStep);
+  document.addEventListener('click', event => {
+    const link = event.target instanceof Element && event.target.closest('a[href^="#"]');
+    if (link && link.getAttribute('href') === window.location.hash) openAddressedStep();
+  });
+</script>

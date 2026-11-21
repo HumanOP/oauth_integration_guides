@@ -145,6 +145,21 @@
     gap:var(--guide-space-4);
     margin-block:var(--guide-space-10) 0;
   }
+  .cms-prose .guide-step-legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:var(--guide-space-1) var(--guide-space-4);
+    font-size:var(--guide-type-caption);
+    opacity:.8;
+  }
+  .cms-prose .guide-step-legend,
+  .cms-prose .setup-plan__timeline > .setup-timeline {
+    padding-inline:var(--guide-space-4);
+  }
+  .cms-prose .guide-step-list {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+  }
   .cms-prose .guide-step-section > h2 {
     margin:0;
     border:0;
@@ -559,4 +574,9 @@
   .dark .cms-prose tbody tr:nth-child(2n) {
     background:#ffffff05;
   }
+}
+
+/* The Canva prototype has nested table of contents entries. */
+.guide-page:has(#canva-step-0) .guide-template__toc-list a:is([href="#set-up-canva"],[href="#configure-composio"],[href="#connect-your-canva-account"],[href="#verify-the-connection"]) {
+  padding-inline-start:calc(var(--guide-space-5) + var(--guide-space-3));
 }

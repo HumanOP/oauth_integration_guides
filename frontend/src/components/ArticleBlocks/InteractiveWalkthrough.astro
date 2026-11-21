@@ -1,4 +1,6 @@
 ---
+import GuideStepRole from './GuideStepRole.astro';
+
 const { id, title, steps = [], paths = [], mode = 'walkthrough', writtenPaths = [] } = Astro.props;
 const modeLabel = mode === 'preview' ? 'Setup preview' : 'Interactive walkthrough';
 const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
@@ -71,7 +73,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
 
       <div class="guide-walkthrough__bottom">
         <div class="guide-walkthrough__step-copy">
-          <h3 data-walkthrough-title>{firstStep.title}</h3>
+          <h3><span class="guide-walkthrough__step-role" data-walkthrough-role></span><span data-walkthrough-title>{firstStep.title}</span></h3>
         </div>
       </div>
     </div>
@@ -107,7 +109,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
         data-alt={step.alt}
         data-title={step.title}
         data-fit={step.fit ?? 'contain'}
-      />
+      >{step.actor && <GuideStepRole actor={step.actor} />}</template>
     ))}
     {paths.map((path) => (path.steps ?? []).map((step) => (
       <template
@@ -117,7 +119,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
         data-alt={step.alt}
         data-title={step.title}
         data-fit={step.fit ?? 'contain'}
-      />
+      >{step.actor && <GuideStepRole actor={step.actor} />}</template>
     )))}
   </section>
 )}
@@ -133,6 +135,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
       alt: step.dataset.alt,
       title: step.dataset.title,
       fit: step.dataset.fit,
+      roleIcon: step.content.firstElementChild,
     }));
     const sharedSteps = allSteps.filter((step) => step.path === 'shared');
     const hasChoices = Boolean(root.querySelector('[data-walkthrough-path], [data-walkthrough-written-path]'));
@@ -146,6 +149,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
     const media = root.querySelector('.guide-walkthrough__media');
     const choice = root.querySelector('[data-walkthrough-choice]');
     const title = root.querySelector('[data-walkthrough-title]');
+    const role = root.querySelector('[data-walkthrough-role]');
     const progress = root.querySelector('[data-walkthrough-progress]');
     const progressFill = root.querySelector('[data-walkthrough-progress-fill]');
     const previous = root.querySelector('[data-walkthrough-previous]');
@@ -227,6 +231,8 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
         image.dataset.fit = step.fit || 'contain';
       }
       title.textContent = step.title || '';
+      const roleIcon = step.intro ? null : step.roleIcon;
+      role.replaceChildren(...(roleIcon ? [roleIcon.cloneNode(true)] : []));
       progress.setAttribute('aria-valuemax', String(walkthroughSteps.length));
       progress.setAttribute('aria-valuenow', String(index + 1));
       progressFill.style.width = `${((index + 1) / walkthroughSteps.length) * 100}%`;
@@ -524,6 +530,12 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
     font-size: var(--guide-type-caption);
     line-height: 1.4;
     text-align: center;
+  }
+
+  .guide-walkthrough__step-role:not(:empty) {
+    display: inline-flex;
+    margin-inline-end: var(--guide-space-2);
+    vertical-align: middle;
   }
 
   @media (max-width: 480px) {
