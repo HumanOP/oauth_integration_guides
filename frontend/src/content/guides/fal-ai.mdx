@@ -1,0 +1,184 @@
+---
+title: How to connect Fal.ai to Composio with an API key
+order: 1000
+destination: internal
+authMethods:
+  - api-key
+readTime: 5
+draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: connect-fal-ai-with-an-api-key
+    label: Connect Fal.ai with an API key
+  - id: create-a-fal-api-key
+    label: Create a Fal API key
+  - id: configure-composio
+    label: Configure Composio
+  - id: connect-and-verify
+    label: Connect and verify
+  - id: production-readiness
+    label: Production readiness
+---
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import Note from "../../components/ArticleBlocks/Note.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+import GuideStepRole from "../../components/ArticleBlocks/GuideStepRole.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "fal-ai-api-key-setup",
+  timelineTitle: "Estimated setup time",
+  paths: [{
+    id: "fal-api-key",
+    label: "Connect with a Fal API key",
+    link: { label: "Connect Fal.ai with an API key", href: "#connect-fal-ai-with-an-api-key" },
+    steps: [
+      {
+        number: "1",
+        title: "Create a Fal API key",
+        kind: "manual",
+        estimate: { low: 3, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You can sign in and select the intended personal or team account immediately.", high: "Account access, team selection, or reviewing the key permissions takes longer." }, sources: ["https://fal.ai/docs/documentation/setting-up/authentication", "https://fal.ai/docs/documentation/model-apis/authentication/key-based"] },
+        dependency: "A Fal account with access to the personal or team account that will own API usage.",
+        parallelizableWith: [],
+        screenshotBlocker: "The Google sign-in reached an account-owner consent screen; the key page could not be inspected without completing that consent."
+      },
+      {
+        number: "2",
+        title: "Create the Fal.ai Auth Config",
+        kind: "agent",
+        estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You have access to the intended Composio project and can select Fal.ai with its API Key scheme.", high: "Project navigation or confirming the toolkit configuration takes longer." }, sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools", "https://docs.composio.dev/reference/api-reference/auth-configs"] },
+        dependency: "Use the Composio project that will own this integration.",
+        parallelizableWith: [],
+        screenshotBlocker: "The live Platform UI displayed workspace and account identifiers in the same view; its capture was excluded to avoid publishing personal data."
+      },
+      {
+        number: "3",
+        title: "Start a connection for an application user",
+        kind: "agent",
+        estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The saved Auth Config ID and stable application user ID are available.", high: "The application still needs to persist its connection mapping or configure a return URL." }, sources: ["https://docs.composio.dev/docs/authentication/white-labeling-authentication", "https://docs.composio.dev/reference/sdk-reference/typescript/connected-accounts"] },
+        dependency: "After saving the Fal.ai Auth Config and determining the signed-in application's stable user ID.",
+        parallelizableWith: [],
+        screenshotBlocker: "This action runs in the reader's server-side application, which was not available in the research workspace; no connection was created to produce a live Connect Link."
+      },
+      {
+        number: "4",
+        title: "Enter the Fal API key in the Connect Link",
+        kind: "manual",
+        estimate: { low: 2, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The key is ready and the user can open the hosted connection form.", high: "The user must switch accounts, retrieve the securely saved key, or correct a rejected credential." }, sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"] },
+        dependency: "After the application redirects the intended user to the Connect Link.",
+        parallelizableWith: [],
+        screenshotBlocker: "The hosted credential form requires the account owner to supply a secret; no live connection was started during research."
+      },
+      {
+        number: "5",
+        title: "Verify the Fal connection",
+        kind: "agent",
+        estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The connection is active and the read-only model catalog action returns data.", high: "You need to diagnose a key permission, account, or connection-status issue." }, sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools", "https://docs.composio.dev/toolkits/fal_ai", "https://fal.ai/docs/documentation/model-apis/authentication/key-based"] },
+        dependency: "After the user submits the Fal key and Composio activates the connected account.",
+        parallelizableWith: [],
+        screenshotBlocker: "A connection could not be created in the research project without submitting an account credential."
+      }
+    ]
+  }]
+};
+
+<p>We’ll connect a Fal account to your Composio application with a key scoped to the models you plan to use, then verify it without running a billable generation.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Fal.ai to Composio with an API key"
+  mode="preview"
+  writtenPaths={[{"href":"#connect-fal-ai-with-an-api-key","label":"Connect Fal.ai with an API key"}]}
+  steps={[{ image: "/images/article/fal-ai/fal-signin.svg", alt: "Fal sign-in page with Google, GitHub, Microsoft, and SSO options", title: "Fal: Sign in to reach API Keys", actor: "manual" }]}
+/>
+
+<div className="guide-step-legend" role="group" aria-label="Step icon legend">
+  <GuideStepRole actor="manual" legend />
+  <GuideStepRole actor="agent" legend />
+  <GuideStepRole actor="review" legend />
+</div>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>Have access to the Fal personal or team account that will own the key and its usage. For a team, confirm the intended account in the dashboard before generating the key; Fal keys belong to an account, and team members share team keys. See <a href="https://fal.ai/docs/documentation/teams">Fal teams</a>.</li>
+  <li>Have permission to create Auth Configs in the Composio project you will use, plus a server-side application that can create connections for signed-in users.</li>
+  <li>Use a stable, immutable application user ID for each connection. Keep the Composio project API key and Fal API key in server-side secret storage; never expose either to browser or mobile code. See <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a>.</li>
+</ul>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="connect-fal-ai-with-an-api-key">
+<h2 id="connect-fal-ai-with-an-api-key">Connect Fal.ai with an API key</h2>
+<p>Fal.ai uses API keys rather than OAuth for this toolkit. Create a key in the Fal dashboard, save an API Key Auth Config in your Composio project, and let each application user enter the key through Composio’s hosted Connect Link. Composio lists this toolkit with the API Key scheme only. <a href="https://docs.composio.dev/toolkits/fal_ai">Fal.ai toolkit authentication details</a>.</p>
+
+<h3 id="create-a-fal-api-key">Create a Fal API key</h3>
+<div className="guide-step-list">
+<GuideStep id="fal-api-step-1" title="Step 1: Create a Fal API key" actor="manual">
+<Note label="ACCESS REQUIRED:" text="You need access to the personal or team Fal account that will own this key; sign in to that account and select it before creating the key." />
+<p>As the Fal account owner, open <a href="https://fal.ai/dashboard/keys">Fal Dashboard → API Keys</a> and sign in. Select the personal or team account that should own the requests, choose <strong>Create Key</strong>, name the key, and copy it immediately into your approved secret manager; Fal shows the secret only once. Choose the <code>API</code> preset for ready-to-use models, or use a custom permission list and allowed-model restriction when you need a narrower grant. The API preset supports model request submission, reading, cancellation and sharing, catalog and analytics reads, workflows, file upload/download, and short-lived auth tokens. Fal documents no fixed approval wait for API keys. See <a href="https://fal.ai/docs/documentation/setting-up/authentication">Get Your API Key</a> and <a href="https://fal.ai/docs/documentation/model-apis/authentication/key-based">Key-Based Authentication and permissions</a>.</p>
+<GuideImage src="/images/article/fal-ai/fal-signin.svg" alt="Fal sign-in page with Google, GitHub, Microsoft, and SSO options" walkthroughTitle="Fal: Sign in to reach API Keys" walkthroughStage="provider-setup" />
+<p>Keep the Fal key in your secret manager for the Connect Link step. Do not put it in a screenshot, source file, client-side environment, or browser-visible application bundle.</p>
+</GuideStep>
+</div>
+
+<h3 id="configure-composio">Configure Composio</h3>
+<div className="guide-step-list">
+<GuideStep id="fal-api-step-2" title="Step 2: Create the Fal.ai Auth Config" actor="agent">
+<Note label="ACCESS REQUIRED:" text="You need a Composio project role that can create Auth Configs; ask a project admin to grant access if the control is unavailable." />
+<p>In the intended Composio project, open <strong>Auth Configs</strong>, select <strong>Create</strong>, search for <strong>Fal.ai</strong>, and continue. Name the config, keep <strong>API Key</strong> selected as the Authentication Method, and create the Auth Config. The API key is collected when a user connects; do not paste it into the project configuration wizard. After saving, copy the Auth Config ID from its row or details page and store it with your server-side integration settings. See <a href="https://docs.composio.dev/docs/tools-direct/authenticating-tools">Authenticating tools</a>.</p>
+</GuideStep>
+</div>
+<p>Your project now has a reusable Fal.ai API Key Auth Config. Pass its saved ID and the authenticated application user’s stable ID to the server-side connection flow.</p>
+
+<h3 id="connect-and-verify">Connect and verify</h3>
+<div className="guide-step-list">
+<GuideStep id="fal-api-step-3" title="Step 3: Start a connection for an application user" actor="agent">
+<p>From your server, create a Composio Connect Link with the saved Auth Config ID and the user ID derived from your authenticated session. Persist the returned connection request ID against that user, then send the user to the returned URL. The hosted link keeps the Fal credential out of your application’s client code.</p>
+<CodeBlock code={`const connection = await composio.connectedAccounts.link(
+  authenticatedUser.id,
+  process.env.FAL_AI_AUTH_CONFIG_ID!
+);
+
+await saveConnectionRequest(authenticatedUser.id, connection.id);
+return { redirectUrl: connection.redirectUrl };`} />
+<p>See the <a href="https://docs.composio.dev/reference/sdk-reference/typescript/connected-accounts">TypeScript connected accounts reference</a> for the current <code>link()</code> parameters and return shape.</p>
+</GuideStep>
+
+<GuideStep id="fal-api-step-4" title="Step 4: Enter the Fal API key in the Connect Link" actor="manual">
+<p>The intended Fal account owner opens the Connect Link, enters the saved key in the API Key field, and submits the form. Confirm that the key belongs to the intended personal or team account and has the permissions required by your application. Composio stores it on the connected account; the user’s access is limited by the Fal key’s permissions. If the form rejects the key, check that it was copied in full and is not expired before generating a replacement.</p>
+</GuideStep>
+
+<GuideStep id="fal-api-step-5" title="Step 5: Verify the Fal connection" actor="agent">
+<p>On your server, confirm the connected account for this same Composio project, Auth Config, and application user has status <code>ACTIVE</code>. Then run the read-only <code>FAL_AI_GET_MODELS</code> action through Composio with that user ID. This reads the model catalog and makes no generation request; its required Fal permission is model-catalog read access (<code>models:list</code>). A successful response confirms that Composio can use the connection for this catalog request. It does not verify a particular model’s billing eligibility or run an inference. See the <a href="https://docs.composio.dev/toolkits/fal_ai">Fal.ai toolkit actions</a> and Fal’s <a href="https://fal.ai/docs/documentation/model-apis/authentication/key-based">API key permissions</a>.</p>
+<CodeBlock code={`const result = await composio.tools.execute("FAL_AI_GET_MODELS", {
+  userId: authenticatedUser.id,
+  version: "20261111_00",
+  arguments: {},
+});
+
+if (result.error) throw new Error(result.error);
+console.log(result.data);`} />
+<p>The toolkit catalog currently lists version <code>20261111_00</code>; check the toolkit page for the current version before pinning it in your application. Composio marks the connection <code>ACTIVE</code> when it is available to execute tools. See <a href="https://docs.composio.dev/docs/tools-direct/authenticating-tools">connection statuses and verification</a>.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+  <li>Use separate Composio projects for environments whose credentials, connected accounts, or logs must remain isolated. Keep the Composio project key server-side and store it in your deployment secret manager.</li>
+  <li>Use Fal keys with only the needed API permissions and model access. An allowed-model limit cannot be changed after creation; create another key if the model allowlist must change. Preset keys follow Fal’s live preset definition, while custom-policy keys retain the permission list saved at creation. See <a href="https://fal.ai/docs/documentation/model-apis/authentication/key-based">Fal key permissions and expiration</a>.</li>
+  <li>Keep a key owner and rotation procedure. Fal keys can be set to expire between one hour and one year, or never; replace expired or lost keys by creating a new one. Revoke a retired key from the Fal API Keys dashboard, then reconnect the affected Composio account with its replacement. Fal documents key creation, rotation, and revocation in the <a href="https://fal.ai/gpt-6-astra">Fal dashboard key controls</a>.</li>
+  <li>Use the stable application user ID as the connection owner, persist the connection ID, and test first-time and returning-user flows. Check that one user cannot access another user’s connection and inspect Composio Logs when a tool call fails. See <a href="https://docs.composio.dev/docs/production-readiness">Composio production-readiness checks</a>.</li>
+</ul>
+</section>
