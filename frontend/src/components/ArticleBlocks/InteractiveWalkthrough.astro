@@ -78,7 +78,7 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
       </div>
     </div>
 
-    {mode === 'preview' && writtenPaths.length > 0 && (
+    {mode === 'preview' && paths.length < 2 && writtenPaths.length > 0 && (
       <nav class="guide-walkthrough__written-paths" aria-label="Continue to the written setup">
         {writtenPaths.map((path) => (
           <a href={path.href}>{path.label}</a>

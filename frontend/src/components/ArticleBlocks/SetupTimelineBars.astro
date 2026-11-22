@@ -1,6 +1,6 @@
 ---
 type TimelineUnit = 'minute' | 'hour' | 'calendar-day' | 'business-day' | 'week';
-type TimelineKind = 'agent' | 'manual' | 'provider';
+type TimelineKind = 'agent' | 'manual' | 'mixed' | 'provider';
 type EstimateEvidence = 'provider-published' | 'observed' | 'provider-community-report' | 'comparable-workflow' | 'model-estimate';
 
 interface TimelineEstimate {
@@ -36,7 +36,7 @@ interface TimelinePath {
 interface SetupTimelineConfig {
   id?: string;
   showLegend?: boolean;
-  legend?: { agent?: string; manual?: string; provider?: string };
+  legend?: { agent?: string; manual?: string; mixed?: string; provider?: string };
   paths: TimelinePath[];
 }
 
@@ -50,7 +50,7 @@ if (!Array.isArray(paths) || !paths.length || paths.some((path) => !path.id || !
   throw new Error('A setup timeline needs at least one labeled path with one or more steps.');
 }
 const supportedUnits: TimelineUnit[] = ['minute', 'hour', 'calendar-day', 'business-day', 'week'];
-const supportedKinds: TimelineKind[] = ['agent', 'manual', 'provider'];
+const supportedKinds: TimelineKind[] = ['agent', 'manual', 'mixed', 'provider'];
 const supportedEvidence: EstimateEvidence[] = ['provider-published', 'observed', 'provider-community-report', 'comparable-workflow', 'model-estimate'];
 for (const path of paths) {
   for (const step of path.steps) {
@@ -75,10 +75,24 @@ const units = {
   week: { minutes: 10080, label: 'weeks' },
 } as const;
 
+const rangeText = (low: number, high: number) => low === high ? String(low) : `${low}–${high}`;
+
 const durationText = (estimate: TimelineEstimate) => {
   if (estimate.display) return estimate.display;
   const { label } = units[estimate.unit];
-  return `${estimate.low}–${estimate.high} ${label}`;
+  return `${rangeText(estimate.low, estimate.high)} ${label}`;
+};
+
+const activeTime = (steps: TimelineStep[]) => {
+  if (!steps.length) return null;
+  const minutes = steps.reduce(({ low, high }, { estimate }) => {
+    const multiplier = units[estimate.unit].minutes;
+    return { low: low + estimate.low * multiplier, high: high + estimate.high * multiplier };
+  }, { low: 0, high: 0 });
+  if (minutes.low >= 60 && minutes.low % 60 === 0 && minutes.high % 60 === 0) {
+    return `${rangeText(minutes.low / 60, minutes.high / 60)} hr`;
+  }
+  return `${rangeText(Math.floor(minutes.low), Math.ceil(minutes.high))} min`;
 };
 
 // Compressed log scale keeps short active steps visible beside long waits.
@@ -102,7 +116,15 @@ const groupSteps = (steps: TimelineStep[]) => steps.reduce<{ kind: TimelineKind;
 const renderedPaths = paths.map((path) => {
   const groups = groupSteps(path.steps);
   const weight = groups.reduce((total, group) => total + group.weight, 0);
-  return { ...path, groups, weight };
+  const active = path.steps.filter((step) => step.kind !== 'provider');
+  return {
+    ...path,
+    groups,
+    weight,
+    activeTime: activeTime(active.filter((step) => !step.appliesWhen)),
+    conditionalActions: active.filter((step) => step.appliesWhen),
+    providerWaits: path.steps.filter((step) => step.kind === 'provider'),
+  };
 });
 const maxPathWeight = Math.max(...renderedPaths.map((path) => path.weight));
 const gridColumns = (groups: ReturnType<typeof groupSteps>) => groups.map((group) => `minmax(.55rem, ${group.weight}fr)`).join(' ');
@@ -118,10 +140,12 @@ const showLegend = timeline.showLegend ?? true;
 const legend = {
   agent: 'Can be done by agent',
   manual: 'Manual step',
+  mixed: 'Agent and human',
   provider: 'Provider wait',
   ...timeline.legend,
 };
-const kindLabels: Record<TimelineKind, string> = { agent: 'Agent', manual: 'Manual', provider: 'Wait' };
+const kindLabels: Record<TimelineKind, string> = { agent: 'Agent', manual: 'Manual', mixed: 'Agent and human', provider: 'Wait' };
+const hasMixedSteps = paths.some((path) => path.steps.some((step) => step.kind === 'mixed'));
 const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
 ---
 
@@ -130,13 +154,17 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
     <p class="setup-timeline__legend" aria-label="Estimate legend">
       <span><i class="setup-timeline__swatch setup-timeline__swatch--agent"></i>{legend.agent}</span>
       <span><i class="setup-timeline__swatch setup-timeline__swatch--manual"></i>{legend.manual}</span>
+      {hasMixedSteps && <span><i class="setup-timeline__swatch setup-timeline__swatch--mixed"></i>{legend.mixed}</span>}
       <span><i class="setup-timeline__swatch setup-timeline__swatch--provider"></i>{legend.provider}</span>
     </p>
   )}
 
   {renderedPaths.map((path) => (
     <div class="setup-timeline__path-group">
-      <p class="setup-timeline__path-label">{path.label}</p>
+      <div class="setup-timeline__path-heading">
+        <p class="setup-timeline__path-label">{path.label}</p>
+        {path.activeTime && <p class="setup-timeline__active-time">{path.activeTime} active setup</p>}
+      </div>
       <div
         class="setup-timeline__track"
         style={`width:${path.weight / maxPathWeight * 100}%;grid-template-columns:${gridColumns(path.groups)}`}
@@ -152,10 +180,19 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
             aria-describedby={tooltipId}
             aria-label={ariaLabel(group.steps)}
           >
-            <span>{group.kind === 'provider' ? legend.provider : ''}</span>
+            <span aria-hidden="true"></span>
           </button>
         ))}
       </div>
+      {(path.conditionalActions.length > 0 || path.providerWaits.length > 0) && (
+        <ul class="setup-timeline__additional-time">
+          {[...path.conditionalActions, ...path.providerWaits].map((step) => (
+            <li>
+              {step.title} · <strong>{durationText(step.estimate)}</strong>{step.kind !== 'provider' && ' active setup'}{step.appliesWhen && ` (${step.appliesWhen})`}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   ))}
 
@@ -180,9 +217,17 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
   .setup-timeline__swatch { display: inline-block; width: .85rem; height: .85rem; border: 1px solid #555; border-radius: .2rem; }
   .setup-timeline__swatch--agent { background: var(--brand, #0007cd); }
   .setup-timeline__swatch--manual { background: var(--brand-readable, #51a2ff); }
+  .setup-timeline__swatch--mixed,
+  .setup-timeline__item--mixed > span:first-child {
+    background: linear-gradient(90deg, var(--brand, #0007cd) 50%, var(--brand-readable, #51a2ff) 50%);
+  }
   .setup-timeline__swatch--provider { background: repeating-linear-gradient(135deg, #272727 0, #272727 4px, #444 4px, #444 8px); }
   .setup-timeline__path-group { display: flex; flex-direction: column; gap: var(--guide-space-1); }
+  .setup-timeline__path-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--guide-space-1) var(--guide-space-3); }
   .setup-timeline__path-label { margin: 0; color: #aaa; font-size: var(--guide-type-caption); font-weight: 550; line-height: 1.35; }
+  .setup-timeline__active-time { margin: 0; color: #eee; font-size: var(--guide-type-caption); font-weight: 550; font-variant-numeric: tabular-nums; }
+  .setup-timeline__additional-time { display: grid; gap: var(--guide-space-1); margin: 0; padding: 0; list-style: none; color: #aaa; font-size: var(--guide-type-caption); }
+  .setup-timeline__additional-time strong { color: #eee; }
   .setup-timeline__track { display: grid; align-items: stretch; gap: var(--guide-space-2); min-height: 2rem; }
   .setup-timeline__item { position: relative; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; cursor: help; }
   .setup-timeline__item > span:first-child {

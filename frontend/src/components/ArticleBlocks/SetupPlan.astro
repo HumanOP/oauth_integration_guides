@@ -45,7 +45,7 @@ interface PermissionReview {
 interface SetupPlan {
   id?: string;
   showLegend?: boolean;
-  legend?: { agent?: string; manual?: string; provider?: string };
+  legend?: { agent?: string; manual?: string; mixed?: string; provider?: string };
   timelineTitle?: string;
   paths?: {
     id: string;
@@ -55,7 +55,7 @@ interface SetupPlan {
       id?: string;
       number: string;
       title: string;
-      kind: 'agent' | 'manual' | 'provider';
+      kind: 'agent' | 'manual' | 'mixed' | 'provider';
       estimate?: Estimate;
       reviewEstimateRef?: string;
       dependency: string;

@@ -19,6 +19,7 @@
       "properties": {
         "agent": { "type": "string", "minLength": 1 },
         "manual": { "type": "string", "minLength": 1 },
+        "mixed": { "type": "string", "minLength": 1 },
         "provider": { "type": "string", "minLength": 1 }
       }
     },
@@ -89,9 +90,9 @@
       ],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
-        "number": { "type": "string", "minLength": 1, "description": "For agent/manual action steps, matches the numbered article action exactly. Provider waits are separate timeline items." },
-        "title": { "type": "string", "minLength": 1, "description": "For agent/manual action steps, exactly matches the numbered article step title." },
-        "kind": { "enum": ["agent", "manual", "provider"], "description": "agent: an authorized digital/browser/API agent can do the action; manual: the reader must act or approve, including a GuideStep with actor mixed; provider: an external review or wait." },
+        "number": { "type": "string", "minLength": 1, "description": "For action steps, matches the numbered article action exactly. Provider waits are separate timeline items." },
+        "title": { "type": "string", "minLength": 1, "description": "For action steps, exactly matches the numbered article step title." },
+        "kind": { "enum": ["agent", "manual", "mixed", "provider"], "description": "Agent means an authorized agent can perform the action. Manual means a person must perform it. Mixed means agent and human work form one inseparable action. Provider means an external review or wait." },
         "estimate": { "$ref": "#/$defs/estimate" },
         "reviewEstimateRef": { "type": "string", "minLength": 1 },
         "dependency": { "type": "string" },

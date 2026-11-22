@@ -59,9 +59,9 @@ export async function validatePackage(dir,slug) {
         const value=readLiteral(expression); if(!Array.isArray(value)) throw Error(`${name} must be a literal array`); return value;
       };
       const steps=readArray('steps',true), paths=readArray('paths');
-      const writtenPaths=readArray('writtenPaths',mode==='preview');
+      const writtenPaths=readArray('writtenPaths',mode==='preview' && paths.length===0);
       walkthroughValue={steps,paths,mode,writtenPaths};
-      if (mode==='preview' && !writtenPaths.length) throw Error('Setup preview needs a written setup link');
+      if (mode==='preview' && paths.length===0 && !writtenPaths.length) throw Error('Setup preview needs a written setup link');
       for (const link of writtenPaths) {
         if (typeof link?.href!=='string'||!/^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(link.href)||
             typeof link.label!=='string'||!link.label.trim()) throw Error('invalid written setup link');
@@ -141,6 +141,12 @@ export async function validatePackage(dir,slug) {
         const review = setupPlanValue.permissionReview;
         const missingEstimates = review?.permissions.filter(permission => !permission.approvalEstimate) ?? [];
         for (const route of setupPlanValue.paths ?? []) {
+          for (const step of route.steps) {
+            const mode = step.kind === 'provider' ? 'elapsed' : 'active';
+            if (step.estimate && step.estimate.mode !== mode) {
+              fail(`Timeline step "${step.title}" in ${route.id} must use a ${mode} estimate.`);
+            }
+          }
           for (const step of route.steps.filter(step => step.reviewEstimateRef)) {
             if (!review?.estimateModel || step.reviewEstimateRef !== review.id || step.kind !== 'provider' ||
                 (review.appliesToPathIds?.length && !review.appliesToPathIds.includes(route.id))) {
@@ -207,7 +213,7 @@ export async function validatePackage(dir,slug) {
     const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
     if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) fail('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
     if(!walkthroughValue) fail('A primary setup method requires an InteractiveWalkthrough');
-    if (walkthroughValue?.mode==='preview' && (
+    if (walkthroughValue?.mode==='preview' && walkthroughValue.writtenPaths.length && (
       walkthroughValue.writtenPaths.length!==primaryPaths.length ||
       primaryPaths.some((method,index)=>method.link?.href!==walkthroughValue.writtenPaths[index]?.href)
     )) fail('Setup preview written links must match the primary setup paths');
@@ -218,13 +224,17 @@ export async function validatePackage(dir,slug) {
       if (!method) continue;
       methodsBySection.delete(heading.id);
       const articleSteps=stepsBySection.get(heading.id) ?? [];
-      const timelineSteps=(method.steps||[]).filter(step=>step.kind!=='provider');
+      const allTimelineSteps=method.steps||[];
+      const timelineSteps=allTimelineSteps.filter(step=>step.kind!=='provider');
       if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered GuideStep components but ${timelineSteps.length} action timeline items`);
       for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
         const step=articleSteps[i], timed=timelineSteps[i];
         if(step.number!==String(timed.number)||step.actionTitle!==timed.title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
-        const requiredKind=step.actor==='mixed'?'manual':step.actor;
+        const requiredKind=step.actor;
         if(step.actor!=='review'&&requiredKind!==timed.kind) fail(`Primary path ${method.id} step ${step.number} must use timeline kind "${requiredKind}" for actor "${step.actor}"`);
+        if (step.actor === 'review' && allTimelineSteps[allTimelineSteps.indexOf(timed) + 1]?.kind !== 'provider') {
+          fail(`Primary path ${method.id} step ${step.number} triggers provider review and needs a Provider wait item immediately after it.`);
+        }
         const blocker=typeof timed.screenshotBlocker==='string'?timed.screenshotBlocker.trim():'';
         if(!step.screenshots.length&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs an inline GuideImage or a documented screenshotBlocker`);
       }

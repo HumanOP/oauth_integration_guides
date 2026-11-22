@@ -34,7 +34,7 @@ export const setupPlan = {
     link: { label: "Use a customer-owned OAuth app", href: "#use-your-own-oauth-app" },
     steps: [
       { number: "1", title: "Create an OAuth app", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Developer access and app details are ready.", high: "Account setup or portal navigation takes longer." }, sources: [] }, dependency: "Requires access to the provider developer settings.", parallelizableWith: [] },
-      { number: "2", title: "Choose permissions", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The scope for the verification action is known.", high: "The integration uses additional actions whose permissions need review." }, sources: ["https://example.com/docs/oauth-review"] }, dependency: "After creating the Example app.", parallelizableWith: [] },
+      { number: "2", title: "Choose permissions", kind: "mixed", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The scope for the verification action is known.", high: "The integration uses additional actions whose permissions need review." }, sources: ["https://example.com/docs/oauth-review"] }, dependency: "After creating the Example app.", parallelizableWith: [] },
       { number: "3", title: "Get the callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config form is available.", high: "Project navigation or form setup takes longer." }, sources: [] }, dependency: "After creating the provider app.", parallelizableWith: [], screenshotBlocker: "Sign in to a Composio project where you can create Auth Configs." },
       { number: "4", title: "Register the callback URL", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The exact Composio callback is available.", high: "The provider settings take longer to locate." }, sources: [] }, dependency: "Requires the provider app and callback URL.", parallelizableWith: [] },
       { number: "5", title: "Create the Composio Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The provider credentials are ready.", high: "Project navigation or configuration takes longer." }, sources: [] }, dependency: "Requires the provider client credentials and registered callback URL.", parallelizableWith: [] },
@@ -66,7 +66,7 @@ export const setupPlan = {
   <li>Have an application backend where you can start authorization for an application user.</li>
 </ul>
 <SetupPlan plan={setupPlan} view="timeline" />
-<p>For an initial test, see <a href="#use-managed-oauth">Use Composio-managed OAuth</a>.</p>
+<p>If you want to verify the integration with a test account and don’t need to register your own OAuth app, <a href="#use-managed-oauth">use Composio-managed OAuth</a>.</p>
 </section>
 
 <section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">

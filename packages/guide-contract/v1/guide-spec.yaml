@@ -86,17 +86,29 @@ research:
         say what was checked.
     - id: capture_and_classify
       instructions: >-
-        Capture the actual UI for every numbered action step in every primary
-        method when accessible, including Composio configuration, provider
-        settings, authorization, and safe verification. Put each available image
-        beside its matching written step and apply article_order.walkthrough to visual
-        player inclusion. Do not
-        skip a screenshot merely because documentation describes the action. If a
-        human-only gate or account/access blocker prevents a step, first try a safe
+        For each primary method, start from a realistic entry point for both the
+        provider and Composio. Capture the portal homepage when it helps readers
+        identify where to start. Continue through useful sign-in screens, the
+        signed-in dashboard, the page or list containing the entry control, and each
+        intermediate screen where the reader must find a control, make a choice,
+        switch products, or confirm a state. Include the screen and entry control
+        before a modal or credential form opens. Continue through configuration,
+        authorization, and safe verification. Capture a sign-in screen when it
+        helps the reader recognize the correct entry or understand a required
+        handoff, such as a provider-specific Google sign-in option, without showing
+        account identifiers. Skip generic account choosers, redirects, and loading screens
+        that provide no useful orientation. Cover every numbered action with
+        actual UI when accessible. Use multiple ordered images within a step
+        when one action spans several meaningful screens. Add a numbered step
+        only when the reader has a distinct action to complete. Put each image
+        beside its matching instruction and apply article_order.walkthrough to
+        player inclusion. Do not skip a screenshot merely because documentation
+        describes the action. If a human-only gate or account/access blocker
+        prevents a step, first try a safe
         preceding or consent screen with personal data hidden if it helps the reader
         complete that step. Title and annotate the image for the action it actually
-        shows. If no safe, relevant capture is possible, omit that step's GuideImage
-        and continue authoring. Put a concise reason in that step's setupPlan
+        shows. If live capture cannot show the required screen, apply
+        external_image_fallback and continue authoring. Put a concise reason in that step's setupPlan
         screenshotBlocker field. Reuse the same text throughout the guide when
         the blocker and remedy are the same. If a material access requirement
         changes how the reader can proceed, put one <Note label="ACCESS REQUIRED:"
@@ -113,8 +125,26 @@ research:
         captures. Never fabricate a UI or imply an inaccessible screen was observed.
         Every primary route must retain at least one safe screenshot for its walkthrough; if a
         route has none, report that it cannot be marked complete. Keep raw captures
-        and research notes only in the temporary workspace. Preserve the full
+        and research notes only in the temporary workspace. Compare the ordered
+        route trace against the captures at handoff. List missing states, the
+        blocker for each, and the written instruction that bridges the gap.
+        Preserve the full
         1600x900 viewport and use the annotation overlay to focus attention.
+
+      external_image_fallback: >-
+        Prefer live capture. When an access gate prevents capture of a useful screen,
+        check official provider or Composio documentation for an image first.
+        Consider third-party guides only if first-party material cannot fill the gap.
+        Verify the exact product, relevant controls, method, role, plan, and screen
+        state against current evidence. Use only imagery with a documented reuse
+        basis and no sensitive data. Record the local asset, source page and image
+        URLs, retrieval date, affected step, screen state, blocker, matching
+        evidence, and reuse basis in internal job metadata. Keep this separate
+        from live capture receipts. Use verified external images inline when the
+        publisher supports their provenance. They do not count toward live
+        walkthrough coverage. Keep provenance out of visible prose, captions,
+        and alt text. If no usable image or publishing support exists, use sourced
+        written instructions and record the missing screen in the handoff.
 
 content:
   article_order:
@@ -143,7 +173,11 @@ content:
         GuideImage a literal walkthroughStage chosen from provider-setup,
         composio-configuration, connection, verification, or navigation. Use
         navigation only for a safe inline image that gives context but does not show
-        an actionable setup stage. Such images remain beside their written step and
+        an actionable setup stage. Classify an entry or intermediate screen by
+        its actual setup stage when it shows a control or decision needed to
+        proceed, such as Create a new app on the provider's Apps page or opening
+        Auth Configs in the Composio project. Include these images in route order.
+        Context-only navigation images remain beside their written step and
         are omitted from the visual player. Mark each setupPlan.paths item
         requiresProviderSetup: false only when the selected route needs no provider
         setup; otherwise omit it or set it true. After annotation, the backend builds
@@ -152,8 +186,10 @@ content:
         the backend. Label it “Interactive Walkthrough” only when every primary
         route has images showing Composio configuration and connection or
         verification, plus provider setup unless `requiresProviderSetup` is false.
-        Otherwise label it “Setup preview” and link readers to the written route or
-        routes. For a single primary method, omit
+        Otherwise label it “Setup preview.” A preview with multiple primary methods
+        uses the existing “Choose your setup path” slide. Keep multi-route
+        navigation inside the player. A single-route preview may link to its
+        written procedure. For a single primary method, omit
         walkthroughPath. For multiple primary methods,
         put genuinely common screenshots in `walkthroughPath="shared"`; after
         those shared steps the player shows a route-choice screen, then continues
@@ -180,9 +216,14 @@ content:
         Keep the shared timeline under “Estimated setup time” here. When there are
         multiple primary methods, use the shared in-page links to their complete
         procedures. Keep the selector here once and explain when each route fits.
-        When Composio-managed OAuth is secondary, use one short bullet that says
-        when to choose it, such as a supported quick test, and links to setup
-        instructions.
+        When Composio-managed OAuth is secondary, place one compact callout
+        immediately below Estimated setup time and its primary route chooser,
+        if present. Start with the developer's goal and explain when the managed
+        route fits, for example, “If you want to verify the integration with a
+        test account and don’t need to register your own OAuth app, use
+        Composio-managed OAuth.” Link directly to the instructions and adapt
+        the condition to the toolkit. Keep it out of the prerequisites list, primary setup
+        timeline, and walkthrough route choices.
     - id: setup_paths
       include: always
       instructions: >-
@@ -282,17 +323,23 @@ content:
     - Put uncertainty in plain language where it affects the action; do not label routine prerequisites confirmed or unverified. Omit generic filler and avoid unsupported completion claims.
   timing_and_permissions:
     - Use one setupPlan object for the timeline and optional permission comparison. Put the timeline in Before you start and the comparison beside permission selection.
+    - The shared timeline shows each route's active setup range beside its name. Show elapsed provider waits and conditional actions separately in plain text. Describe the condition in reader terms, such as “for public apps.” Keep swatches in the legend and textures on the bars. Derive all visible ranges from setupPlan. Keep per-step detail available on hover and keyboard focus.
     - Treat entry prerequisites the reader is expected to have already satisfied as unnumbered and untimed. If the route teaches a required prerequisite action, number it in sequence and give it exactly one corresponding non-provider setupPlan item; this includes separately actionable MFA or identity steps when the guide teaches them. Every numbered action step in a primary procedure must have exactly one corresponding non-provider setupPlan item in the same order. Use the same step number and title so each timeline tooltip names the action it estimates. The timeline component may visually combine adjacent items with the same actor into one colored segment; its hover/focus tooltip must retain one row per underlying action. Keep each action's data in setupPlan. Every path links to its written section. Record the low/high range, unit, actor kind, evidence, confidence, factors, sources, dependencies, parallel work, and path applicability for each timed item. Use active mode for hands-on work.
     - If sourced timing is unavailable for hands-on work, use a low-confidence model planning estimate and explain what sets its bounds.
     - >-
-      For an applicable external wait with a defensible estimate, place an elapsed
-      provider item immediately after the action that starts it. State which users
-      it gates and what can proceed meanwhile. When no defensible range exists,
-      state that beside the triggering action and keep the prerequisite in the
-      written route without a timed wait item. Prefer provider-published timing,
-      then observed runs, dated provider-specific reports, comparable workflows,
-      and a clearly labeled model estimate. Never present a planning estimate as a
-      provider commitment.
+      Put a separate elapsed Provider wait item immediately after the action
+      that starts every applicable external review or wait. State which users
+      it gates, what can proceed meanwhile, and how to recognize approval. Use
+      the striped bar for the elapsed planning estimate and identify any
+      condition, such as public publishing. The action estimate covers active
+      preparation or submission. Use the clock only when a provider review
+      follows and has a corresponding timeline item. Prefer provider-published
+      timing, observed runs, then dated reports for the same review process.
+      Pending submissions provide lower bounds. If evidence is sparse, make
+      a broad low-confidence model estimate and record sources and what sets
+      its bounds. Match the time scale to the evidence and account for the
+      queue and any applicable follow-up. Present the result as planning
+      guidance, never a provider commitment.
     - >-
       Put approval evidence beside the relevant submission or permission choice.
       For permission review timing, prefer provider documentation, then relevant

@@ -94,10 +94,10 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/needs a visible instruction/);
 
   const mixedStepTitle = source.match(/<GuideStep id="example-step-2" title="Step 2: ([^"]+)" actor="mixed"/)[1];
-  const mixedTimeline = `number: "2", title: "${mixedStepTitle}", kind: "manual"`;
+  const mixedTimeline = `number: "2", title: "${mixedStepTitle}", kind: "mixed"`;
   assert.ok(complete.source.includes(mixedTimeline));
-  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(mixedTimeline,mixedTimeline.replace('kind: "manual"','kind: "agent"')));
-  assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use timeline kind "manual" for actor "mixed"/);
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(mixedTimeline,mixedTimeline.replace('kind: "mixed"','kind: "agent"')));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use timeline kind "mixed" for actor "mixed"/);
 
   const capturedStep = '<GuideStep id="example-step-1" title="Step 1: Create an OAuth app" actor="agent">\n';
   const readerNote = '<Note label="ACCESS REQUIRED:" text="Ask a workspace administrator for developer access before opening Apps." />\n';

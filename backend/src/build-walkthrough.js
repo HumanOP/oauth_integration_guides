@@ -52,7 +52,7 @@ function renderWalkthrough(images, plan, title, fallbackHref) {
     `title="${attributeText(title)}"`,
     `mode="${mode}"`,
   ];
-  if (!complete) {
+  if (!complete && paths.length <= 1) {
     const writtenPaths = paths.length
       ? paths.map(route => ({ href: route.link?.href, label: route.link?.label || route.label }))
       : [{ href: fallbackHref, label: 'Continue with written setup' }];
