@@ -1,6 +1,727 @@
 ---
-title: "How to connect TickTick to Composio with your own OAuth app"
+title: How to connect TickTick to Composio with your own OAuth app
 order: 41
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: base-url-for-ticktick
+    label: Base URL for TickTick
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "ticktick-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a TickTick Developer App",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ticktick"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Register Your OAuth App and Generate Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ticktick"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ticktick"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "OAuth Scopes in TickTick",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ticktick"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ticktick"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "6",
+          "title": "Create Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ticktick"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Configure Authentication Type",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ticktick"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll walk you through the process of customizing the auth config for <strong>TickTick</strong>. Let’s get started.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect TickTick to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/ticktick/01.svg", alt: "Create a TickTick Developer App — screenshot 1", title: "Create a TickTick Developer App", actor: "agent" },
+    { image: "/images/article/ticktick/02.svg", alt: "Register Your OAuth App and Generate Credentials — screenshot 1", title: "Register Your OAuth App and Generate Credentials", actor: "agent" },
+    { image: "/images/article/ticktick/03.svg", alt: "Register Your OAuth App and Generate Credentials — screenshot 2", title: "Register Your OAuth App and Generate Credentials", actor: "agent" },
+    { image: "/images/article/ticktick/04.svg", alt: "Register Your OAuth App and Generate Credentials — screenshot 3", title: "Register Your OAuth App and Generate Credentials", actor: "agent" },
+    { image: "/images/article/ticktick/05.svg", alt: "Configure Redirect URI — screenshot 1", title: "Configure Redirect URI", actor: "agent" },
+    { image: "/images/article/ticktick/06.svg", alt: "Create Auth Config — screenshot 1", title: "Create Auth Config", actor: "agent" },
+    { image: "/images/article/ticktick/07.svg", alt: "Create Auth Config — screenshot 2", title: "Create Auth Config", actor: "agent" },
+    { image: "/images/article/ticktick/08.svg", alt: "Configure Authentication Type — screenshot 1", title: "Configure Authentication Type", actor: "agent" },
+    { image: "/images/article/ticktick/09.svg", alt: "Configure Authentication Type — screenshot 2", title: "Configure Authentication Type", actor: "agent" },
+    { image: "/images/article/ticktick/10.svg", alt: "Configure Authentication Type — screenshot 3", title: "Configure Authentication Type", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-ticktick"><strong>Setting up TickTick</strong></p>
+
+<p>In this section, we’ll go through the process of creating a TickTick OAuth application.</p>
+
+
+<blockquote>
+
+<p>NOTE:</p>
+
+</blockquote>
+
+
+<p>If you already have a TickTick OAuth app and access to the <strong>Client ID</strong> and <strong>Client Secret</strong>, you can skip this section.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-ticktick-developer-app" title="Step 1: Create a TickTick Developer App" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Log in to your TickTick account.</p>
+
+</li>
+
+<li>
+
+<p>Open the TickTick Developer Console:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"https://developer.ticktick.com/"} />
+
+
+
+
+
+<GuideImage src="/images/article/ticktick/01.svg" alt="Create a TickTick Developer App — screenshot 1" walkthroughTitle="Create a TickTick Developer App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Navigate to <strong>My Apps</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>Create App</strong>.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-register-your-oauth-app-and-generate-credentials" title="Step 2: Register Your OAuth App and Generate Credentials" actor="agent">
+
+<p>While creating the app, fill in the following details:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>App Name: </strong>Example: <code>Composio-TickTick</code></p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/ticktick/02.svg" alt="Register Your OAuth App and Generate Credentials — screenshot 1" walkthroughTitle="Register Your OAuth App and Generate Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ul>
+
+<li>
+
+<p><strong>App Description: </strong>Short description of your integration</p>
+
+</li>
+
+<li>
+
+<p><strong>Redirect URI</strong></p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+
+<blockquote>
+
+<p>Important:</p>
+
+</blockquote>
+
+
+
+<ul>
+
+<li>
+
+<p>Must be HTTPS</p>
+
+</li>
+
+<li>
+
+<p>No trailing slash</p>
+
+</li>
+
+</ul>
+
+
+
+<ol>
+
+<li>
+
+<p>Save the application.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/ticktick/03.svg" alt="Register Your OAuth App and Generate Credentials — screenshot 2" walkthroughTitle="Register Your OAuth App and Generate Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Once created, TickTick will generate:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Client ID</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong></p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/ticktick/04.svg" alt="Register Your OAuth App and Generate Credentials — screenshot 3" walkthroughTitle="Register Your OAuth App and Generate Credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Copy both values and store them securely, you’ll need them shortly.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-configure-redirect-uri" title="Step 3: Configure Redirect URI" actor="agent">
+
+<p>Ensure the following redirect URI is configured in your TickTick app:</p>
+
+
+
+<GuideImage src="/images/article/ticktick/05.svg" alt="Configure Redirect URI — screenshot 1" walkthroughTitle="Configure Redirect URI" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+</GuideStep>
+
+<GuideStep id="oauth-scopes-in-ticktick" title="Step 4: OAuth Scopes in TickTick" actor="agent">
+
+<p>TickTick uses <strong>OAuth2</strong> with <strong>predefined API scopes</strong>.</p>
+
+<p>Unlike some platforms:</p>
+
+
+<ul>
+
+<li>
+
+<p>TickTick does <strong>not</strong> provide a UI to manually select scopes per request</p>
+
+</li>
+
+<li>
+
+<p>Scopes are implicitly granted based on the API endpoints accessed</p>
+
+</li>
+
+</ul>
+
+
+<p>When using <strong>Composio</strong>, scopes are handled automatically during the OAuth flow.</p>
+
+<p id="common-ticktick-api-permissions"><strong>Common TickTick API Permissions</strong></p>
+
+<p>TickTick APIs typically cover access to:</p>
+
+
+<ul>
+
+<li>
+
+<p>Tasks</p>
+
+</li>
+
+<li>
+
+<p>Projects (lists)</p>
+
+</li>
+
+<li>
+
+<p>User profile information</p>
+
+</li>
+
+</ul>
+
+
+<p>You <strong>do not need to manually configure scopes</strong> inside the TickTick dashboard.</p>
+
+
+<blockquote>
+
+<p>All required permissions are requested automatically during authorization.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth credentials ready, head to the Composio dashboard:</p>
+
+
+
+<CodeBlock language="text" code={"https://platform.composio.dev/"} />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-1-create-auth-config" title="Step 6: Create Auth Config" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/ticktick/06.svg" alt="Create Auth Config — screenshot 1" walkthroughTitle="Create Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Select <strong>TickTick</strong> from the toolkit list</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/ticktick/07.svg" alt="Create Auth Config — screenshot 2" walkthroughTitle="Create Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-configure-authentication-type" title="Step 7: Configure Authentication Type" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Ensure authentication is set to <strong>OAuth2</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/ticktick/08.svg" alt="Configure Authentication Type — screenshot 1" walkthroughTitle="Configure Authentication Type" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Enable <strong>Use your own developer authentication</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/ticktick/09.svg" alt="Configure Authentication Type — screenshot 2" walkthroughTitle="Configure Authentication Type" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create TickTick Auth Config</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/ticktick/10.svg" alt="Configure Authentication Type — screenshot 3" walkthroughTitle="Configure Authentication Type" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-ticktick">
+<h2 id="base-url-for-ticktick">Base URL for TickTick</h2>
+
+<p>All TickTick API requests are made through:</p>
+
+
+
+<CodeBlock language="text" code={"https://api.ticktick.com/open/v1/"} />
+
+
+
+<p id="how-oauth-works-with-composio"><strong>How OAuth Works with Composio</strong></p>
+
+<p>When a user connects their TickTick account:</p>
+
+
+<ul>
+
+<li>
+
+<p>Composio manages the OAuth authorisation flow</p>
+
+</li>
+
+<li>
+
+<p>TickTick prompts the user to approve access</p>
+
+</li>
+
+<li>
+
+<p>An access token is issued and securely stored by Composio</p>
+
+</li>
+
+<li>
+
+<p>Composio automatically refreshes tokens when required</p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/ticktick/11.svg" alt="Setup — screenshot 11" walkthroughTitle="Setup — screenshot 11" walkthroughStage="navigation" />
+
+
+
+<p>You <strong>do not</strong> need to manually construct authorization URLs.</p>
+
+<p id="final-step"><strong>Final Step</strong></p>
+
+<p>Once everything is set up:</p>
+
+
+<ol>
+
+<li>
+
+<p>Copy the <strong>Auth Config ID</strong> (starts with <code>ac_</code>)</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/ticktick/12.svg" alt="Setup — screenshot 12" walkthroughTitle="Setup — screenshot 12" walkthroughStage="navigation" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Store it securely using a secret manager</p>
+
+</li>
+
+<li>
+
+<p>Use it in your application code to authenticate TickTick via Composio</p>
+
+</li>
+
+</ol>
+
+</section>

@@ -1,6 +1,1336 @@
 ---
-title: "How to connect Salesforce to Composio with your own OAuth app"
+title: How to connect Salesforce to Composio with your own OAuth app
 order: 13
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 6
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: external-client-app
+    label: Use a Salesforce External Client App
+  - id: connected-app
+    label: Use a Salesforce Connected App
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "salesforce-setup-time",
+  "paths": [
+    {
+      "id": "external-client-app",
+      "label": "Use a Salesforce External Client App",
+      "link": {
+        "label": "Use a Salesforce External Client App",
+        "href": "#external-client-app"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Salesforce Developer Account (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step",
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "2",
+          "title": "Create an External Client App",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "For an External Client App"
+        },
+        {
+          "number": "3",
+          "title": "Enable OAuth Settings",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Add Composio’s IPs to the Refresh Token IP Allowlist (optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        },
+        {
+          "title": "Salesforce IP allowlist propagation",
+          "kind": "provider",
+          "number": "wait",
+          "dependency": "Add the Composio IPs to the allowlist.",
+          "parallelizableWith": [],
+          "appliesWhen": "When enabling the refresh token IP allowlist",
+          "estimate": {
+            "low": 30,
+            "high": 45,
+            "unit": "minute",
+            "mode": "elapsed",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "Lower end of the range stated in the original guide.",
+              "high": "Upper end of the range stated in the original guide."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          }
+        },
+        {
+          "number": "5",
+          "title": "Create the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Connect your Salesforce account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    },
+    {
+      "id": "connected-app",
+      "label": "Use a Salesforce Connected App",
+      "link": {
+        "label": "Use a Salesforce Connected App",
+        "href": "#connected-app"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Salesforce Developer Account (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step",
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "2",
+          "title": "Option B: Connected Apps",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 12,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add Composio’s IPs to the Refresh Token IP Allowlist (optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        },
+        {
+          "title": "Salesforce IP allowlist propagation",
+          "kind": "provider",
+          "number": "wait",
+          "dependency": "Add the Composio IPs to the allowlist.",
+          "parallelizableWith": [],
+          "appliesWhen": "When enabling the refresh token IP allowlist",
+          "estimate": {
+            "low": 30,
+            "high": 45,
+            "unit": "minute",
+            "mode": "elapsed",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "Lower end of the range stated in the original guide.",
+              "high": "Upper end of the range stated in the original guide."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          }
+        },
+        {
+          "number": "4",
+          "title": "Create the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Connect your Salesforce account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/salesforce"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll share the process for customizing the auth config for Salesforce using <strong>External Client Apps</strong>. So, let’s begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Salesforce to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[]}
+  paths={[{ id: "external-client-app", label: "Use a Salesforce External Client App", href: "#external-client-app", steps: [{ image: "/images/article/salesforce/01.svg", alt: "Create an External Client App — screenshot 1", title: "Create an External Client App", actor: "agent" }, { image: "/images/article/salesforce/02.svg", alt: "Create an External Client App — screenshot 2", title: "Create an External Client App", actor: "agent" }, { image: "/images/article/salesforce/03.svg", alt: "Create an External Client App — screenshot 3", title: "Create an External Client App", actor: "agent" }, { image: "/images/article/salesforce/04.svg", alt: "Enable OAuth Settings — screenshot 1", title: "Enable OAuth Settings", actor: "agent" }, { image: "/images/article/salesforce/05.svg", alt: "Enable OAuth Settings — screenshot 2", title: "Enable OAuth Settings", actor: "agent" }, { image: "/images/article/salesforce/06.svg", alt: "Enable OAuth Settings — screenshot 3", title: "Enable OAuth Settings", actor: "agent" }, { image: "/images/article/salesforce/07.svg", alt: "Enable OAuth Settings — screenshot 4", title: "Enable OAuth Settings", actor: "agent" }, { image: "/images/article/salesforce/08.svg", alt: "Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected", title: "Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected", actor: "agent" }, { image: "/images/article/salesforce/09.svg", alt: "Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses", title: "Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses", actor: "agent" }, { image: "/images/article/salesforce/16.svg", alt: "Composio dashboard home with Auth Configs in the left sidebar", title: "Composio dashboard home with Auth Configs in the left sidebar", actor: "agent" }, { image: "/images/article/salesforce/17.svg", alt: "Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search", title: "Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search", actor: "agent" }, { image: "/images/article/salesforce/18.svg", alt: "Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown", title: "Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown", actor: "agent" }, { image: "/images/article/salesforce/19.svg", alt: "New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button", title: "New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button", actor: "agent" }, { image: "/images/article/salesforce/20.svg", alt: "Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)", title: "Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)", actor: "manual" }, { image: "/images/article/salesforce/21.svg", alt: "Salesforce consent screen listing requested permissions with Deny and Allow buttons", title: "Salesforce consent screen listing requested permissions with Deny and Allow buttons", actor: "manual" }, { image: "/images/article/salesforce/22.svg", alt: "Composio auth config showing a connected Salesforce account with Active status", title: "Composio auth config showing a connected Salesforce account with Active status", actor: "manual" }] },
+    { id: "connected-app", label: "Use a Salesforce Connected App", href: "#connected-app", steps: [{ image: "/images/article/salesforce/10.svg", alt: "Option B: Connected Apps — screenshot 1", title: "Option B: Connected Apps", actor: "agent" }, { image: "/images/article/salesforce/11.svg", alt: "Option B: Connected Apps — screenshot 2", title: "Option B: Connected Apps", actor: "agent" }, { image: "/images/article/salesforce/12.svg", alt: "Option B: Connected Apps — screenshot 3", title: "Option B: Connected Apps", actor: "agent" }, { image: "/images/article/salesforce/13.svg", alt: "Option B: Connected Apps — screenshot 4", title: "Option B: Connected Apps", actor: "agent" }, { image: "/images/article/salesforce/14.svg", alt: "Option B: Connected Apps — screenshot 5", title: "Option B: Connected Apps", actor: "agent" }, { image: "/images/article/salesforce/15.svg", alt: "Option B: Connected Apps — screenshot 6", title: "Option B: Connected Apps", actor: "agent" }, { image: "/images/article/salesforce/08.svg", alt: "Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected", title: "Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected", actor: "agent" }, { image: "/images/article/salesforce/09.svg", alt: "Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses", title: "Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses", actor: "agent" }, { image: "/images/article/salesforce/16.svg", alt: "Composio dashboard home with Auth Configs in the left sidebar", title: "Composio dashboard home with Auth Configs in the left sidebar", actor: "agent" }, { image: "/images/article/salesforce/17.svg", alt: "Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search", title: "Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search", actor: "agent" }, { image: "/images/article/salesforce/18.svg", alt: "Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown", title: "Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown", actor: "agent" }, { image: "/images/article/salesforce/19.svg", alt: "New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button", title: "New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button", actor: "agent" }, { image: "/images/article/salesforce/20.svg", alt: "Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)", title: "Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)", actor: "manual" }, { image: "/images/article/salesforce/21.svg", alt: "Salesforce consent screen listing requested permissions with Deny and Allow buttons", title: "Salesforce consent screen listing requested permissions with Deny and Allow buttons", actor: "manual" }, { image: "/images/article/salesforce/22.svg", alt: "Composio auth config showing a connected Salesforce account with Active status", title: "Composio auth config showing a connected Salesforce account with Active status", actor: "manual" }] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p><strong>NOTE: Composio ingress IPs</strong>. Composio connects to Salesforce from these IP addresses:</p>
+<ul>
+
+<li>
+
+<p><code>52.72.72.59</code></p>
+
+</li>
+
+<li>
+
+<p><code>54.243.138.89</code></p>
+
+</li>
+
+<li>
+
+<p><code>54.224.131.195</code></p>
+
+</li>
+
+<li>
+
+<p><code>34.233.50.61</code></p>
+
+</li>
+
+</ul>
+<p>Add them to your allowlists if you use either of these Salesforce settings:</p>
+<ul>
+
+<li>
+
+<p><strong>Enforce Refresh Token IP Allowlist</strong> (in your External Client App or Connected App OAuth settings): add these IPs to the allowlist and wait 30–45 minutes before enabling it. Otherwise, token refreshes fail with “IP restricted by the app developer”.</p>
+
+</li>
+
+<li>
+
+<p><strong>Login IP Ranges or Network Access trusted IPs</strong>: add these IPs, or set the app’s <strong>IP Relaxation</strong> policy to suit your setup.</p>
+
+</li>
+
+</ul>
+
+</blockquote>
+
+
+<p id="setting-up-salesforce"><strong>Setting up Salesforce</strong></p>
+
+<p>In this section, we’ll go through the process of setting up Salesforce and creating an External Client App for OAuth 2.0 Web Server flow (authorization code grant).</p>
+
+
+<blockquote>
+
+<p><strong>NOTE</strong>: If you already have a Salesforce account, you can skip the first step.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="external-client-app">
+<h2 id="external-client-app">Use a Salesforce External Client App</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-salesforce-developer-account-optional" title="Step 1: Create a Salesforce Developer Account (Optional)" actor="agent">
+
+<p>If you don’t already have one, create a <a href="https://developer.salesforce.com/signup">Salesforce Developer account</a>.</p>
+
+<p>This gives you a sandbox environment (Dev Org) where you can safely configure your apps. If you’re following along in your own Salesforce account you can also launch that instead.</p>
+
+</GuideStep>
+
+</div>
+
+<p id="option-a-external-client-apps-default-for-new-orgs"><strong>Option A: External Client Apps (default for new orgs)</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-2a-create-an-external-client-app" title="Step 2: Create an External Client App" actor="agent">
+
+<p>Once your org is ready, you can create an <strong>External Client App</strong> to generate the OAuth Client ID and Client Secret.</p>
+
+
+<ol>
+
+<li>
+
+<p>Log in to your Salesforce org.</p>
+
+</li>
+
+<li>
+
+<p>Click the <strong>gear icon</strong> → <strong>Setup</strong>.</p>
+
+</li>
+
+<li>
+
+<p>In the Quick Find box, search for <strong>App Manager</strong> and click it.</p>
+
+<GuideImage src="/images/article/salesforce/01.svg" alt="Create an External Client App — screenshot 1" walkthroughTitle="Create an External Client App" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>Click <strong>New External Client App</strong> in the top-right corner.</p>
+
+<GuideImage src="/images/article/salesforce/02.svg" alt="Create an External Client App — screenshot 2" walkthroughTitle="Create an External Client App" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+</li>
+
+</ol>
+
+
+<p>Fill in the basic info:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>App Name:</strong> <code>Customer Order Status</code> (or any name for your integration)</p>
+
+</li>
+
+<li>
+
+<p><strong>API Name:</strong> auto-fills from the name (<code>Customer_Order_Status</code>)</p>
+
+</li>
+
+<li>
+
+<p><strong>Contact Email:</strong> your email</p>
+
+</li>
+
+<li>
+
+<p><strong>Distribution State:</strong> keep as <strong>Local</strong></p>
+
+</li>
+
+<li>
+
+<p>(Optional) Add a logo and description</p>
+
+<GuideImage src="/images/article/salesforce/03.svg" alt="Create an External Client App — screenshot 3" walkthroughTitle="Create an External Client App" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+<GuideStep id="step-3a-enable-oauth-settings" title="Step 3: Enable OAuth Settings" actor="agent">
+
+<p>Now expand <strong>OAuth Settings</strong> and configure the app for OAuth:</p>
+
+
+<ol>
+
+<li>
+
+<p>Check <strong>Enable OAuth</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Add a <strong>Callback URL</strong>. For Composio, use either of these (use the same one as the <strong>Redirect URI</strong> in your Composio auth config):</p>
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+</li>
+
+<li>
+
+<p>Select OAuth Scopes. Common ones include:</p>
+<ul>
+
+<li>
+
+<p><strong>Full access (full)</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Access and manage your data (api)</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Perform requests on your behalf at any time (refresh\_token, offline\_access)</strong></p>
+
+</li>
+
+<li>
+
+<p>(Optional) <strong>OpenID</strong> for ID tokens</p>
+
+<GuideImage src="/images/article/salesforce/04.svg" alt="Enable OAuth Settings — screenshot 1" walkthroughTitle="Enable OAuth Settings" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+</li>
+
+</ul>
+
+</li>
+
+<li>
+
+<p>In the <strong>Security</strong> section:</p>
+<ul>
+
+<li>
+
+<p>Keep <strong>Require Secret for Web Server Flow</strong> checked.</p>
+
+</li>
+
+<li>
+
+<p>Keep <strong>Require Secret for Refresh Token Flow</strong> checked.</p>
+
+</li>
+
+<li>
+
+<p>Uncheck <strong>Require PKCE</strong> (unless you want PKCE).</p>
+
+<GuideImage src="/images/article/salesforce/05.svg" alt="Enable OAuth Settings — screenshot 2" walkthroughTitle="Enable OAuth Settings" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+</li>
+
+</ul>
+
+</li>
+
+<li>
+
+<p>Save the app.</p>
+
+</li>
+
+</ol>
+
+
+<p>You’ll now have a <strong>Client ID (Consumer Key)</strong> and <strong>Client Secret (Consumer Secret)</strong>. You can find them in the Settings tab → OAuth Settings, and then go to the <strong>Consumer Key and Secret</strong> page.</p>
+
+
+
+<GuideImage src="/images/article/salesforce/06.svg" alt="Enable OAuth Settings — screenshot 3" walkthroughTitle="Enable OAuth Settings" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+
+
+
+
+<GuideImage src="/images/article/salesforce/07.svg" alt="Enable OAuth Settings — screenshot 4" walkthroughTitle="Enable OAuth Settings" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3a-optional-add-composios-ips-to-the-refresh-token-ip-allowlist" title="Step 4: Add Composio’s IPs to the Refresh Token IP Allowlist (optional)" actor="agent">
+
+<p>If your org turns on <strong>Enforce Refresh Token IP Allowlist</strong>, Salesforce accepts refresh-token requests only from IPs on the allowlist. Composio uses the refresh token to keep your connection active, so you need to add Composio’s IPs. Otherwise the connection works at first, then fails when the access token expires with “IP restricted by the app developer”.</p>
+
+
+<ol>
+
+<li>
+
+<p>In Setup, search <strong>External Client App Manager</strong> in Quick Find and open it.</p>
+
+</li>
+
+<li>
+
+<p>Find your app, click the dropdown arrow at the end of its row, and choose <strong>Edit Settings</strong>.</p>
+
+<GuideImage src="/images/article/salesforce/08.svg" alt="Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected" walkthroughTitle="Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>Expand <strong>OAuth Settings</strong>. If <strong>Enforce Refresh Token IP Allowlist</strong> is checked, scroll to <strong>Refresh Token IP Allowlist</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>+</strong> and add each of these IPs, using the same value for <strong>Start IP Address</strong> and <strong>End IP Address</strong>:</p>
+<ul>
+
+<li>
+
+<p><code>54.224.131.195</code></p>
+
+</li>
+
+<li>
+
+<p><code>54.243.138.89</code></p>
+
+</li>
+
+<li>
+
+<p><code>52.72.72.59</code></p>
+
+</li>
+
+<li>
+
+<p><code>34.233.50.61</code></p>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/salesforce/09.svg" alt="Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses" walkthroughTitle="Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses" walkthroughStage="provider-setup" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Save</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+<blockquote>
+
+<p><strong>NOTE</strong>: Add the IPs and wait 30–45 minutes before you turn on <strong>Enforce Refresh Token IP Allowlist</strong>. If the checkbox is unchecked, you can skip this step. Some orgs also require <strong>Limit Idle Refresh Token Time-to-Live (TTL) to 30 Days</strong>; in those orgs, a connection unused for 30 days expires and must be reconnected.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-4-create-the-auth-config-in-composio" title="Step 5: Create the Auth Config in Composio" actor="agent">
+
+<p>With your Client ID and Client Secret ready, open the <a href="https://dashboard.composio.dev/">Composio dashboard</a>.</p>
+
+
+<ol>
+
+<li>
+
+<p>Sign in, choose your project from the <strong>Projects</strong> menu, and click <strong>Auth Configs</strong> in the left sidebar.</p>
+
+<GuideImage src="/images/article/salesforce/16.svg" alt="Composio dashboard home with Auth Configs in the left sidebar" walkthroughTitle="Composio dashboard home with Auth Configs in the left sidebar" walkthroughStage="composio-configuration" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Create</strong>, search for <code>salesforce</code>, and choose <strong>Salesforce</strong>. Don’t pick Salesforce Data 360 or Salesforce Service Cloud; those are separate toolkits.</p>
+
+<GuideImage src="/images/article/salesforce/17.svg" alt="Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search" walkthroughTitle="Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search" walkthroughStage="composio-configuration" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>Make sure <strong>OAuth 2.0</strong> is selected, name the config if asked, and choose <strong>Your Own Credentials</strong>.</p>
+
+</li>
+
+<li>
+
+<p>In the <strong>Credentials</strong> section, fill in:</p>
+<ul>
+
+<li>
+
+<p><strong>Client ID</strong>: the Consumer Key from your Salesforce app.</p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong>: the Consumer Secret from your Salesforce app.</p>
+
+</li>
+
+<li>
+
+<p><strong>Redirect URI</strong>: the dashboard fills in <code>https://backend.composio.dev/api/v1/auth-apps/add</code>. Add this URL as a <strong>Callback URL</strong> in your Salesforce app. To use <code>https://backend.composio.dev/api/v3/toolkits/auth/callback</code> instead, click the pencil icon and change it. Whichever one you choose, use the same URL here and in Salesforce.</p>
+
+</li>
+
+<li>
+
+<p><strong>Scopes</strong>: default scopes are pre-filled. Most apps don’t need to change them.</p>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/salesforce/18.svg" alt="Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown" walkthroughTitle="Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown" walkthroughStage="composio-configuration" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong>. The new auth config opens with its ID (<code>ac_...</code>). Copy it to use in your app code.</p>
+
+<GuideImage src="/images/article/salesforce/19.svg" alt="New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button" walkthroughTitle="New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button" walkthroughStage="composio-configuration" walkthroughPath="external-client-app" />
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-5-connect-your-salesforce-account" title="Step 6: Connect your Salesforce account" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>In the auth config panel, click <strong>Connect Account</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Fill in the connection form, then click <strong>Connect Account</strong>:</p>
+<ul>
+
+<li>
+
+<p><strong>Salesforce Subdomain</strong>: the part of your Salesforce URL before <code>.salesforce.com</code>. Most orgs can keep the default <code>login</code>; Composio detects your real instance after you sign in. If your org requires My Domain login, enter the My Domain part, for example <code>acme.my</code> for <code>acme.my.salesforce.com</code> (find it in Setup by searching <strong>My Domain</strong>). For a sandbox, enter <code>test</code>.</p>
+
+</li>
+
+<li>
+
+<p><strong>Instance endpoint</strong>: the Salesforce API version path. Keep the default <code>/services/data/v67.0</code> unless your org needs a different API version.</p>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/salesforce/20.svg" alt="Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)" walkthroughTitle="Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)" walkthroughStage="connection" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>Sign in to Salesforce if asked, review the permissions, and click <strong>Allow</strong>.</p>
+
+<GuideImage src="/images/article/salesforce/21.svg" alt="Salesforce consent screen listing requested permissions with Deny and Allow buttons" walkthroughTitle="Salesforce consent screen listing requested permissions with Deny and Allow buttons" walkthroughStage="connection" walkthroughPath="external-client-app" />
+
+</li>
+
+<li>
+
+<p>You’re sent back to the dashboard, where the new connected account shows as <strong>Active</strong>.</p>
+
+<GuideImage src="/images/article/salesforce/22.svg" alt="Composio auth config showing a connected Salesforce account with Active status" walkthroughTitle="Composio auth config showing a connected Salesforce account with Active status" walkthroughStage="connection" walkthroughPath="external-client-app" />
+
+</li>
+
+</ol>
+
+
+
+<blockquote>
+
+<p><strong>NOTE</strong>: Salesforce allows only 5 approvals per user for each app. If the consent screen says you have granted access 5 times, clicking <strong>Allow</strong> revokes your oldest approval, which disconnects that older Composio connection. To keep it, click <strong>Deny</strong> and revoke an approval you no longer need first.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="connected-app">
+<h2 id="connected-app">Use a Salesforce Connected App</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-salesforce-developer-account-optional-2" title="Step 1: Create a Salesforce Developer Account (Optional)" actor="agent">
+
+<p>If you don’t already have one, create a <a href="https://developer.salesforce.com/signup">Salesforce Developer account</a>.</p>
+
+<p>This gives you a sandbox environment (Dev Org) where you can safely configure your apps. If you’re following along in your own Salesforce account you can also launch that instead.</p>
+
+</GuideStep>
+
+<GuideStep id="option-b-connected-apps" title="Step 2: Option B: Connected Apps" actor="agent">
+
+<p>You can also create the traditional Connected Apps with Salesforce. To enable it:</p>
+
+
+<ul>
+
+<li>
+
+<p>Search External in Quick Find → Open External Client App Settings</p>
+
+<GuideImage src="/images/article/salesforce/10.svg" alt="Option B: Connected Apps — screenshot 1" walkthroughTitle="Option B: Connected Apps" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Enable Allow creation of Connected Apps → New Connected App</p>
+
+<GuideImage src="/images/article/salesforce/11.svg" alt="Option B: Connected Apps — screenshot 2" walkthroughTitle="Option B: Connected Apps" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+</li>
+
+</ul>
+
+
+<p>Then,</p>
+
+
+<ol>
+
+<li>
+
+<p>Fill in:</p>
+<ul>
+
+<li>
+
+<p>Connected App Name (API Name auto-fills)</p>
+
+</li>
+
+<li>
+
+<p>Contact Email</p>
+
+</li>
+
+<li>
+
+<p>Optional: logo, description, phone and icon</p>
+
+<GuideImage src="/images/article/salesforce/12.svg" alt="Option B: Connected Apps — screenshot 3" walkthroughTitle="Option B: Connected Apps" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+</li>
+
+</ul>
+
+</li>
+
+<li>
+
+<p>Expand API (Enable OAuth Settings) → check Enable OAuth</p>
+<ul>
+
+<li>
+
+<p>Callback URL: use either of these (use the same one as the <strong>Redirect URI</strong> in your Composio auth config):</p>
+
+</li>
+
+</ul>
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+<ul>
+
+<li>
+
+<p><strong>OAuth Scopes (recommended/required):</strong></p>
+<ul>
+
+<li>
+
+<p>Access the identity URL service (id, profile, email, address, phone)</p>
+
+</li>
+
+<li>
+
+<p>Access unique user identifiers (openid)</p>
+
+</li>
+
+<li>
+
+<p>Access and manage data (api, web)</p>
+
+</li>
+
+<li>
+
+<p>Access Connect REST API resources (chatter_api)</p>
+
+</li>
+
+<li>
+
+<p>Full access (full)</p>
+
+</li>
+
+<li>
+
+<p>Perform requests on your behalf (refresh_token, offline_access)</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/salesforce/13.svg" alt="Option B: Connected Apps — screenshot 4" walkthroughTitle="Option B: Connected Apps" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+
+<ul>
+
+<li>
+
+<p>Under OAuth Policies</p>
+<ul>
+
+<li>
+
+<p>Enable Web Server Flow</p>
+
+</li>
+
+<li>
+
+<p>Enable Refresh Token Flow</p>
+
+</li>
+
+<li>
+
+<p>Enable Client Credentials flow </p>
+
+</li>
+
+<li>
+
+<p>Enable Authorisation Code and credentials flow</p>
+
+</li>
+
+<li>
+
+<p>Enable token exchange flow </p>
+
+</li>
+
+<li>
+
+<p>Require Secret for Token Exchange Flow</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+<p>Save the Connected App. Salesforce may take ~10 minutes to fully provision it.</p>
+
+<p>Once done:</p>
+
+
+<ul>
+
+<li>
+
+<p>Go back to App Manager.</p>
+
+</li>
+
+<li>
+
+<p>Find your app → click the dropdown → View.</p>
+
+<GuideImage src="/images/article/salesforce/14.svg" alt="Option B: Connected Apps — screenshot 5" walkthroughTitle="Option B: Connected Apps" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Click Manage Consumer Details (you may need to verify identity).</p>
+
+</li>
+
+<li>
+
+<p>Copy the Consumer Key (Client ID) and Consumer Secret.</p>
+
+<GuideImage src="/images/article/salesforce/15.svg" alt="Option B: Connected Apps — screenshot 6" walkthroughTitle="Option B: Connected Apps" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+<GuideStep id="step-3a-optional-add-composios-ips-to-the-refresh-token-ip-allowlist-2" title="Step 3: Add Composio’s IPs to the Refresh Token IP Allowlist (optional)" actor="agent">
+
+<p>If your org turns on <strong>Enforce Refresh Token IP Allowlist</strong>, Salesforce accepts refresh-token requests only from IPs on the allowlist. Composio uses the refresh token to keep your connection active, so you need to add Composio’s IPs. Otherwise the connection works at first, then fails when the access token expires with “IP restricted by the app developer”.</p>
+
+
+<ol>
+
+<li>
+
+<p>In Setup, search <strong>External Client App Manager</strong> in Quick Find and open it.</p>
+
+</li>
+
+<li>
+
+<p>Find your app, click the dropdown arrow at the end of its row, and choose <strong>Edit Settings</strong>.</p>
+
+<GuideImage src="/images/article/salesforce/08.svg" alt="Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected" walkthroughTitle="Salesforce External Client App Manager with the app row dropdown open and Edit Settings selected" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Expand <strong>OAuth Settings</strong>. If <strong>Enforce Refresh Token IP Allowlist</strong> is checked, scroll to <strong>Refresh Token IP Allowlist</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>+</strong> and add each of these IPs, using the same value for <strong>Start IP Address</strong> and <strong>End IP Address</strong>:</p>
+<ul>
+
+<li>
+
+<p><code>54.224.131.195</code></p>
+
+</li>
+
+<li>
+
+<p><code>54.243.138.89</code></p>
+
+</li>
+
+<li>
+
+<p><code>52.72.72.59</code></p>
+
+</li>
+
+<li>
+
+<p><code>34.233.50.61</code></p>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/salesforce/09.svg" alt="Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses" walkthroughTitle="Salesforce OAuth settings with Enforce Refresh Token IP Allowlist checked and the Refresh Token IP Allowlist containing Composio’s four IP addresses" walkthroughStage="provider-setup" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Save</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+<blockquote>
+
+<p><strong>NOTE</strong>: Add the IPs and wait 30–45 minutes before you turn on <strong>Enforce Refresh Token IP Allowlist</strong>. If the checkbox is unchecked, you can skip this step. Some orgs also require <strong>Limit Idle Refresh Token Time-to-Live (TTL) to 30 Days</strong>; in those orgs, a connection unused for 30 days expires and must be reconnected.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-4-create-the-auth-config-in-composio-2" title="Step 4: Create the Auth Config in Composio" actor="agent">
+
+<p>With your Client ID and Client Secret ready, open the <a href="https://dashboard.composio.dev/">Composio dashboard</a>.</p>
+
+
+<ol>
+
+<li>
+
+<p>Sign in, choose your project from the <strong>Projects</strong> menu, and click <strong>Auth Configs</strong> in the left sidebar.</p>
+
+<GuideImage src="/images/article/salesforce/16.svg" alt="Composio dashboard home with Auth Configs in the left sidebar" walkthroughTitle="Composio dashboard home with Auth Configs in the left sidebar" walkthroughStage="composio-configuration" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Create</strong>, search for <code>salesforce</code>, and choose <strong>Salesforce</strong>. Don’t pick Salesforce Data 360 or Salesforce Service Cloud; those are separate toolkits.</p>
+
+<GuideImage src="/images/article/salesforce/17.svg" alt="Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search" walkthroughTitle="Create Auth Config dialog in the Composio dashboard with Salesforce selected in the toolkit search" walkthroughStage="composio-configuration" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Make sure <strong>OAuth 2.0</strong> is selected, name the config if asked, and choose <strong>Your Own Credentials</strong>.</p>
+
+</li>
+
+<li>
+
+<p>In the <strong>Credentials</strong> section, fill in:</p>
+<ul>
+
+<li>
+
+<p><strong>Client ID</strong>: the Consumer Key from your Salesforce app.</p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong>: the Consumer Secret from your Salesforce app.</p>
+
+</li>
+
+<li>
+
+<p><strong>Redirect URI</strong>: the dashboard fills in <code>https://backend.composio.dev/api/v1/auth-apps/add</code>. Add this URL as a <strong>Callback URL</strong> in your Salesforce app. To use <code>https://backend.composio.dev/api/v3/toolkits/auth/callback</code> instead, click the pencil icon and change it. Whichever one you choose, use the same URL here and in Salesforce.</p>
+
+</li>
+
+<li>
+
+<p><strong>Scopes</strong>: default scopes are pre-filled. Most apps don’t need to change them.</p>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/salesforce/18.svg" alt="Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown" walkthroughTitle="Salesforce auth config form with Your Own Credentials selected, Client ID and Client Secret filled in, and the Redirect URI shown" walkthroughStage="composio-configuration" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong>. The new auth config opens with its ID (<code>ac_...</code>). Copy it to use in your app code.</p>
+
+<GuideImage src="/images/article/salesforce/19.svg" alt="New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button" walkthroughTitle="New Salesforce auth config open in the Composio dashboard with its ID and the Connect Account button" walkthroughStage="composio-configuration" walkthroughPath="connected-app" />
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-5-connect-your-salesforce-account-2" title="Step 5: Connect your Salesforce account" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>In the auth config panel, click <strong>Connect Account</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Fill in the connection form, then click <strong>Connect Account</strong>:</p>
+<ul>
+
+<li>
+
+<p><strong>Salesforce Subdomain</strong>: the part of your Salesforce URL before <code>.salesforce.com</code>. Most orgs can keep the default <code>login</code>; Composio detects your real instance after you sign in. If your org requires My Domain login, enter the My Domain part, for example <code>acme.my</code> for <code>acme.my.salesforce.com</code> (find it in Setup by searching <strong>My Domain</strong>). For a sandbox, enter <code>test</code>.</p>
+
+</li>
+
+<li>
+
+<p><strong>Instance endpoint</strong>: the Salesforce API version path. Keep the default <code>/services/data/v67.0</code> unless your org needs a different API version.</p>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/salesforce/20.svg" alt="Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)" walkthroughTitle="Connect Account dialog asking for Salesforce Subdomain (login) and Instance endpoint (/services/data/v67.0)" walkthroughStage="connection" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>Sign in to Salesforce if asked, review the permissions, and click <strong>Allow</strong>.</p>
+
+<GuideImage src="/images/article/salesforce/21.svg" alt="Salesforce consent screen listing requested permissions with Deny and Allow buttons" walkthroughTitle="Salesforce consent screen listing requested permissions with Deny and Allow buttons" walkthroughStage="connection" walkthroughPath="connected-app" />
+
+</li>
+
+<li>
+
+<p>You’re sent back to the dashboard, where the new connected account shows as <strong>Active</strong>.</p>
+
+<GuideImage src="/images/article/salesforce/22.svg" alt="Composio auth config showing a connected Salesforce account with Active status" walkthroughTitle="Composio auth config showing a connected Salesforce account with Active status" walkthroughStage="connection" walkthroughPath="connected-app" />
+
+</li>
+
+</ol>
+
+
+
+<blockquote>
+
+<p><strong>NOTE</strong>: Salesforce allows only 5 approvals per user for each app. If the consent screen says you have granted access 5 times, clicking <strong>Allow</strong> revokes your oldest approval, which disconnects that older Composio connection. To keep it, click <strong>Deny</strong> and revoke an approval you no longer need first.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+</section>

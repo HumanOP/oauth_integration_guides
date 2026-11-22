@@ -1,6 +1,675 @@
 ---
-title: "How to connect HighLevel Location to Composio with your own OAuth app"
+title: How to connect HighLevel Location to Composio with your own OAuth app
 order: 36
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 5
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: base-url-for-the-highlevel-api
+    label: Base URL for the HighLevel API
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "highlevel-location-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Before you begin",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/highlevel_location"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "2",
+          "title": "Create a Marketplace App",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/highlevel_location"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add the Redirect URL",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/highlevel_location"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Choose Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/highlevel_location"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Generate Your Client Keys",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/highlevel_location"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Create a HighLevel Location Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/highlevel_location"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Connect Your HighLevel Sub-Account",
+          "kind": "manual",
+          "estimate": {
+            "low": 4,
+            "high": 11,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/highlevel_location"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to create your own app in the HighLevel Marketplace, get its OAuth credentials, and use them to set up a custom auth config for the <strong>HighLevel Location</strong> toolkit in Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect HighLevel Location to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/highlevel_location/01.svg", alt: "My apps page in the HighLevel Marketplace with the Create app button", title: "My apps page in the HighLevel Marketplace with the Create app button", actor: "agent" },
+    { image: "/images/article/highlevel_location/02.svg", alt: "Start from scratch form with Private, Sub-Account, Everyone and White-label selected", title: "Start from scratch form with Private, Sub-Account, Everyone and White-label selected", actor: "agent" },
+    { image: "/images/article/highlevel_location/03.svg", alt: "Composio redirect URL added under Added redirect URLs", title: "Composio redirect URL added under Added redirect URLs", actor: "agent" },
+    { image: "/images/article/highlevel_location/04.svg", alt: "locations.readonly scope selected in the Scopes section", title: "locations.readonly scope selected in the Scopes section", actor: "agent" },
+    { image: "/images/article/highlevel_location/05.svg", alt: "Client keys section under Manage, Secrets", title: "Client keys section under Manage, Secrets", actor: "agent" },
+    { image: "/images/article/highlevel_location/06.svg", alt: "Add a client key dialog", title: "Add a client key dialog", actor: "agent" },
+    { image: "/images/article/highlevel_location/07.svg", alt: "Auth Configs page with the Create button", title: "Auth Configs page with the Create button", actor: "agent" },
+    { image: "/images/article/highlevel_location/08.svg", alt: "Create Auth Config search results showing HighLevel Location", title: "Create Auth Config search results showing HighLevel Location", actor: "agent" },
+    { image: "/images/article/highlevel_location/09.svg", alt: "Config Name field", title: "Config Name field", actor: "agent" },
+    { image: "/images/article/highlevel_location/10.svg", alt: "OAuth 2.0 selected with Client id and Client secret fields", title: "OAuth 2.0 selected with Client id and Client secret fields", actor: "agent" },
+    { image: "/images/article/highlevel_location/11.svg", alt: "Redirect URI and selected scopes in the Composio auth config", title: "Redirect URI and selected scopes in the Composio auth config", actor: "agent" },
+    { image: "/images/article/highlevel_location/12.svg", alt: "Connect Account button on the auth config", title: "Connect Account button on the auth config", actor: "manual" },
+    { image: "/images/article/highlevel_location/13.svg", alt: "HighLevel sign-in page", title: "HighLevel sign-in page", actor: "manual" },
+    { image: "/images/article/highlevel_location/14.svg", alt: "Select Sub-Account window", title: "Select Sub-Account window", actor: "manual" },
+    { image: "/images/article/highlevel_location/15.svg", alt: "Sub-account selected with Continue enabled", title: "Sub-account selected with Continue enabled", actor: "manual" },
+    { image: "/images/article/highlevel_location/16.svg", alt: "Install confirmation page with Allow and install button", title: "Install confirmation page with Allow and install button", actor: "manual" },
+    { image: "/images/article/highlevel_location/17.svg", alt: "Active connected account in Composio", title: "Active connected account in Composio", actor: "manual" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>HighLevel</strong>, helping agencies and businesses automate their CRM. With Composio, developers can build agents that work with contacts, conversations, calendars, opportunities, and other sub-account data as part of automated workflows.</p><p>Access is always limited to the scopes approved during installation, so each sub-account stays in full control of its data.</p>
+
+</blockquote>
+
+
+<p id="overview"><strong>Overview</strong></p>
+
+<p>The Location toolkit connects to a single <strong>sub-account</strong> (HighLevel calls these “locations”). If you need agency-wide access instead, use the HighLevel Agency guide instead.</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Estimated time:</strong> about 10 minutes</p>
+
+</li>
+
+<li>
+
+<p><strong>Difficulty:</strong> Beginner, no code required</p>
+
+</li>
+
+</ul>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="before-you-begin" title="Step 1: Before you begin" actor="agent">
+
+<p>Make sure you have:</p>
+
+
+<ul>
+
+<li>
+
+<p>A HighLevel account with access to at least one <strong>sub-account</strong>.</p>
+
+</li>
+
+<li>
+
+<p>A HighLevel <a href="https://marketplace.gohighlevel.com/">Marketplace developer account</a> (free to create).</p>
+
+</li>
+
+<li>
+
+<p>A <a href="https://dashboard.composio.dev/">Composio account</a> with a project.</p>
+
+</li>
+
+</ul>
+
+
+
+<blockquote>
+
+<p><strong>TIP: </strong>Keep the HighLevel Marketplace and the Composio Dashboard open in two browser tabs. You’ll copy values between them.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-1-create-your-highlevel-marketplace-app"><strong>Part 1: Create your HighLevel Marketplace app</strong></p>
+
+
+<blockquote>
+
+<p><strong>NOTE: </strong>Already have a Marketplace app that targets sub-accounts, with its Client ID and Client Secret? Skip to <strong>Part 2</strong>.</p>
+
+</blockquote>
+
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-marketplace-app" title="Step 2: Create a Marketplace App" actor="agent">
+
+<p><strong>1. </strong>Sign in to the <a href="https://marketplace.gohighlevel.com/">HighLevel Marketplace</a>, click <strong>My apps</strong> in the top menu, then click <strong>Create app</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/01.svg" alt="My apps page in the HighLevel Marketplace with the Create app button" walkthroughTitle="My apps page in the HighLevel Marketplace with the Create app button" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>In the <strong>Start from scratch</strong> window, fill in the fields exactly as shown below:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>App name:</strong> any name you’ll recognize, for example <code>Composio Location Guide</code>.</p>
+
+</li>
+
+<li>
+
+<p><strong>App type:</strong> <strong>Private</strong> for testing and small pilots, or <strong>Public</strong> if you plan to list the app.</p>
+
+</li>
+
+<li>
+
+<p><strong>Who is the target user of the app?</strong> <strong>Sub-Account</strong>. This is required for the Location toolkit.</p>
+
+</li>
+
+<li>
+
+<p><strong>Who can install the app?</strong> <strong>Everyone</strong>.</p>
+
+</li>
+
+<li>
+
+<p><strong>Listing type:</strong> <strong>White-label (Recommended)</strong>.</p>
+
+</li>
+
+</ul>
+
+
+<p><strong>3. </strong>Click <strong>Create app</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/02.svg" alt="Start from scratch form with Private, Sub-Account, Everyone and White-label selected" walkthroughTitle="Start from scratch form with Private, Sub-Account, Everyone and White-label selected" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p><strong>IMPORTANT: </strong>Private apps are meant for small pilots. If a private app is active in more than 5 external agencies, new installs are blocked until you publish it.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-add-the-redirect-url" title="Step 3: Add the Redirect URL" actor="agent">
+
+<p><strong>1. </strong>In your new app, open <strong>Advanced Settings → Auth</strong> from the left sidebar.</p>
+
+<p><strong>2. </strong>In the <strong>Redirect URL</strong> field, paste the Composio callback URL below:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+<p><strong>3. </strong>Click <strong>+ Add</strong>. The URL now appears under <strong>Added redirect URLs</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/03.svg" alt="Composio redirect URL added under Added redirect URLs" walkthroughTitle="Composio redirect URL added under Added redirect URLs" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p><strong>IMPORTANT: </strong>This URL must match the <strong>Redirect URI</strong> in your Composio auth config (Step 5) character for character. Even a missing slash will cause the connection to fail.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-3-choose-scopes" title="Step 4: Choose Scopes" actor="agent">
+
+<p>Scopes decide what your app is allowed to read or change. Customers must approve every scope when they install the app, so request only what you need.</p>
+
+<p><strong>1. </strong>On the same <strong>Auth</strong> page, scroll down to <strong>Scopes</strong>.</p>
+
+<p><strong>2. </strong>Type a scope name in <strong>Search scopes</strong>, for example <code>locations.readonly</code>.</p>
+
+<p><strong>3. </strong>Tick the checkbox next to each scope you need. The counter at the top shows how many scopes are selected.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/04.svg" alt="locations.readonly scope selected in the Scopes section" walkthroughTitle="locations.readonly scope selected in the Scopes section" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p><strong>NOTE: </strong>You’ll see a message like “8 scopes unavailable”. That’s expected: because the target user is Sub-Account, Agency-only scopes are hidden. Write down the scopes you pick, as you’ll select the same ones in Composio.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-4-generate-your-client-keys" title="Step 5: Generate Your Client Keys" actor="agent">
+
+<p><strong>1. </strong>In the left sidebar, open <strong>Manage → Secrets</strong>.</p>
+
+<p><strong>2. </strong>In the <strong>Client keys</strong> section, click <strong>+ Add</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/05.svg" alt="Client keys section under Manage, Secrets" walkthroughTitle="Client keys section under Manage, Secrets" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Enter a <strong>Name</strong> for the key, for example <code>Composio Location Guide</code>, and click <strong>Add</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/06.svg" alt="Add a client key dialog" walkthroughTitle="Add a client key dialog" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Copy the <strong>Client ID</strong> and <strong>Client secret</strong> from the new row and keep them somewhere safe.</p>
+
+
+<blockquote>
+
+<p><strong>SECURITY: </strong>Treat the Client secret like a password. Never share it publicly or commit it to a code repository.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-create-the-auth-config-in-composio"><strong>Part 2: Create the auth config in Composio</strong></p>
+
+<p>With your Client ID and Client secret ready, open the <a href="https://dashboard.composio.dev/">Composio Dashboard</a>.</p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-5-create-a-highlevel-location-auth-config" title="Step 6: Create a HighLevel Location Auth Config" actor="agent">
+
+<p><strong>1. </strong>In the left sidebar, click <a href="https://dashboard.composio.dev/~/project/auth-configs">Auth Configs</a>, then click <strong>+ Create</strong> in the top-right corner.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/07.svg" alt="Auth Configs page with the Create button" walkthroughTitle="Auth Configs page with the Create button" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>In the search box, type <code>HighLevel</code> and select <strong>HighLevel Location</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/08.svg" alt="Create Auth Config search results showing HighLevel Location" walkthroughTitle="Create Auth Config search results showing HighLevel Location" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p><strong>NOTE: </strong>You’ll see three HighLevel toolkits. Pick <strong>HighLevel Location</strong>, not HighLevel Agency or HighLevel MCP.</p>
+
+</blockquote>
+
+
+<p><strong>3. </strong>Enter a <strong>Config Name</strong>, for example <code>HighLevel Location Guide</code>, and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/09.svg" alt="Config Name field" walkthroughTitle="Config Name field" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>. Then paste your <strong>Client id</strong> and <strong>Client secret</strong> from Step 4.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/10.svg" alt="OAuth 2.0 selected with Client id and Client secret fields" walkthroughTitle="OAuth 2.0 selected with Client id and Client secret fields" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>5. </strong>Scroll down and check that the <strong>Redirect URI</strong> shows <code>https://backend.composio.dev/api/v1/auth-apps/add</code>. It must match the URL you added in Step 2.</p>
+
+<p><strong>6. </strong>Open the <strong>Scopes</strong> dropdown and select the same scopes you chose in Step 3.</p>
+
+<p><strong>7. </strong>Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/11.svg" alt="Redirect URI and selected scopes in the Composio auth config" walkthroughTitle="Redirect URI and selected scopes in the Composio auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-6-connect-your-highlevel-sub-account" title="Step 7: Connect Your HighLevel Sub-Account" actor="manual">
+
+<p><strong>1. </strong>Open your new auth config and click <strong>+ Connect Account</strong>. Open the link that Composio generates.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/12.svg" alt="Connect Account button on the auth config" walkthroughTitle="Connect Account button on the auth config" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Sign in to HighLevel with your email and password, or with Google.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/13.svg" alt="HighLevel sign-in page" walkthroughTitle="HighLevel sign-in page" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>In the <strong>Select Sub-Account</strong> window, tick the sub-account you want to connect.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/14.svg" alt="Select Sub-Account window" walkthroughTitle="Select Sub-Account window" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Click <strong>Continue</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/15.svg" alt="Sub-account selected with Continue enabled" walkthroughTitle="Sub-account selected with Continue enabled" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>5. </strong>On the <strong>Install confirmation</strong> page, review the app name, location, and requested permissions, then click <strong>Allow &amp; install</strong>.</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/16.svg" alt="Install confirmation page with Allow and install button" walkthroughTitle="Install confirmation page with Allow and install button" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>6. </strong>You’re sent back to Composio. Your connected account now appears under <strong>Accounts</strong> with an <strong>Active</strong> status. 🎉</p>
+
+
+
+<GuideImage src="/images/article/highlevel_location/17.svg" alt="Active connected account in Composio" walkthroughTitle="Active connected account in Composio" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-the-highlevel-api">
+<h2 id="base-url-for-the-highlevel-api">Base URL for the HighLevel API</h2>
+
+<p>All HighLevel API calls are made via:</p>
+
+
+
+<CodeBlock language="text" code={"https://services.leadconnectorhq.com/"} />
+
+
+
+<p>That’s it! Your <strong>HighLevel Location + Composio OAuth integration</strong> is ready. Copy the Auth Config ID (<code>ac_...</code>) from the auth config page and use it in your code or secret manager.</p>
+
+<p id="troubleshooting"><strong>Troubleshooting</strong></p>
+
+
+<ul>
+
+<li>
+
+<p><strong>“Redirect URI mismatch” error:</strong> the URL in HighLevel (Step 2) and in Composio (Step 5) must be identical, including <code>https://</code> and no trailing spaces.</p>
+
+</li>
+
+<li>
+
+<p><strong>No sub-accounts listed when connecting:</strong> make sure the app’s target user is <strong>Sub-Account</strong> and that the HighLevel user you signed in with has access to at least one sub-account.</p>
+
+</li>
+
+<li>
+
+<p><strong>“Insufficient permissions” when running an action:</strong> the action needs a scope you didn’t select. Add it in HighLevel (Step 3) and in Composio, then reconnect the account.</p>
+
+</li>
+
+<li>
+
+<p><strong>Installs blocked:</strong> a private app active in more than 5 external agencies can’t be installed again until you publish it.</p>
+
+</li>
+
+</ul>
+
+
+<p id="revoking-access"><strong>Revoking Access</strong></p>
+
+<p>You can disconnect HighLevel at any time:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>In Composio:</strong> open the auth config under <strong>Auth Configs</strong> and delete the connected account, or disable the auth config.</p>
+
+</li>
+
+<li>
+
+<p><strong>In HighLevel:</strong> uninstall the app from the sub-account’s installed Marketplace apps. This immediately revokes its access.</p>
+
+</li>
+
+</ul>
+
+
+<p><strong>Disclaimer: </strong><em>Composio uses AI and may make mistakes, so please review important outputs and confirm sensitive actions.</em></p>
+</section>

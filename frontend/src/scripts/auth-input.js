@@ -25,7 +25,7 @@ const categoryButtons = [...document.querySelectorAll('[data-guide-category]')];
 const resultCounts = [...document.querySelectorAll('[data-guide-count]')];
 const resetButtons = [...document.querySelectorAll('[data-reset-guide-filter]')];
 const mobileResetContainer = document.querySelector('[data-mobile-reset-container]');
-const compactViewport = window.matchMedia('(max-width: 40rem)');
+const compactViewport = window.matchMedia('(width < 48rem)');
 let activeCategory = 'Popular';
 let activeSearchRows = null;
 const ignoredHostParts = new Set([
@@ -48,6 +48,11 @@ function fitLogoChoices() {
 
   // Start with the complete row, then hide trailing choices until it fits.
   logoChoices.forEach(button => { button.hidden = false; });
+  logoList.classList.add('is-overflowing');
+  if (logoList.scrollWidth <= logoList.clientWidth) {
+    logoList.classList.remove('is-overflowing');
+    return;
+  }
   let lastVisible = logoChoices.length - 1;
   while (lastVisible >= 0 && logoList.scrollWidth > logoList.clientWidth) {
     logoChoices[lastVisible].hidden = true;
@@ -149,7 +154,7 @@ function openToolkit(toolkit) {
       button.setAttribute('aria-pressed', String(selected));
     });
     renderGuideDirectory();
-    guide.querySelector('.auth-app-method')?.focus();
+    guide.querySelector('.auth-app-card__link')?.focus();
     return;
   }
   const requestUrl = new URL('/auth/request-guide', window.location.origin);
@@ -216,7 +221,7 @@ async function handleGuideSearch() {
       button.setAttribute('aria-pressed', String(selected));
     });
     renderGuideDirectory();
-    row.querySelector('.auth-app-method')?.focus();
+    row.querySelector('.auth-app-card__link')?.focus();
     return;
   }
 
@@ -267,7 +272,10 @@ categoryButtons.forEach(button => {
 
 providerInput?.addEventListener('input', updateInputState);
 updateResponsivePlaceholder();
-compactViewport.addEventListener('change', updateResponsivePlaceholder);
+compactViewport.addEventListener('change', () => {
+  updateResponsivePlaceholder();
+  fitLogoChoices();
+});
 providerInput?.addEventListener('keydown', event => {
   if (event.key === 'Enter') {
     event.preventDefault();

@@ -1,6 +1,143 @@
 ---
-title: "How to connect HubSpot to Composio with your own OAuth app"
+title: How to connect HubSpot to Composio with your own OAuth app
 order: 2
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+readTime: 6
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-own-oauth-app
+    label: Use your own OAuth app
+  - id: set-up-hubspot
+    label: Set up HubSpot
+  - id: configure-composio
+    label: Configure Composio
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "hubspot-setup-time",
+  paths: [{
+    id: "own-oauth",
+    label: "Use your own OAuth app",
+    link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" },
+    steps: [
+      { number: "1", title: "Create a HubSpot developer account", kind: "agent", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You already have a HubSpot account and can open the developer portal.", high: "You need to create an account or complete sign-in checks." }, sources: ["https://developers.hubspot.com/get-started"] }, dependency: "Access to a HubSpot account.", parallelizableWith: [], screenshotBlocker: "The original guide has no screenshot for developer account creation." },
+      { number: "2", title: "Create a public app and generate OAuth credentials", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The developer account is ready and app details are available.", high: "You need to gather and enter the app name, description, logo, and support information." }, sources: ["https://developers.hubspot.com/get-started"] }, dependency: "A HubSpot developer account.", parallelizableWith: [] },
+      { number: "3", title: "Set the authorized redirect URI", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The app's Auth tab is open.", high: "You need to locate the Redirect URLs section and check the callback value." }, sources: ["https://developers.hubspot.com/get-started"] }, dependency: "A HubSpot public app.", parallelizableWith: [] },
+      { number: "4", title: "Create a HubSpot Auth Config", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The correct Composio project is open.", high: "You need to locate the project and HubSpot toolkit." }, sources: ["https://platform.composio.dev"] }, dependency: "Access to the Composio project where the Auth Config will live.", parallelizableWith: [] },
+      { number: "5", title: "Add the OAuth credentials and choose scopes", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Client ID and Client Secret are available and the default scopes are suitable.", high: "You need to review and customize the scopes for your integration." }, sources: ["https://platform.composio.dev"] }, dependency: "A HubSpot public app and its Client ID and Client Secret.", parallelizableWith: [] },
+      { number: "6", title: "Set the HubSpot API base URL and save the Auth Config", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Base URL field is open.", high: "You need to check the saved settings and copy the Auth Config ID." }, sources: ["https://platform.composio.dev"] }, dependency: "The HubSpot Auth Config form is open.", parallelizableWith: [], screenshotBlocker: "The original guide has no screenshot showing the Base URL field or saving the form." },
+    ],
+  }],
+};
+
+<p>In this guide, I will share the process for customising the auth config for HubSpot. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect HubSpot to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/hubspot/apps.svg", alt: "HubSpot Apps page with the Create app button", title: "HubSpot: Open Apps and create an app", actor: "agent" },
+    { image: "/images/article/hubspot/app-details.svg", alt: "HubSpot public app details form", title: "HubSpot: Enter the public app details", actor: "agent" },
+    { image: "/images/article/hubspot/credentials.svg", alt: "HubSpot Auth settings with Client ID and Client Secret values obscured", title: "HubSpot: Find the OAuth credentials", actor: "agent" },
+    { image: "/images/article/hubspot/redirect-url.svg", alt: "HubSpot Redirect URLs field with the Composio callback URL", title: "HubSpot: Set the authorized redirect URL", actor: "agent" },
+    { image: "/images/article/hubspot/auth-configs.svg", alt: "Composio Auth Configs page with the Create Auth Config button", title: "Composio: Open Auth Configs and create a config", actor: "agent" },
+    { image: "/images/article/hubspot/select-hubspot.svg", alt: "Composio HubSpot Auth Config form with OAuth2 selected", title: "Composio: Select HubSpot and OAuth2", actor: "agent" },
+    { image: "/images/article/hubspot/own-credentials.svg", alt: "Composio Auth Config form with Use your own developer credentials enabled", title: "Composio: Choose your own developer credentials", actor: "agent" },
+    { image: "/images/article/hubspot/manage-auth-config.svg", alt: "Composio HubSpot Manage Auth Config tab with scopes and the obscured Auth Config ID", title: "Composio: Open Manage Auth Config", actor: "agent" },
+    { image: "/images/article/hubspot/credential-fields.svg", alt: "Composio Client ID and Client Secret fields with values obscured", title: "Composio: Enter the HubSpot credentials", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>A developer account is required because you’ll need to create a public app, which must be linked to a developer account to work with the HubSpot API.</li>
+  <li>Access to the Composio project where you can create Auth Configs.</li>
+</ul>
+<blockquote><p><strong>NOTE:</strong> If you already have a HubSpot developer account, a public app, and access to the Client ID and Client Secret, you can skip to Step 3.</p></blockquote>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own OAuth app</h2>
+
+<h3 id="set-up-hubspot">Set up HubSpot</h3>
+
+<p>In this section, we’ll go through the process of setting up HubSpot and creating a developer account.</p>
+<div className="guide-step-list">
+<GuideStep id="hubspot-create-developer-account" title="Step 1: Create a HubSpot developer account" actor="agent">
+<p>Visit the <a href="https://developers.hubspot.com/get-started">HubSpot developer portal</a> and create a new developer account.</p>
+</GuideStep>
+
+<GuideStep id="hubspot-create-public-app" title="Step 2: Create a public app and generate OAuth credentials" actor="agent">
+<p>Once your developer account is ready, you can create a public app and generate the OAuth Client ID and Client Secret.</p>
+<ol>
+  <li><p>Navigate to your app developer account.</p></li>
+  <li><p>Navigate to <strong>Apps</strong> in the main navigation bar.</p></li>
+  <li><p>In the top-right corner, click <strong>Create App</strong>.</p></li>
+</ol>
+<GuideImage src="/images/article/hubspot/apps.svg" alt="HubSpot Apps page with the Create app button" walkthroughTitle="HubSpot: Open Apps and create an app" walkthroughStage="provider-setup" />
+<p>Enter your app details, including name, description, logo, and support information. These details will be shown to users when they authenticate your app with their HubSpot account.</p>
+<GuideImage src="/images/article/hubspot/app-details.svg" alt="HubSpot public app details form" walkthroughTitle="HubSpot: Enter the public app details" walkthroughStage="provider-setup" />
+<p>Now, you'll need the OAuth credentials. Click on the <strong>Auth</strong> tab and copy the Client ID and Client Secret.</p>
+<GuideImage src="/images/article/hubspot/credentials.svg" alt="HubSpot Auth settings with Client ID and Client Secret values obscured" walkthroughTitle="HubSpot: Find the OAuth credentials" walkthroughStage="provider-setup" />
+</GuideStep>
+
+<GuideStep id="hubspot-set-redirect-uri" title="Step 3: Set the authorized redirect URI" actor="agent">
+<p>You’ll also need to configure the Authorized Redirect URI to point to Composio’s callback URL.</p>
+<p>In the Redirect URLs section (just below the Client ID and Client Secret), add the following URL:</p>
+```
+https://backend.composio.dev/api/v3/toolkits/auth/callback
+```
+<GuideImage src="/images/article/hubspot/redirect-url.svg" alt="HubSpot Redirect URLs field with the Composio callback URL" walkthroughTitle="HubSpot: Set the authorized redirect URL" walkthroughStage="provider-setup" />
+<p>That’s all you need to set up on the HubSpot side.</p>
+</GuideStep>
+</div>
+
+<h3 id="configure-composio">Configure Composio</h3>
+
+<p>With your OAuth credentials ready, navigate to the <a href="https://platform.composio.dev" target="_blank">Composio dashboard </a>to configure the authentication settings for HubSpot.</p>
+<div className="guide-step-list">
+<GuideStep id="hubspot-create-auth-config" title="Step 4: Create a HubSpot Auth Config" actor="agent">
+<ol><li><p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p></li></ol>
+<GuideImage src="/images/article/hubspot/auth-configs.svg" alt="Composio Auth Configs page with the Create Auth Config button" walkthroughTitle="Composio: Open Auth Configs and create a config" walkthroughStage="composio-configuration" />
+<p>In the sidebar that opens, choose HubSpot for the toolkit. Stick with all the default settings for now, as we'll configure it shortly.</p>
+<p>Ensure the authentication is set to <strong>OAuth2</strong> and not <strong>Bearer Token</strong>.</p>
+<GuideImage src="/images/article/hubspot/select-hubspot.svg" alt="Composio HubSpot Auth Config form with OAuth2 selected" walkthroughTitle="Composio: Select HubSpot and OAuth2" walkthroughStage="composio-configuration" />
+<p>Also, make sure to check "<strong>Use your own developer authentication</strong>" because that's the main purpose.</p>
+<p>Then, simply click <strong>Create Hubspot Auth Config</strong>.</p>
+<GuideImage src="/images/article/hubspot/own-credentials.svg" alt="Composio Auth Config form with Use your own developer credentials enabled" walkthroughTitle="Composio: Choose your own developer credentials" walkthroughStage="composio-configuration" />
+</GuideStep>
+
+<GuideStep id="hubspot-configure-auth-fields" title="Step 5: Add the OAuth credentials and choose scopes" actor="agent">
+<p>Once you have the auth config for HubSpot set up, go to the <strong>Manage Auth Config</strong> tab, where you can fill in the auth config fields.</p>
+<GuideImage src="/images/article/hubspot/manage-auth-config.svg" alt="Composio HubSpot Manage Auth Config tab with scopes and the obscured Auth Config ID" walkthroughTitle="Composio: Open Manage Auth Config" walkthroughStage="composio-configuration" />
+<ol><li><p>Paste the Client ID and Client Secret you just copied from HubSpot into their respective fields.</p></li></ol>
+<GuideImage src="/images/article/hubspot/credential-fields.svg" alt="Composio Client ID and Client Secret fields with values obscured" walkthroughTitle="Composio: Enter the HubSpot credentials" walkthroughStage="composio-configuration" />
+<p>You can also customise the auth scopes if needed. Default scopes are already pre-filled for most apps.</p>
+</GuideStep>
+
+<GuideStep id="hubspot-set-base-url" title="Step 6: Set the HubSpot API base URL and save the Auth Config" actor="agent">
+<p>Finally, set the Base URL to:</p>
+```
+https://api.hubapi.com
+```
+<p>This is the endpoint for all HubSpot API calls.</p>
+<p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+<p>Your custom HubSpot auth config is now ready to go! 🚀</p>
+</GuideStep>
+</div>
+</section>

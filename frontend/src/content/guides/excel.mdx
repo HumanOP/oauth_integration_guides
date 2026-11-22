@@ -1,6 +1,576 @@
 ---
-title: "How to connect Excel to Composio"
+title: How to connect Excel to Composio
 order: 31
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - managed-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: managed-oauth
+    label: Use Composio-managed OAuth
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "excel-setup-time",
+  "paths": [
+    {
+      "id": "managed-oauth",
+      "label": "Use Composio-managed OAuth",
+      "link": {
+        "label": "Use Composio-managed OAuth",
+        "href": "#managed-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an Auth Config and Select Excel",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Choose Composio Managed OAuth",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Connect Your Microsoft Account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Confirm the Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ],
+      "requiresProviderSetup": false
+    },
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register an App in Microsoft Entra ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the Client ID and Create a Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add Microsoft Graph Delegated Permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create the Auth Config with Your Own Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Connect and Review the Requested Access",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Confirm the Custom Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/excel"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect Excel to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Excel to Composio"
+  mode="walkthrough"
+  steps={[]}
+  paths={[{ id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#managed-oauth", steps: [{ image: "/images/article/excel/01.svg", alt: "Composio Auth Configs with Create", title: "Composio Auth Configs with Create", actor: "agent" }, { image: "/images/article/excel/02.svg", alt: "Excel in the toolkit picker", title: "Excel in the toolkit picker", actor: "agent" }, { image: "/images/article/excel/03.svg", alt: "Name the Excel managed auth config", title: "Name the Excel managed auth config", actor: "agent" }, { image: "/images/article/excel/04.svg", alt: "Excel OAuth 2.0 and Composio Managed options", title: "Excel OAuth 2.0 and Composio Managed options", actor: "agent" }, { image: "/images/article/excel/05.svg", alt: "Three selected workbook-example scopes", title: "Three selected workbook-example scopes", actor: "agent" }, { image: "/images/article/excel/06.svg", alt: "Connect Account on the Excel managed auth config", title: "Connect Account on the Excel managed auth config", actor: "manual" }, { image: "/images/article/excel/07.svg", alt: "Microsoft account picker for Excel managed OAuth", title: "Microsoft account picker for Excel managed OAuth", actor: "manual" }, { image: "/images/article/excel/08.svg", alt: "Successful Excel managed OAuth callback", title: "Successful Excel managed OAuth callback", actor: "manual" }, { image: "/images/article/excel/09.svg", alt: "Excel managed connected account showing Active", title: "Excel managed connected account showing Active", actor: "agent" }] },
+    { id: "own-oauth", label: "Use your own OAuth app", href: "#own-oauth", steps: [{ image: "/images/article/excel/10.svg", alt: "Microsoft app registration with Web and the original v1 redirect", title: "Microsoft app registration with Web and the original v1 redirect", actor: "agent" }, { image: "/images/article/excel/11.svg", alt: "App Overview with identifiers censored", title: "App Overview with identifiers censored", actor: "agent" }, { image: "/images/article/excel/12.svg", alt: "Certificates and secrets with New client secret", title: "Certificates and secrets with New client secret", actor: "agent" }, { image: "/images/article/excel/13.svg", alt: "Client-secret description and expiry", title: "Client-secret description and expiry", actor: "agent" }, { image: "/images/article/excel/14.svg", alt: "Client-secret Value and Secret ID censored", title: "Client-secret Value and Secret ID censored", actor: "agent" }, { image: "/images/article/excel/15.svg", alt: "API permissions with Add a permission", title: "API permissions with Add a permission", actor: "agent" }, { image: "/images/article/excel/16.svg", alt: "Microsoft Graph in the API picker", title: "Microsoft Graph in the API picker", actor: "agent" }, { image: "/images/article/excel/17.svg", alt: "Microsoft Graph delegated permission option", title: "Microsoft Graph delegated permission option", actor: "agent" }, { image: "/images/article/excel/18.svg", alt: "Selected Files.ReadWrite delegated permission", title: "Selected Files.ReadWrite delegated permission", actor: "agent" }, { image: "/images/article/excel/19.svg", alt: "Configured Files.ReadWrite permission details", title: "Configured Files.ReadWrite permission details", actor: "agent" }, { image: "/images/article/excel/20.svg", alt: "Name the Excel custom auth config", title: "Name the Excel custom auth config", actor: "agent" }, { image: "/images/article/excel/21.svg", alt: "Excel custom OAuth credential inputs", title: "Excel custom OAuth credential inputs", actor: "agent" }, { image: "/images/article/excel/22.svg", alt: "Original Composio redirect and the three workbook-example scopes", title: "Original Composio redirect and the three workbook-example scopes", actor: "agent" }, { image: "/images/article/excel/23.svg", alt: "Connect Account on the custom Excel configuration", title: "Connect Account on the custom Excel configuration", actor: "manual" }, { image: "/images/article/excel/24.svg", alt: "Microsoft account picker for custom Excel OAuth", title: "Microsoft account picker for custom Excel OAuth", actor: "manual" }, { image: "/images/article/excel/25.svg", alt: "Custom Excel app file-access consent review", title: "Custom Excel app file-access consent review", actor: "manual" }, { image: "/images/article/excel/26.svg", alt: "Connected account showing verified Active status", title: "Connected account showing verified Active status", actor: "agent" }] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Excel</strong> so they can read and update workbooks stored in OneDrive and SharePoint. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="managed-oauth">
+<h2 id="managed-oauth">Use Composio-managed OAuth</h2>
+
+<p id="part-1-connect-excel-with-composio-managed-oauth"><strong>Part 1: Connect Excel with Composio Managed OAuth</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-auth-config-and-select-excel" title="Step 1: Create an Auth Config and Select Excel" actor="agent">
+
+<p><strong>1.</strong> Open the Composio platform, go to <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/01.svg" alt="Composio Auth Configs with Create" walkthroughTitle="Composio Auth Configs with Create" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>Excel</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/02.svg" alt="Excel in the toolkit picker" walkthroughTitle="Excel in the toolkit picker" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-choose-composio-managed-oauth" title="Step 2: Choose Composio Managed OAuth" actor="agent">
+
+<p><strong>1.</strong> Enter a <strong>Config Name</strong>, such as <code>Excel Managed Guide</code>, and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/03.svg" alt="Name the Excel managed auth config" walkthroughTitle="Name the Excel managed auth config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2.</strong> Choose <strong>OAuth 2.0</strong> and <strong>Composio Managed</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/04.svg" alt="Excel OAuth 2.0 and Composio Managed options" walkthroughTitle="Excel OAuth 2.0 and Composio Managed options" walkthroughStage="verification" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>3.</strong> Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+<p><strong>Permission reference.</strong> For workbook operations such as listing worksheets, Microsoft requires <code>Files.ReadWrite</code>, even for that read operation. <code>User.Read</code> supports profile access and <code>offline_access</code> continued access. Other workflows can need additional permissions. Choose for your own workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/graph/api/workbook-list-worksheets?view=graph-rest-1.0">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/excel/05.svg" alt="Three selected workbook-example scopes" walkthroughTitle="Three selected workbook-example scopes" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-connect-your-microsoft-account" title="Step 3: Connect Your Microsoft Account" actor="manual">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/06.svg" alt="Connect Account on the Excel managed auth config" walkthroughTitle="Connect Account on the Excel managed auth config" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2.</strong> Select the Microsoft account that can access your workbook and sign in.</p>
+
+
+
+<GuideImage src="/images/article/excel/07.svg" alt="Microsoft account picker for Excel managed OAuth" walkthroughTitle="Microsoft account picker for Excel managed OAuth" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>3.</strong> If Microsoft requests permissions, review them before accepting. Tenant policy may require administrator approval. Existing authorization can skip the permissions prompt. Wait for the successful Composio connection page.</p>
+
+
+
+<GuideImage src="/images/article/excel/08.svg" alt="Successful Excel managed OAuth callback" walkthroughTitle="Successful Excel managed OAuth callback" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-confirm-the-connected-account-is-active" title="Step 4: Confirm the Connected Account Is Active" actor="agent">
+
+<p><strong>1.</strong> Return to the auth config’s <strong>Connected Accounts</strong> tab and check <strong>Active</strong> on the account row. The auth config’s <strong>Enabled</strong> state is separate from the connected-account status.</p>
+
+
+
+<GuideImage src="/images/article/excel/09.svg" alt="Excel managed connected account showing Active" walkthroughTitle="Excel managed connected account showing Active" walkthroughStage="verification" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-2-use-your-own-oauth-credentials"><strong>Part 2: Use your own OAuth credentials</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-an-app-in-microsoft-entra-id" title="Step 1: Register an App in Microsoft Entra ID" actor="agent">
+
+<p><strong>1.</strong> In the Azure portal, open <strong>App registrations</strong> and choose <strong>New registration</strong>. Give the app a descriptive name and choose supported account types for your deployment. The screenshot allows organizational and personal Microsoft accounts for reuse across Microsoft services. With Composio’s default common sign-in endpoint, use an audience that allows the accounts you intend to connect.</p>
+
+<p><strong>2.</strong> Select <strong>Web</strong> and register Composio’s original callback exactly, then click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/excel/10.svg" alt="Microsoft app registration with Web and the original v1 redirect" walkthroughTitle="Microsoft app registration with Web and the original v1 redirect" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-client-id-and-create-a-client-secret" title="Step 2: Copy the Client ID and Create a Client Secret" actor="agent">
+
+<p><strong>1.</strong> On <strong>Overview</strong>, copy the <strong>Application (client) ID</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/11.svg" alt="App Overview with identifiers censored" walkthroughTitle="App Overview with identifiers censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/12.svg" alt="Certificates and secrets with New client secret" walkthroughTitle="Certificates and secrets with New client secret" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Add a description, choose an expiry matching your rotation policy and click <strong>Add</strong>. The example uses 180 days. Rotate before expiry.</p>
+
+
+
+<GuideImage src="/images/article/excel/13.svg" alt="Client-secret description and expiry" walkthroughTitle="Client-secret description and expiry" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Copy the secret <strong>Value</strong> immediately and store it privately. Use the Value, not the Secret ID. Azure does not reveal the full Value on later visits. Keep public client flows disabled for this confidential Web client.</p>
+
+
+
+<GuideImage src="/images/article/excel/14.svg" alt="Client-secret Value and Secret ID censored" walkthroughTitle="Client-secret Value and Secret ID censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-microsoft-graph-delegated-permissions" title="Step 3: Add Microsoft Graph Delegated Permissions" actor="agent">
+
+<p><strong>1.</strong> Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/15.svg" alt="API permissions with Add a permission" walkthroughTitle="API permissions with Add a permission" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Select <strong>Microsoft Graph</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/16.svg" alt="Microsoft Graph in the API picker" walkthroughTitle="Microsoft Graph in the API picker" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Choose <strong>Delegated permissions</strong>, so the app acts for the signed-in user.</p>
+
+
+
+<GuideImage src="/images/article/excel/17.svg" alt="Microsoft Graph delegated permission option" walkthroughTitle="Microsoft Graph delegated permission option" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/18.svg" alt="Selected Files.ReadWrite delegated permission" walkthroughTitle="Selected Files.ReadWrite delegated permission" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>5.</strong> Review your configured permissions. If you reuse an app, preserve permissions relied on by its other integrations and align the Composio selection with your own workflow.</p>
+
+
+
+<GuideImage src="/images/article/excel/19.svg" alt="Configured Files.ReadWrite permission details" walkthroughTitle="Configured Files.ReadWrite permission details" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-create-the-auth-config-with-your-own-credentials" title="Step 4: Create the Auth Config with Your Own Credentials" actor="agent">
+
+<p><strong>1.</strong> In Composio, create an auth config for <strong>Excel</strong>. Enter a name, such as <code>Excel Custom Guide</code>, and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/20.svg" alt="Name the Excel custom auth config" walkthroughTitle="Name the Excel custom auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Choose <strong>OAuth 2.0</strong> and <strong>Your Own Credentials</strong>. Enter the app’s <strong>Client id</strong> and client-secret <strong>Value</strong>. The screenshot leaves those inputs empty for privacy.</p>
+
+
+
+<GuideImage src="/images/article/excel/21.svg" alt="Excel custom OAuth credential inputs" walkthroughTitle="Excel custom OAuth credential inputs" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Keep the <strong>Redirect URI</strong> identical to the registered Web callback. Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/22.svg" alt="Original Composio redirect and the three workbook-example scopes" walkthroughTitle="Original Composio redirect and the three workbook-example scopes" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-connect-and-review-the-requested-access" title="Step 5: Connect and Review the Requested Access" actor="manual">
+
+<p><strong>1.</strong> Open the custom auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/excel/23.svg" alt="Connect Account on the custom Excel configuration" walkthroughTitle="Connect Account on the custom Excel configuration" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Choose the Microsoft account that can access the workbook and sign in.</p>
+
+
+
+<GuideImage src="/images/article/excel/24.svg" alt="Microsoft account picker for custom Excel OAuth" walkthroughTitle="Microsoft account picker for custom Excel OAuth" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Review the app name and requested file access before accepting. Confirm that the app is your own registration. The request grants file read/write access and continued access; it is not a read-only workbook permission. Leave <strong>Consent on behalf of your organisation</strong> unchecked unless an administrator intends tenant-wide approval.</p>
+
+
+
+<GuideImage src="/images/article/excel/25.svg" alt="Custom Excel app file-access consent review" walkthroughTitle="Custom Excel app file-access consent review" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-confirm-the-custom-connected-account-is-active" title="Step 6: Confirm the Custom Connected Account Is Active" actor="agent">
+
+<p><strong>1.</strong> After approval, return to Composio and check <strong>Active</strong> on the custom auth config’s <strong>Connected Accounts</strong> tab. The account’s workbook/file permissions continue to apply. Use additional scopes only when the intended Excel tools need them.</p>
+
+<p>Copy the Auth Config ID from Composio and use it in your application’s integration setup.</p>
+
+
+
+<GuideImage src="/images/article/excel/26.svg" alt="Connected account showing verified Active status" walkthroughTitle="Connected account showing verified Active status" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

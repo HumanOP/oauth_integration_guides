@@ -1,6 +1,500 @@
 ---
-title: "How to connect Outlook to Composio"
-order: 0
-destination: external
+title: How to connect Outlook to Composio
+order: 1
+destination: internal
+authMethods: [your-oauth, managed-oauth]
+readTime: 4
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: use-composio-managed-oauth
+    label: Use Composio-managed OAuth
+  - id: use-your-own-oauth-credentials
+    label: Use your own OAuth credentials
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+export const setupPlan = {
+  id: "outlook-setup-time",
+  paths: [
+  {
+    "id": "managed-oauth",
+    "label": "Use Composio-managed OAuth",
+    "link": {
+      "label": "Use Composio-managed OAuth",
+      "href": "#use-composio-managed-oauth"
+    },
+    "requiresProviderSetup": false,
+    "steps": [
+      {
+        "number": "1",
+        "title": "Create an Auth Config and select Outlook",
+        "kind": "agent",
+        "estimate": {
+          "low": 2,
+          "high": 5,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "2",
+        "title": "Name the config and choose Composio Managed",
+        "kind": "agent",
+        "estimate": {
+          "low": 2,
+          "high": 5,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "3",
+        "title": "Start connecting your Microsoft account",
+        "kind": "agent",
+        "estimate": {
+          "low": 1,
+          "high": 2,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "4",
+        "title": "Choose your Microsoft account and sign in",
+        "kind": "manual",
+        "estimate": {
+          "low": 1,
+          "high": 5,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "5",
+        "title": "Review and accept permissions",
+        "kind": "manual",
+        "estimate": {
+          "low": 1,
+          "high": 3,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "6",
+        "title": "Confirm the connected account is active",
+        "kind": "agent",
+        "estimate": {
+          "low": 1,
+          "high": 2,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      }
+    ]
+  },
+  {
+    "id": "your-oauth",
+    "label": "Use your own OAuth app",
+    "link": {
+      "label": "Use your own OAuth app",
+      "href": "#use-your-own-oauth-credentials"
+    },
+    "steps": [
+      {
+        "number": "1",
+        "title": "Register an app in Microsoft Entra ID",
+        "kind": "agent",
+        "estimate": {
+          "low": 5,
+          "high": 12,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "2",
+        "title": "Copy the Client ID and create a client secret",
+        "kind": "agent",
+        "estimate": {
+          "low": 3,
+          "high": 8,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "3",
+        "title": "Add Microsoft Graph permissions",
+        "kind": "agent",
+        "estimate": {
+          "low": 4,
+          "high": 10,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "4",
+        "title": "Create the Auth Config with your own credentials",
+        "kind": "agent",
+        "estimate": {
+          "low": 3,
+          "high": 8,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "5",
+        "title": "Start connecting your Microsoft account",
+        "kind": "agent",
+        "estimate": {
+          "low": 1,
+          "high": 2,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "6",
+        "title": "Choose your Microsoft account and sign in",
+        "kind": "manual",
+        "estimate": {
+          "low": 1,
+          "high": 5,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "7",
+        "title": "Review and accept permissions",
+        "kind": "manual",
+        "estimate": {
+          "low": 1,
+          "high": 3,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      },
+      {
+        "number": "8",
+        "title": "Confirm the connected account is active",
+        "kind": "agent",
+        "estimate": {
+          "low": 1,
+          "high": 2,
+          "unit": "minute",
+          "mode": "active",
+          "evidence": "model-estimate",
+          "confidence": "low",
+          "factors": {
+            "low": "Required app details and access are ready.",
+            "high": "Portal navigation, permission review, or account prompts take longer."
+          },
+          "sources": []
+        },
+        "dependency": "The previous setup action is complete.",
+        "parallelizableWith": []
+      }
+    ]
+  }
+]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect Outlook to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Outlook to Composio"
+  mode="walkthrough"
+  steps={[]}
+  paths={[
+    { id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth", steps: [
+      { image: "/images/article/outlook/01.svg", alt: "Auth Configs page in the Composio Dashboard with the Create button", title: "Composio: Open Auth Configs", actor: "agent" },
+      { image: "/images/article/outlook/02.svg", alt: "Create Auth Config dialog with Outlook selected", title: "Composio: Select Outlook", actor: "agent" },
+      { image: "/images/article/outlook/03.svg", alt: "Config Name field for the Outlook auth config", title: "Composio: Name the config", actor: "agent" },
+      { image: "/images/article/outlook/04.svg", alt: "OAuth 2.0 and Composio Managed selected in the auth config form", title: "Composio: Choose managed OAuth", actor: "agent" },
+      { image: "/images/article/outlook/05.svg", alt: "Scopes list for the Outlook auth config", title: "Composio: Select scopes", actor: "agent" },
+      { image: "/images/article/outlook/06.svg", alt: "Connect Account button on the Outlook auth config", title: "Composio: Start connecting an account", actor: "agent" },
+      { image: "/images/article/outlook/07.svg", alt: "Microsoft Pick an account page", title: "Microsoft: Choose your account", actor: "manual" },
+      { image: "/images/article/outlook/08.svg", alt: "Microsoft Permissions requested page for Composio Outlook", title: "Microsoft: Review and accept permissions", actor: "manual" },
+      { image: "/images/article/outlook/09.svg", alt: "Connected Outlook account showing Active status in Composio", title: "Composio: Confirm the account is active", actor: "agent" },
+    ] },
+    { id: "your-oauth", label: "Use your own OAuth app", href: "#use-your-own-oauth-credentials", steps: [
+      { image: "/images/article/outlook/10.svg", alt: "App registrations page in the Azure portal", title: "Microsoft Entra: Open App registrations", actor: "agent" },
+      { image: "/images/article/outlook/11.svg", alt: "Register an application form with name, supported account types and Web redirect URI", title: "Microsoft Entra: Register the app", actor: "agent" },
+      { image: "/images/article/outlook/12.svg", alt: "App Overview page showing the Application (client) ID", title: "Microsoft Entra: Copy the Client ID", actor: "agent" },
+      { image: "/images/article/outlook/13.svg", alt: "Certificates and secrets page with the New client secret button", title: "Microsoft Entra: Open Certificates & secrets", actor: "agent" },
+      { image: "/images/article/outlook/14.svg", alt: "Add a client secret panel with description and expiry", title: "Microsoft Entra: Create a client secret", actor: "agent" },
+      { image: "/images/article/outlook/15.svg", alt: "Client secrets list showing the Value and Secret ID columns", title: "Microsoft Entra: Copy the secret Value", actor: "agent" },
+      { image: "/images/article/outlook/16.svg", alt: "API permissions page with the Add a permission button", title: "Microsoft Entra: Add API permissions", actor: "agent" },
+      { image: "/images/article/outlook/17.svg", alt: "Microsoft Graph selected in Request API permissions", title: "Microsoft Entra: Select Microsoft Graph", actor: "agent" },
+      { image: "/images/article/outlook/18.svg", alt: "Delegated permissions option in Request API permissions", title: "Microsoft Entra: Choose delegated permissions", actor: "agent" },
+      { image: "/images/article/outlook/19.svg", alt: "Mail.Read selected in the Request API permissions search", title: "Microsoft Entra: Select Graph permissions", actor: "agent" },
+      { image: "/images/article/outlook/20.svg", alt: "Configured permissions list showing the selected Microsoft Graph delegated permissions", title: "Microsoft Entra: Confirm configured permissions", actor: "agent" },
+      { image: "/images/article/outlook/21.svg", alt: "Config Name field for the custom Outlook auth config", title: "Composio: Name the custom config", actor: "agent" },
+      { image: "/images/article/outlook/22.svg", alt: "OAuth 2.0 and Your Own Credentials selected in the auth config form", title: "Composio: Choose your own credentials", actor: "agent" },
+      { image: "/images/article/outlook/23.svg", alt: "Credentials fields, Redirect URI and Microsoft cloud environment set to global", title: "Composio: Enter credentials and confirm settings", actor: "agent" },
+      { image: "/images/article/outlook/24.svg", alt: "Scopes selected for the custom Outlook auth config", title: "Composio: Select scopes", actor: "agent" },
+      { image: "/images/article/outlook/25.svg", alt: "Connect Account button on the custom Outlook auth config", title: "Composio: Start connecting an account", actor: "agent" },
+      { image: "/images/article/outlook/26.svg", alt: "Microsoft Pick an account page", title: "Microsoft: Choose your account", actor: "manual" },
+      { image: "/images/article/outlook/27.svg", alt: "Microsoft Permissions requested page for the unverified custom app", title: "Microsoft: Review and accept permissions", actor: "manual" },
+      { image: "/images/article/outlook/28.svg", alt: "Connected account with Active status on the custom Outlook auth config", title: "Composio: Confirm the account is active", actor: "agent" },
+    ] },
+  ]}
+/>
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<p>Composio connects AI agents to <strong>Outlook</strong> so they can read and send email, manage contacts, and work with calendars. Access is limited by the permissions you approve and your account’s existing access.</p>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-composio-managed-oauth">
+<h2 id="use-composio-managed-oauth">Use Composio-managed OAuth</h2>
+<div className="guide-step-list">
+<GuideStep id="outlook-managed-create" title="Step 1: Create an Auth Config and select Outlook" actor="agent">
+<p>Go to Auth Configs in the Composio Dashboard and click <strong>Create</strong>.</p>
+<GuideImage src="/images/article/outlook/01.svg" alt="Auth Configs page in the Composio Dashboard with the Create button" walkthroughTitle="Composio: Open Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<p>Search for <strong>Outlook</strong> and select it from the results.</p>
+<GuideImage src="/images/article/outlook/02.svg" alt="Create Auth Config dialog with Outlook selected" walkthroughTitle="Composio: Select Outlook" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-managed-config" title="Step 2: Name the config and choose Composio Managed" actor="agent">
+<p>Enter a <strong>Config Name</strong> for your auth config and click <strong>Next</strong>.</p>
+<GuideImage src="/images/article/outlook/03.svg" alt="Config Name field for the Outlook auth config" walkthroughTitle="Composio: Name the config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<p>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>. Under <strong>Credentials</strong>, select <strong>Composio Managed</strong>.</p>
+<GuideImage src="/images/article/outlook/04.svg" alt="OAuth 2.0 and Composio Managed selected in the auth config form" walkthroughTitle="Composio: Choose managed OAuth" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<p>Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+<p><strong>Permission reference.</strong> For reading full message content, <code>Mail.Read</code> is the minimum data permission; sending requires <code>Mail.Send</code>. <code>User.Read</code> supports profile access and <code>offline_access</code> continued access. Calendar, contact and other operations have their own permissions. Choose for your own workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/graph/api/message-get?view=graph-rest-1.0">Microsoft permission reference</a>.</p>
+<GuideImage src="/images/article/outlook/05.svg" alt="Scopes list for the Outlook auth config" walkthroughTitle="Composio: Select scopes" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-managed-start-connect" title="Step 3: Start connecting your Microsoft account" actor="agent">
+<p>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+<GuideImage src="/images/article/outlook/06.svg" alt="Connect Account button on the Outlook auth config" walkthroughTitle="Composio: Start connecting an account" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-managed-sign-in" title="Step 4: Choose your Microsoft account and sign in" actor="manual">
+<p>Select the Microsoft account you want to connect and sign in.</p>
+<GuideImage src="/images/article/outlook/07.svg" alt="Microsoft Pick an account page" walkthroughTitle="Microsoft: Choose your account" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-managed-consent" title="Step 5: Review and accept permissions" actor="manual">
+<p>If Microsoft asks for permissions, review them and click <strong>Accept</strong>. You may not see this prompt if the account has already consented to these permissions. If your organization restricts app consent, an administrator may need to approve the request before the connection can complete.</p>
+<GuideImage src="/images/article/outlook/08.svg" alt="Microsoft Permissions requested page for Composio Outlook" walkthroughTitle="Microsoft: Review and accept permissions" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-managed-verify" title="Step 6: Confirm the connected account is active" actor="agent">
+<p>Back in Composio, open the <strong>Accounts</strong> tab on the auth config. The connected account should show an <strong>Active</strong> status. The <strong>Enabled</strong> status at the top of the page refers to the auth config itself, not to a connected account.</p>
+<GuideImage src="/images/article/outlook/09.svg" alt="Connected Outlook account showing Active status in Composio" walkthroughTitle="Composio: Confirm the account is active" walkthroughStage="verification" walkthroughPath="managed-oauth" />
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-credentials">
+<h2 id="use-your-own-oauth-credentials">Use your own OAuth credentials</h2>
+<div className="guide-step-list">
+<GuideStep id="outlook-own-register" title="Step 1: Register an app in Microsoft Entra ID" actor="agent">
+<p>Sign in to the Azure portal, open <strong>App registrations</strong>, and click <strong>New registration</strong>.</p>
+<GuideImage src="/images/article/outlook/10.svg" alt="App registrations page in the Azure portal" walkthroughTitle="Microsoft Entra: Open App registrations" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Enter a <strong>Name</strong> for the app (the screenshots use <code>Composio OAuth Guides</code>). Under <strong>Supported account types</strong>, choose <strong>Any Entra ID Tenant + Personal Microsoft accounts</strong>. Under <strong>Redirect URI</strong>, select <strong>Web</strong> and paste Composio’s callback URL exactly as shown, then click <strong>Register</strong>.</p>
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+<GuideImage src="/images/article/outlook/11.svg" alt="Register an application form with name, supported account types and Web redirect URI" walkthroughTitle="Microsoft Entra: Register the app" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-own-secret" title="Step 2: Copy the Client ID and create a client secret" actor="agent">
+<p>On the app’s <strong>Overview</strong> page, copy the <strong>Application (client) ID</strong>. This is the Client ID you will enter in Composio.</p>
+<GuideImage src="/images/article/outlook/12.svg" alt="App Overview page showing the Application (client) ID" walkthroughTitle="Microsoft Entra: Copy the Client ID" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+<GuideImage src="/images/article/outlook/13.svg" alt="Certificates and secrets page with the New client secret button" walkthroughTitle="Microsoft Entra: Open Certificates & secrets" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Add a description and choose an expiry, then click <strong>Add</strong>. The screenshots use the description <code>Composio OAuth Guides</code> and the recommended 180-day expiry. Plan to rotate the secret before it expires.</p>
+<GuideImage src="/images/article/outlook/14.svg" alt="Add a client secret panel with description and expiry" walkthroughTitle="Microsoft Entra: Create a client secret" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Copy the secret <strong>Value</strong> immediately and store it securely. Use the Value, not the Secret ID. Azure shows the Value only once, so if you leave the page without copying it you will need to create a new secret.</p>
+<GuideImage src="/images/article/outlook/15.svg" alt="Client secrets list showing the Value and Secret ID columns" walkthroughTitle="Microsoft Entra: Copy the secret Value" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-own-permissions" title="Step 3: Add Microsoft Graph permissions" actor="agent">
+<p>Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+<GuideImage src="/images/article/outlook/16.svg" alt="API permissions page with the Add a permission button" walkthroughTitle="Microsoft Entra: Add API permissions" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Select <strong>Microsoft Graph</strong>.</p>
+<GuideImage src="/images/article/outlook/17.svg" alt="Microsoft Graph selected in Request API permissions" walkthroughTitle="Microsoft Entra: Select Microsoft Graph" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Choose <strong>Delegated permissions</strong>, so the app acts on behalf of the signed-in user.</p>
+<GuideImage src="/images/article/outlook/18.svg" alt="Delegated permissions option in Request API permissions" walkthroughTitle="Microsoft Entra: Choose delegated permissions" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Search for and select each permission that matches the scopes you will choose in Composio in Step 4. Only request what your workflow actually uses. The screenshots keep Composio’s current default Outlook scopes as an example; they are not a universal minimum and not a reason to request access you do not need.</p>
+<p>The set shown in the screenshots is:</p>
+<ul>
+<li><code>Calendars.Read</code>, <code>Calendars.ReadWrite</code>, <code>Calendars.ReadWrite.Shared</code></li>
+<li><code>Contacts.ReadWrite</code></li>
+<li><code>Chat.ReadWrite</code></li>
+<li><code>Mail.Read</code>, <code>Mail.ReadWrite</code>, <code>Mail.Send</code></li>
+<li><code>MailboxSettings.Read</code>, <code>MailboxSettings.ReadWrite</code></li>
+<li><code>offline_access</code>, <code>User.Read</code></li>
+</ul>
+<p>If users will sign in with personal Outlook.com accounts, request only scopes those accounts support. Organization-only features such as <code>Chat.ReadWrite</code> (Teams chat) are not available to personal Microsoft accounts, so leave them out of a personal-account setup.</p>
+<GuideImage src="/images/article/outlook/19.svg" alt="Mail.Read selected in the Request API permissions search" walkthroughTitle="Microsoft Entra: Select Graph permissions" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Click <strong>Add permissions</strong>. The <strong>Configured permissions</strong> list should now show your selected Microsoft Graph delegated permissions.</p>
+<GuideImage src="/images/article/outlook/20.svg" alt="Configured permissions list showing the selected Microsoft Graph delegated permissions" walkthroughTitle="Microsoft Entra: Confirm configured permissions" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-own-config" title="Step 4: Create the Auth Config with your own credentials" actor="agent">
+<p>In the Composio Dashboard, go to Auth Configs, click <strong>Create</strong>, and select <strong>Outlook</strong>. Enter a <strong>Config Name</strong> (the screenshots use <code>Outlook Custom Guide</code>) and click <strong>Next</strong>.</p>
+<GuideImage src="/images/article/outlook/21.svg" alt="Config Name field for the custom Outlook auth config" walkthroughTitle="Composio: Name the custom config" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+<p>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>. Under <strong>Credentials</strong>, select <strong>Your Own Credentials</strong>.</p>
+<GuideImage src="/images/article/outlook/22.svg" alt="OAuth 2.0 and Your Own Credentials selected in the auth config form" walkthroughTitle="Composio: Choose your own credentials" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+<p>Paste the <strong>Client id</strong> and the secret <strong>Value</strong> from your Entra app into <strong>Client secret</strong>. Leave the <strong>Redirect URI</strong> exactly as shown; it must match the redirect URI you registered in Step 1. For <strong>Microsoft cloud environment</strong>, keep <code>global</code> for the commercial Microsoft 365 cloud.</p>
+<GuideImage src="/images/article/outlook/23.svg" alt="Credentials fields, Redirect URI and Microsoft cloud environment set to global" walkthroughTitle="Composio: Enter credentials and confirm settings" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+<p>Under <strong>Scopes</strong>, select the same scopes you added as Graph permissions in Step 3, then click <strong>Create Auth Config</strong>.</p>
+<GuideImage src="/images/article/outlook/24.svg" alt="Scopes selected for the custom Outlook auth config" walkthroughTitle="Composio: Select scopes" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-own-start-connect" title="Step 5: Start connecting your Microsoft account" actor="agent">
+<p>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+<GuideImage src="/images/article/outlook/25.svg" alt="Connect Account button on the custom Outlook auth config" walkthroughTitle="Composio: Start connecting an account" walkthroughStage="connection" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-own-sign-in" title="Step 6: Choose your Microsoft account and sign in" actor="manual">
+<p>Select the Microsoft account you want to connect and sign in.</p>
+<GuideImage src="/images/article/outlook/26.svg" alt="Microsoft Pick an account page" walkthroughTitle="Microsoft: Choose your account" walkthroughStage="connection" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-own-consent" title="Step 7: Review and accept permissions" actor="manual">
+<p>Review the permissions your custom app is requesting and click <strong>Accept</strong> only if they are appropriate for this account. The <strong>unverified</strong> label is expected for an unpublished custom app. Leave <strong>Consent on behalf of your organisation</strong> unchecked unless you are an administrator who intends to grant tenant-wide consent. If your organization restricts user consent, an administrator may need to approve the app first.</p>
+<GuideImage src="/images/article/outlook/27.svg" alt="Microsoft Permissions requested page for the unverified custom app" walkthroughTitle="Microsoft: Review and accept permissions" walkthroughStage="connection" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="outlook-own-verify" title="Step 8: Confirm the connected account is active" actor="agent">
+<p>Back in Composio, open the <strong>Accounts</strong> tab on the auth config. The connected account should show an <strong>Active</strong> status. The <strong>Enabled</strong> status at the top of the page refers to the auth config itself and does not mean an account is connected.</p>
+<GuideImage src="/images/article/outlook/28.svg" alt="Connected account with Active status on the custom Outlook auth config" walkthroughTitle="Composio: Confirm the account is active" walkthroughStage="verification" walkthroughPath="your-oauth" />
+<p>Your Outlook auth config is ready. Copy the Auth Config ID (<code>ac_...</code>) and use it in your application code or secret manager.</p>
+</GuideStep>
+</div>
+</section>

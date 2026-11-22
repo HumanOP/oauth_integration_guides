@@ -1,6 +1,714 @@
 ---
-title: "How to connect Apollo to Composio with an API key"
+title: How to connect Apollo to Composio with an API key
 order: 32
-destination: external
+destination: internal
+authMethods:
+  - api-key
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: api-key
+    label: Use an API key
+  - id: base-url-for-reference
+    label: Base URL (For Reference)
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "apollo-setup-time",
+  "paths": [
+    {
+      "id": "api-key",
+      "label": "Use an API key",
+      "link": {
+        "label": "Use an API key",
+        "href": "#api-key"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Generate an API Key in Apollo",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 11,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/apollo"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Understand Apollo Permissions (Important)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/apollo"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "3",
+          "title": "Create Apollo Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/apollo"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "How Authentication Works",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/apollo"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "5",
+          "title": "Test Apollo Connection (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/apollo"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide walks you through creating an Apollo API key and configuring it in <strong>Composio</strong>.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Apollo to Composio with an API key"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/apollo/01.svg", alt: "Generate an API Key in Apollo — screenshot 1", title: "Generate an API Key in Apollo", actor: "agent" },
+    { image: "/images/article/apollo/02.svg", alt: "Generate an API Key in Apollo — screenshot 2", title: "Generate an API Key in Apollo", actor: "agent" },
+    { image: "/images/article/apollo/03.svg", alt: "Generate an API Key in Apollo — screenshot 3", title: "Generate an API Key in Apollo", actor: "agent" },
+    { image: "/images/article/apollo/04.svg", alt: "Generate an API Key in Apollo — screenshot 4", title: "Generate an API Key in Apollo", actor: "agent" },
+    { image: "/images/article/apollo/05.svg", alt: "Generate an API Key in Apollo — screenshot 5", title: "Generate an API Key in Apollo", actor: "agent" },
+    { image: "/images/article/apollo/06.svg", alt: "Generate an API Key in Apollo — screenshot 6", title: "Generate an API Key in Apollo", actor: "agent" },
+    { image: "/images/article/apollo/07.svg", alt: "Create Apollo Auth Config in Composio — screenshot 1", title: "Create Apollo Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/apollo/08.svg", alt: "Create Apollo Auth Config in Composio — screenshot 2", title: "Create Apollo Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/apollo/09.svg", alt: "Create Apollo Auth Config in Composio — screenshot 3", title: "Create Apollo Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/apollo/10.svg", alt: "Create Apollo Auth Config in Composio — screenshot 4", title: "Create Apollo Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/apollo/11.svg", alt: "Create Apollo Auth Config in Composio — screenshot 5", title: "Create Apollo Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/apollo/12.svg", alt: "Test Apollo Connection (Optional) — screenshot 1", title: "Test Apollo Connection (Optional)", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="overview"><strong>Overview</strong></p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Authentication type:</strong> API Key</p>
+
+</li>
+
+<li>
+
+<p><strong>OAuth required:</strong>  No</p>
+
+</li>
+
+<li>
+
+<p><strong>Scopes:</strong> Not supported</p>
+
+</li>
+
+<li>
+
+<p><strong>Access control:</strong> Apollo plan + user role</p>
+
+</li>
+
+</ul>
+
+
+<p>Apollo uses <strong>API key–based authentication</strong>. Permissions are enforced internally by Apollo and <strong>cannot be modified by Composio</strong>.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-generate-an-api-key-in-apollo" title="Step 1: Generate an API Key in Apollo" actor="agent">
+
+
+
+<CodeBlock language="text" code={"https://app.apollo.io/"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Log in to your Apollo account.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/01.svg" alt="Generate an API Key in Apollo — screenshot 1" walkthroughTitle="Generate an API Key in Apollo" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Navigate to:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"Admin Settings → Integrations"} />
+
+
+
+
+
+<GuideImage src="/images/article/apollo/02.svg" alt="Generate an API Key in Apollo — screenshot 2" walkthroughTitle="Generate an API Key in Apollo" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click on <strong>Integrations</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/03.svg" alt="Generate an API Key in Apollo — screenshot 3" walkthroughTitle="Generate an API Key in Apollo" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click on <strong>API → API Keys</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/04.svg" alt="Generate an API Key in Apollo — screenshot 4" walkthroughTitle="Generate an API Key in Apollo" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click on <strong>Create a new Key</strong></p>
+
+</li>
+
+<li>
+
+<p>Give the key a name.</p>
+
+</li>
+
+</ol>
+
+
+<p id="apollo-api-reference-available-endpoints"><strong>Apollo API Reference &amp; Available Endpoints</strong></p>
+
+<p>In the same <strong>API</strong> section, Apollo displays a list of available REST endpoints that your API key can access.</p>
+
+<p>Enable <strong>Master key</strong> to access all endpoints.</p>
+
+<p>Commonly used endpoints include:</p>
+
+
+
+<CodeBlock language="text" code={"POST /api/v1/contacts/search\nPOST /api/v1/people/search\nPOST /api/v1/organizations/search\nPOST /api/v1/accounts/search\nGET  /api/v1/users"} />
+
+
+
+<p>These endpoints allow you to:</p>
+
+
+<ul>
+
+<li>
+
+<p>Search and filter <strong>contacts</strong></p>
+
+</li>
+
+<li>
+
+<p>Search <strong>people and organizations</strong></p>
+
+</li>
+
+<li>
+
+<p>Retrieve <strong>account and user data</strong></p>
+
+</li>
+
+<li>
+
+<p>Power lead enrichment and prospecting workflows</p>
+
+</li>
+
+</ul>
+
+
+
+<blockquote>
+
+<p>The visibility of these endpoints confirms that your API key is active and ready to use.</p>
+
+</blockquote>
+
+
+
+
+<GuideImage src="/images/article/apollo/05.svg" alt="Generate an API Key in Apollo — screenshot 5" walkthroughTitle="Generate an API Key in Apollo" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+<p>Copy the generated API key.</p>
+
+
+
+<GuideImage src="/images/article/apollo/06.svg" alt="Generate an API Key in Apollo — screenshot 6" walkthroughTitle="Generate an API Key in Apollo" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<blockquote>
+
+<p><strong>Important:</strong> Save the API key securely. You may not be able to view it again.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-understand-apollo-permissions-important" title="Step 2: Understand Apollo Permissions (Important)" actor="agent">
+
+<p>Apollo <strong>does not support OAuth scopes</strong>.</p>
+
+<p>Access is determined by:</p>
+
+
+<ul>
+
+<li>
+
+<p>The <strong>Apollo subscription plan</strong></p>
+
+</li>
+
+<li>
+
+<p>The <strong>role of the user</strong> who created the API key</p>
+
+</li>
+
+</ul>
+
+
+<p>Typical accessible resources include:</p>
+
+
+<ul>
+
+<li>
+
+<p>People search</p>
+
+</li>
+
+<li>
+
+<p>Company search</p>
+
+</li>
+
+<li>
+
+<p>Contact enrichment</p>
+
+</li>
+
+<li>
+
+<p>Basic sequence data (plan-dependent)</p>
+
+</li>
+
+</ul>
+
+
+
+<blockquote>
+
+<p>Composio forwards the API key exactly as provided. Apollo enforces all permission limits.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-3-create-apollo-auth-config-in-composio" title="Step 3: Create Apollo Auth Config in Composio" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Go to Composio Dashboard:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"https://platform.composio.dev/"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/07.svg" alt="Create Apollo Auth Config in Composio — screenshot 1" walkthroughTitle="Create Apollo Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/08.svg" alt="Create Apollo Auth Config in Composio — screenshot 2" walkthroughTitle="Create Apollo Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Select <strong>Apollo</strong> from the toolkit list</p>
+
+</li>
+
+<li>
+
+<p>Make sure the <strong>Authentication Type</strong> is API Key</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/09.svg" alt="Create Apollo Auth Config in Composio — screenshot 3" walkthroughTitle="Create Apollo Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click on <strong>Connect Account</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/10.svg" alt="Create Apollo Auth Config in Composio — screenshot 4" walkthroughTitle="Create Apollo Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Paste your <strong>Apollo API Key</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/11.svg" alt="Create Apollo Auth Config in Composio — screenshot 5" walkthroughTitle="Create Apollo Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Connect Account</strong></p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-4-how-authentication-works" title="Step 4: How Authentication Works" actor="agent">
+
+<p>When using Apollo with Composio:</p>
+
+
+<ul>
+
+<li>
+
+<p>The API key is stored securely</p>
+
+</li>
+
+<li>
+
+<p>Composio injects the key into every request</p>
+
+</li>
+
+<li>
+
+<p>Apollo validates and authorizes the request</p>
+
+</li>
+
+<li>
+
+<p>No OAuth flow or redirects are involved</p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+<GuideStep id="step-5-test-apollo-connection-optional" title="Step 5: Test Apollo Connection (Optional)" actor="agent">
+
+<p>You can test the integration using <strong>Composio Playground</strong>.</p>
+
+<p id="sample-test-prompt"><strong>Sample test prompt:</strong></p>
+
+
+<blockquote>
+
+<p><strong>“Search for companies in the fintech industry”</strong></p>
+
+</blockquote>
+
+
+
+
+<GuideImage src="/images/article/apollo/12.svg" alt="Test Apollo Connection (Optional) — screenshot 1" walkthroughTitle="Test Apollo Connection (Optional)" walkthroughStage="verification" walkthroughPath="api-key" />
+
+
+
+<p>If configured correctly, Apollo data will be returned successfully.</p>
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-reference">
+<h2 id="base-url-for-reference">Base URL (For Reference)</h2>
+
+<p>All Apollo API requests are sent to:</p>
+
+
+
+<CodeBlock language="text" code={"https://api.apollo.io"} />
+
+
+
+<p id="final-step"><strong>Final Step</strong></p>
+
+<p>Once configured:</p>
+
+
+<ol>
+
+<li>
+
+<p>Copy the <strong>Auth Config ID</strong> (starts with <code>ac_</code>)</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/apollo/13.svg" alt="Setup — screenshot 13" walkthroughTitle="Setup — screenshot 13" walkthroughStage="navigation" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Store it securely using a secret manager</p>
+
+</li>
+
+<li>
+
+<p>Use it in your application to authenticate Apollo via Composio</p>
+
+</li>
+
+</ol>
+
+</section>

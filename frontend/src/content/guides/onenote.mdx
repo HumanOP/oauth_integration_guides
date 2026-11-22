@@ -1,6 +1,580 @@
 ---
-title: "How to connect OneNote to Composio with your own OAuth app"
+title: How to connect OneNote to Composio with your own OAuth app
 order: 46
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: base-url-for-the-onenote-api
+    label: Base URL for the OneNote API
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "onenote-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an App Registration",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/onenote"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Add the Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/onenote"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add OneNote API Permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 11,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/onenote"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create a Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/onenote"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create a OneNote Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/onenote"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Enter Your Own Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/onenote"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Connect Your OneNote Account",
+          "kind": "manual",
+          "estimate": {
+            "low": 4,
+            "high": 11,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/onenote"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide walks you through registering your own app in Microsoft Entra ID (Azure), generating OAuth credentials, and using them to set up a custom auth config for OneNote in Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect OneNote to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/onenote/01.svg", alt: "Azure portal home", title: "Azure portal home", actor: "agent" },
+    { image: "/images/article/onenote/02.svg", alt: "App registrations page", title: "App registrations page", actor: "agent" },
+    { image: "/images/article/onenote/03.svg", alt: "Register an application form", title: "Register an application form", actor: "agent" },
+    { image: "/images/article/onenote/04.svg", alt: "App overview with client ID", title: "App overview with client ID", actor: "agent" },
+    { image: "/images/article/onenote/05.svg", alt: "Web redirect URI configuration", title: "Web redirect URI configuration", actor: "agent" },
+    { image: "/images/article/onenote/06.svg", alt: "API permissions page", title: "API permissions page", actor: "agent" },
+    { image: "/images/article/onenote/07.svg", alt: "Select Microsoft Graph", title: "Select Microsoft Graph", actor: "agent" },
+    { image: "/images/article/onenote/08.svg", alt: "Choose delegated permissions", title: "Choose delegated permissions", actor: "agent" },
+    { image: "/images/article/onenote/09.svg", alt: "Select Notes.ReadWrite", title: "Select Notes.ReadWrite", actor: "agent" },
+    { image: "/images/article/onenote/10.svg", alt: "Select offline_access", title: "Select offline_access", actor: "agent" },
+    { image: "/images/article/onenote/11.svg", alt: "Configured delegated permissions", title: "Configured delegated permissions", actor: "agent" },
+    { image: "/images/article/onenote/12.svg", alt: "Certificates and secrets page", title: "Certificates and secrets page", actor: "agent" },
+    { image: "/images/article/onenote/13.svg", alt: "New client secret dialog", title: "New client secret dialog", actor: "agent" },
+    { image: "/images/article/onenote/14.svg", alt: "Created client secret", title: "Created client secret", actor: "agent" },
+    { image: "/images/article/onenote/15.svg", alt: "Composio Auth Configs page", title: "Composio Auth Configs page", actor: "agent" },
+    { image: "/images/article/onenote/16.svg", alt: "Select the OneNote toolkit", title: "Select the OneNote toolkit", actor: "agent" },
+    { image: "/images/article/onenote/17.svg", alt: "Enter auth config name", title: "Enter auth config name", actor: "agent" },
+    { image: "/images/article/onenote/18.svg", alt: "OneNote OAuth settings", title: "OneNote OAuth settings", actor: "agent" },
+    { image: "/images/article/onenote/19.svg", alt: "Custom OAuth credentials entered", title: "Custom OAuth credentials entered", actor: "agent" },
+    { image: "/images/article/onenote/20.svg", alt: "Auth config created", title: "Auth config created", actor: "agent" },
+    { image: "/images/article/onenote/21.svg", alt: "Connection initiated", title: "Connection initiated", actor: "manual" },
+    { image: "/images/article/onenote/22.svg", alt: "Microsoft account selection", title: "Microsoft account selection", actor: "manual" },
+    { image: "/images/article/onenote/23.svg", alt: "Microsoft sign-in", title: "Microsoft sign-in", actor: "manual" },
+    { image: "/images/article/onenote/24.svg", alt: "Signed in to Microsoft account", title: "Signed in to Microsoft account", actor: "manual" },
+    { image: "/images/article/onenote/25.svg", alt: "Microsoft consent screen", title: "Microsoft consent screen", actor: "manual" },
+    { image: "/images/article/onenote/26.svg", alt: "Microsoft permission details", title: "Microsoft permission details", actor: "manual" },
+    { image: "/images/article/onenote/27.svg", alt: "Active OneNote connection", title: "Active OneNote connection", actor: "manual" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Microsoft OneNote</strong>, helping teams turn notes into action. With Composio, developers can build agents that read, create, and organize notebooks, sections, and pages as part of automated workflows.</p><p>Access is always limited to the permissions approved during sign-in, so users stay in full control of their data.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-register-your-app-in-microsoft-azure"><strong>Part 1: Register your app in Microsoft Azure</strong></p>
+
+<p>In this section, we’ll register an application in the Azure portal and get the credentials Composio needs.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE: </strong>If you already have an Azure app registration with OneNote permissions and access to its Client ID and Client Secret, you can skip this section.</p>
+
+</blockquote>
+
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-app-registration" title="Step 1: Create an App Registration" actor="agent">
+
+<p><strong>1. </strong>Sign in to the <a href="https://portal.azure.com/">Azure portal</a>. From the home page, open <strong>Microsoft Entra ID</strong> or search for <strong>App registrations</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/01.svg" alt="Azure portal home" walkthroughTitle="Azure portal home" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Click <strong>New registration</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/02.svg" alt="App registrations page" walkthroughTitle="App registrations page" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Enter a <strong>Name</strong> for your app, choose <strong>Any Entra ID Tenant + Personal Microsoft accounts</strong> under Supported account types, set the Redirect URI platform to <strong>Web</strong>, and click <strong>Register</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/03.svg" alt="Register an application form" walkthroughTitle="Register an application form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Your app is created. On the <strong>Overview</strong> page, copy the <strong>Application (client) ID</strong>. This is your Client ID.</p>
+
+
+
+<GuideImage src="/images/article/onenote/04.svg" alt="App overview with client ID" walkthroughTitle="App overview with client ID" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-2-add-the-redirect-uri" title="Step 2: Add the Redirect URI" actor="agent">
+
+<p>Open <strong>Authentication</strong> in the left sidebar and make sure a <strong>Web</strong> redirect URI is added with Composio’s callback URL. You’ll set the same URL in your Composio auth config in Step 6.</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+
+
+<GuideImage src="/images/article/onenote/05.svg" alt="Web redirect URI configuration" walkthroughTitle="Web redirect URI configuration" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-onenote-api-permissions" title="Step 3: Add OneNote API Permissions" actor="agent">
+
+<p><strong>1. </strong>Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/06.svg" alt="API permissions page" walkthroughTitle="API permissions page" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Select <strong>Microsoft Graph</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/07.svg" alt="Select Microsoft Graph" walkthroughTitle="Select Microsoft Graph" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Choose <strong>Delegated permissions</strong>, so the app acts on behalf of the signed-in user.</p>
+
+
+
+<GuideImage src="/images/article/onenote/08.svg" alt="Choose delegated permissions" walkthroughTitle="Choose delegated permissions" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Search for and select <code>Notes.ReadWrite</code>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/09.svg" alt="Select Notes.ReadWrite" walkthroughTitle="Select Notes.ReadWrite" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>5. </strong>Also select <code>offline_access</code> so Composio can refresh tokens, then click <strong>Add permissions</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/10.svg" alt="Select offline_access" walkthroughTitle="Select offline_access" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>6. </strong>Your configured permissions should now include <code>Notes.ReadWrite</code>, <code>offline_access</code>, and <code>User.Read</code>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/11.svg" alt="Configured delegated permissions" walkthroughTitle="Configured delegated permissions" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Always include only the permissions your workflow needs. For example, if your agent only reads notes, <code>Notes.Read</code> is enough.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-create-a-client-secret" title="Step 4: Create a Client Secret" actor="agent">
+
+<p><strong>1. </strong>Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/12.svg" alt="Certificates and secrets page" walkthroughTitle="Certificates and secrets page" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Add a description, choose an expiry, and click <strong>Add</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/13.svg" alt="New client secret dialog" walkthroughTitle="New client secret dialog" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Copy the secret <strong>Value</strong> right away. This is your Client Secret, and Azure only shows it once.</p>
+
+
+
+<GuideImage src="/images/article/onenote/14.svg" alt="Created client secret" walkthroughTitle="Created client secret" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-create-the-auth-config-in-composio"><strong>Part 2: Create the auth config in Composio</strong></p>
+
+<p>With your OneNote credentials ready, navigate to the <a href="https://dashboard.composio.dev/">Composio Dashboard</a>.</p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-5-create-a-onenote-auth-config" title="Step 5: Create a OneNote Auth Config" actor="agent">
+
+<p><strong>1. </strong>Go to <a href="https://dashboard.composio.dev/~/project/auth-configs">Auth Configs</a> in the Composio Dashboard and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/15.svg" alt="Composio Auth Configs page" walkthroughTitle="Composio Auth Configs page" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Search for <strong>OneNote</strong> and select it from the results.</p>
+
+
+
+<GuideImage src="/images/article/onenote/16.svg" alt="Select the OneNote toolkit" walkthroughTitle="Select the OneNote toolkit" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Enter a <strong>Config Name</strong> for your auth config and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/17.svg" alt="Enter auth config name" walkthroughTitle="Enter auth config name" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-enter-your-own-credentials" title="Step 6: Enter Your Own Credentials" actor="agent">
+
+<p><strong>1. </strong>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/18.svg" alt="OneNote OAuth settings" walkthroughTitle="OneNote OAuth settings" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Paste the <strong>Client ID</strong> and <strong>Client Secret</strong> from your Azure app. Then click the edit icon next to <strong>Redirect URI</strong>, replace the default with the same callback URL you added in Azure (https://backend.composio.dev/api/v3/toolkits/auth/callback), and click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/19.svg" alt="Custom OAuth credentials entered" walkthroughTitle="Custom OAuth credentials entered" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Your auth config is created.</p>
+
+
+
+<GuideImage src="/images/article/onenote/20.svg" alt="Auth config created" walkthroughTitle="Auth config created" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-7-connect-your-onenote-account" title="Step 7: Connect Your OneNote Account" actor="manual">
+
+<p><strong>1. </strong>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+
+
+
+<GuideImage src="/images/article/onenote/21.svg" alt="Connection initiated" walkthroughTitle="Connection initiated" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Choose the Microsoft account you want to connect and sign in.</p>
+
+
+
+<GuideImage src="/images/article/onenote/22.svg" alt="Microsoft account selection" walkthroughTitle="Microsoft account selection" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/onenote/23.svg" alt="Microsoft sign-in" walkthroughTitle="Microsoft sign-in" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/onenote/24.svg" alt="Signed in to Microsoft account" walkthroughTitle="Signed in to Microsoft account" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Review the requested permissions and click <strong>Accept</strong>.</p>
+
+
+
+<GuideImage src="/images/article/onenote/25.svg" alt="Microsoft consent screen" walkthroughTitle="Microsoft consent screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/onenote/26.svg" alt="Microsoft permission details" walkthroughTitle="Microsoft permission details" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Your connected account now appears under <strong>Connected Accounts</strong> with an <strong>Active</strong> status.</p>
+
+
+
+<GuideImage src="/images/article/onenote/27.svg" alt="Active OneNote connection" walkthroughTitle="Active OneNote connection" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-the-onenote-api">
+<h2 id="base-url-for-the-onenote-api">Base URL for the OneNote API</h2>
+
+<p>All OneNote API calls are made via Microsoft Graph:</p>
+
+
+
+<CodeBlock language="text" code={"https://graph.microsoft.com/v1.0/me/onenote/"} />
+
+
+
+<p>That’s it! Your <strong>OneNote + Composio OAuth integration</strong> is ready.</p>
+
+<p>You can now copy the Auth Config ID (<code>ac_...</code>) and use it inside your code or secret manager.</p>
+
+<p id="revoking-access"><strong>Revoking Access</strong></p>
+
+<p>You can disconnect OneNote at any time:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>In Composio:</strong> open the auth config under <strong>Auth Configs</strong> and delete the connected account, or disable the auth config.</p>
+
+</li>
+
+<li>
+
+<p><strong>In Microsoft:</strong> the user can remove the app from <strong>myapps.microsoft.com</strong> or their Microsoft account privacy settings, which revokes its access.</p>
+
+</li>
+
+</ul>
+
+
+<p><strong>Disclaimer: </strong><em>Composio uses AI and may make mistakes, so please review important outputs and confirm sensitive actions.</em></p>
+</section>

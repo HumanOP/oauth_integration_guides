@@ -86,7 +86,7 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.doesNotMatch(playerMarkup,/08-managed-config\.svg/);
   assert.ok(complete.images.includes('08-managed-config.svg'));
   assert.match(complete.source,/export const sectionOutline = true;/);
-  assert.equal(complete.source.match(/aria-label="Step icon legend"/g).length,1);
+  assert.doesNotMatch(complete.source,/aria-label="Step icon legend"/);
 
   await writeFile(path.join(dir,'guide.mdx'),complete.source.replace('title="Step 1: Create a managed Auth Config" actor="agent" variant="secondary"', 'title="Step 1: Create a managed Auth Config" actor="agent"'));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use the secondary variant/);
@@ -129,8 +129,12 @@ test('contract guide example passes candidate validation with its walkthrough im
   const preview=await validatePackage(dir,'example');
   assert.deepEqual(preview.errors,[]);
   assert.equal(preview.frontmatter.toc[0].label,'Setup preview');
-  assert.match(preview.source,/mode="preview"[\s\S]*writtenPaths=\{\[\{"href":"#use-your-own-oauth-app"/);
   const player=preview.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
+  assert.match(player,/mode="preview"/);
+  assert.doesNotMatch(player,/writtenPaths/);
+  await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(player,
+    player.replace('mode="preview"', 'mode="preview" writtenPaths={[]}')));
+  assert.match((await validatePackage(dir,'example')).errors.join(' '),/Remove writtenPaths/);
   assert.doesNotMatch(player,/01-create-app\.svg/);
   assert.ok(preview.images.includes('01-create-app.svg'));
   await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(authorizeStep, authorizeStep + note));

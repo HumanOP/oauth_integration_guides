@@ -1,6 +1,447 @@
 ---
-title: "How to connect Dynamics 365 to Composio with your own OAuth app"
+title: How to connect Dynamics 365 to Composio with your own OAuth app
 order: 54
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "dynamics365-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register the app",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dynamics365"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the client ID and create a secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dynamics365"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add the Dynamics delegated permission",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dynamics365"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create a custom auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dynamics365"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Enter credentials and the environment permission",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dynamics365"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Connect the Dynamics account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dynamics365"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Confirm the connection is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dynamics365"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect Dynamics 365 to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Dynamics 365 to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/dynamics365/01.svg", alt: "Microsoft Entra app registration", title: "Microsoft Entra app registration", actor: "agent" },
+    { image: "/images/article/dynamics365/02.svg", alt: "App overview with private identifiers censored", title: "App overview with private identifiers censored", actor: "agent" },
+    { image: "/images/article/dynamics365/03.svg", alt: "New client secret button", title: "New client secret button", actor: "agent" },
+    { image: "/images/article/dynamics365/04.svg", alt: "Secret description and expiry", title: "Secret description and expiry", actor: "agent" },
+    { image: "/images/article/dynamics365/05.svg", alt: "Secret Value censored", title: "Secret Value censored", actor: "agent" },
+    { image: "/images/article/dynamics365/06.svg", alt: "API permissions navigation", title: "API permissions navigation", actor: "agent" },
+    { image: "/images/article/dynamics365/07.svg", alt: "Dynamics CRM API picker", title: "Dynamics CRM API picker", actor: "agent" },
+    { image: "/images/article/dynamics365/08.svg", alt: "Dynamics user_impersonation permission", title: "Dynamics user_impersonation permission", actor: "agent" },
+    { image: "/images/article/dynamics365/09.svg", alt: "Configured Dynamics delegated permission", title: "Configured Dynamics delegated permission", actor: "agent" },
+    { image: "/images/article/dynamics365/10.svg", alt: "Auth Configs Create button", title: "Auth Configs Create button", actor: "agent" },
+    { image: "/images/article/dynamics365/11.svg", alt: "Dynamics 365 toolkit selection", title: "Dynamics 365 toolkit selection", actor: "agent" },
+    { image: "/images/article/dynamics365/12.svg", alt: "Dynamics configuration name", title: "Dynamics configuration name", actor: "agent" },
+    { image: "/images/article/dynamics365/13.svg", alt: "Custom Dynamics credential fields", title: "Custom Dynamics credential fields", actor: "agent" },
+    { image: "/images/article/dynamics365/14.svg", alt: "Environment-specific Dynamics scope", title: "Environment-specific Dynamics scope", actor: "agent" },
+    { image: "/images/article/dynamics365/15.svg", alt: "Dynamics environment connection fields", title: "Dynamics environment connection fields", actor: "manual" },
+    { image: "/images/article/dynamics365/16.svg", alt: "Microsoft work or school account picker", title: "Microsoft work or school account picker", actor: "manual" },
+    { image: "/images/article/dynamics365/17.svg", alt: "Dynamics environment access consent", title: "Dynamics environment access consent", actor: "manual" },
+    { image: "/images/article/dynamics365/18.svg", alt: "Dynamics connected account showing Active", title: "Dynamics connected account showing Active", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Dynamics 365</strong> so they can work with CRM records and business data. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-your-microsoft-entra-oauth-app"><strong>Part 1: Create your Microsoft Entra OAuth app</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-the-app" title="Step 1: Register the app" actor="agent">
+
+<p><strong>1.</strong> Open <a href="https://portal.azure.com/">Azure portal</a> → <strong>App registrations</strong> → <strong>New registration</strong>. Name the app and choose the organizational accounts you want to support.</p>
+
+<p><strong>2.</strong> Select <strong>Web</strong>, register the callback below and click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/dynamics365/01.svg" alt="Microsoft Entra app registration" walkthroughTitle="Microsoft Entra app registration" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-client-id-and-create-a-secret" title="Step 2: Copy the client ID and create a secret" actor="agent">
+
+<p><strong>1.</strong> Copy the <strong>Application (client) ID</strong> from <strong>Overview</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/02.svg" alt="App overview with private identifiers censored" walkthroughTitle="App overview with private identifiers censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>Certificates &amp; secrets</strong> → <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/03.svg" alt="New client secret button" walkthroughTitle="New client secret button" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a description, choose an expiry and click <strong>Add</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/04.svg" alt="Secret description and expiry" walkthroughTitle="Secret description and expiry" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Copy and securely store the secret <strong>Value</strong>. Use the Value, not the Secret ID. Rotate it before expiry.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/05.svg" alt="Secret Value censored" walkthroughTitle="Secret Value censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-the-dynamics-delegated-permission" title="Step 3: Add the Dynamics delegated permission" actor="agent">
+
+<p><strong>1.</strong> Open <strong>API permissions</strong> → <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/06.svg" alt="API permissions navigation" walkthroughTitle="API permissions navigation" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Select <strong>Dynamics CRM</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/07.svg" alt="Dynamics CRM API picker" walkthroughTitle="Dynamics CRM API picker" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Choose <strong>Delegated permissions</strong>. Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+
+<p><strong>Permission reference.</strong> The delegated Dynamics data permission is <code>user_impersonation</code>, scoped to your environment. <code>offline_access</code> supports continued access. The signed-in user's Dynamics security roles still determine record access. Choose permissions for your own workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/authenticate-oauth">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/08.svg" alt="Dynamics user_impersonation permission" walkthroughTitle="Dynamics user_impersonation permission" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Review the configured Dynamics permission. The connected user’s Dynamics security roles still control access to records.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/09.svg" alt="Configured Dynamics delegated permission" walkthroughTitle="Configured Dynamics delegated permission" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-dynamics-365-in-composio"><strong>Part 2: Connect Dynamics 365 in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-custom-auth-config" title="Step 4: Create a custom auth config" actor="agent">
+
+<p><strong>1.</strong> In <a href="https://platform.composio.dev/">Composio</a>, open <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/10.svg" alt="Auth Configs Create button" walkthroughTitle="Auth Configs Create button" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>Dynamics 365</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/11.svg" alt="Dynamics 365 toolkit selection" walkthroughTitle="Dynamics 365 toolkit selection" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a config name and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/12.svg" alt="Dynamics configuration name" walkthroughTitle="Dynamics configuration name" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-enter-credentials-and-the-environment-permission" title="Step 5: Enter credentials and the environment permission" actor="agent">
+
+<p><strong>1.</strong> Choose <strong>OAuth 2.0</strong> and <strong>Your Own Credentials</strong>. Enter your app’s <strong>Client id</strong> and client-secret <strong>Value</strong>. Keep the original redirect URI.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/13.svg" alt="Custom Dynamics credential fields" walkthroughTitle="Custom Dynamics credential fields" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Choose scopes for your Dynamics operations. Environment-specific scope values use the full Dynamics environment URL; the scope picker supports <strong>Add scope</strong>.</p>
+
+<p><strong>3.</strong> Click <strong>Create Auth Config</strong>. This is the <a href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/authenticate-oauth">delegated Dynamics permission</a> for this signed-in-user flow.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/14.svg" alt="Environment-specific Dynamics scope" walkthroughTitle="Environment-specific Dynamics scope" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-connect-the-dynamics-account" title="Step 6: Connect the Dynamics account" actor="manual">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>. Enter the organization name and environment host from your Dynamics URL. For <code>https://yourorg.crm8.dynamics.com</code>, use <code>yourorg</code> and <code>crm8.dynamics.com</code>.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/15.svg" alt="Dynamics environment connection fields" walkthroughTitle="Dynamics environment connection fields" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Sign in with a work or school account that has access to that environment.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/16.svg" alt="Microsoft work or school account picker" walkthroughTitle="Microsoft work or school account picker" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Review the app and <strong>Access Common Data Service as you</strong> permission, then click <strong>Accept</strong>. Leave organization-wide consent unchecked unless your administrator intends tenant-wide approval.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/17.svg" alt="Dynamics environment access consent" walkthroughTitle="Dynamics environment access consent" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-confirm-the-connection-is-active" title="Step 7: Confirm the connection is Active" actor="agent">
+
+<p><strong>1.</strong> Return to the auth config’s <strong>Connected Accounts</strong> tab and check <strong>Active</strong> on the account row. Copy the Auth Config ID for your application.</p>
+
+
+
+<GuideImage src="/images/article/dynamics365/18.svg" alt="Dynamics connected account showing Active" walkthroughTitle="Dynamics connected account showing Active" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

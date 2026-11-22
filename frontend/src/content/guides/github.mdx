@@ -1,6 +1,249 @@
 ---
-title: "How to connect GitHub to Composio with your own OAuth app"
+title: How to connect GitHub to Composio with your own OAuth app
 order: 7
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+readTime: 7
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-own-oauth-app
+    label: Use your own OAuth app
+  - id: github-app-setup
+    label: Set up your GitHub OAuth app
+  - id: configure-composio
+    label: Configure Composio
+  - id: connect-and-verify
+    label: Connect and verify
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "github-setup-time",
+  paths: [{
+    id: "own-oauth",
+    label: "Use your own OAuth app",
+    link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" },
+    steps: [
+      {"number": "1", "title": "Open GitHub account settings", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "Access to the GitHub account that will own the app.", "parallelizableWith": []},
+      {"number": "2", "title": "Open Developer settings and OAuth Apps", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "GitHub Settings is open.", "parallelizableWith": []},
+      {"number": "3", "title": "Fill the GitHub OAuth App registration form", "kind": "agent", "estimate": {"low": 2, "high": 6, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "The app name and public details are ready.", "parallelizableWith": []},
+      {"number": "4", "title": "Set the Composio callback URL and review Device Flow", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "The Composio callback is available.", "parallelizableWith": []},
+      {"number": "5", "title": "Register the app and copy the GitHub credentials", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "The app is registered and credentials can be stored securely.", "parallelizableWith": []},
+      {"number": "6", "title": "Create the GitHub Auth Config in Composio", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "Access to the intended Composio project.", "parallelizableWith": []},
+      {"number": "7", "title": "Configure OAuth2, scopes, and your own developer credentials", "kind": "agent", "estimate": {"low": 2, "high": 7, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "The callback, scope choices, and GitHub credentials are available.", "parallelizableWith": []},
+      {"number": "8", "title": "Connect a user account in Composio", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "The GitHub Auth Config has been saved.", "parallelizableWith": []},
+      {"number": "9", "title": "Review the GitHub consent screen and authorise", "kind": "manual", "estimate": {"low": 1, "high": 5, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "The GitHub user can authorize the requested permissions.", "parallelizableWith": []},
+      {"number": "10", "title": "Verify the GitHub connection", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Navigation, account selection, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/github"]}, "dependency": "GitHub authorization is complete.", "parallelizableWith": [], "screenshotBlocker": "The published guide gives verification instructions without a connected-account screenshot."},
+    ],
+  }],
+};
+
+<p>In this guide, I will share the process for creating a GitHub OAuth app for Composio. So, let’s begin. This walkthrough follows the GitHub and Composio flow shown in your screenshots. By the end, you will have a GitHub OAuth App, a Composio Auth Config that uses your own developer credentials, and a working GitHub account connection ready for agents or automations.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect GitHub to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/github/01.svg", alt: "GitHub dashboard with the account menu highlighted", title: "GitHub: Open the account menu", actor: "agent" },
+    { image: "/images/article/github/02.svg", alt: "GitHub account menu with Settings highlighted", title: "GitHub: Open Settings", actor: "agent" },
+    { image: "/images/article/github/03.svg", alt: "GitHub settings sidebar with Developer settings highlighted", title: "GitHub: Open Developer settings", actor: "agent" },
+    { image: "/images/article/github/04.svg", alt: "GitHub Developer settings with OAuth Apps highlighted", title: "GitHub: Select OAuth Apps", actor: "agent" },
+    { image: "/images/article/github/05.svg", alt: "New OAuth app form with basic app details", title: "GitHub: Fill in the OAuth app details", actor: "agent" },
+    { image: "/images/article/github/06.svg", alt: "OAuth app registration form with the callback field highlighted", title: "GitHub: Enter the callback URL", actor: "agent" },
+    { image: "/images/article/github/07.svg", alt: "Callback field and Device Flow option on the GitHub registration form", title: "GitHub: Review Device Flow", actor: "agent" },
+    { image: "/images/article/github/08.svg", alt: "GitHub OAuth app credential controls with the credential values obscured", title: "GitHub: Find the app credentials", actor: "agent" },
+    { image: "/images/article/github/09.svg", alt: "Composio Toolkits catalog with GitHub visible", title: "Composio: Find GitHub in Toolkits", actor: "agent" },
+    { image: "/images/article/github/10.svg", alt: "GitHub toolkit detail in Composio", title: "Composio: Open the GitHub toolkit", actor: "agent" },
+    { image: "/images/article/github/11.svg", alt: "GitHub Auth Config with Your Own Credentials selected", title: "Composio: Choose your own credentials", actor: "agent" },
+    { image: "/images/article/github/12.svg", alt: "A GitHub Auth Config showing the Connect Account button", title: "Composio: Find Connect Account", actor: "agent" },
+    { image: "/images/article/github/13.svg", alt: "Connect Account dialog with the User ID field visible", title: "Composio: Provide the external user ID", actor: "agent" },
+    { image: "/images/article/github/14.svg", alt: "GitHub OAuth consent screen with authorization controls", title: "GitHub: Review permissions and authorize", actor: "manual" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<p>Make sure you have: a GitHub account that can own the OAuth App, access to your Composio project, and a clear idea of which GitHub scopes your integration truly needs.</p>
+<p>For production setups, using your own developer credentials is the recommended Composio approach because it gives you full control over branding, scopes, and credential rotation.</p>
+<p>Why OAuth App and not GitHub App? GitHub recommends GitHub Apps for many new integrations because they offer fine-grained permissions and short-lived tokens. This guide still uses an OAuth App because the Composio GitHub auth flow in your screenshots is based on OAuth2 client credentials.</p>
+<p><strong>What you will set up</strong></p>
+<ol>
+<li>
+<p>Open GitHub account settings and navigate to Developer settings.</p>
+</li>
+<li>
+<p>Create a new OAuth App and configure its callback URL for Composio.</p>
+</li>
+<li>
+<p>Copy the Client ID and generate a Client Secret in GitHub.</p>
+</li>
+<li>
+<p>Create a GitHub Auth Config in Composio using OAuth2 and your chosen scopes.</p>
+</li>
+<li>
+<p>Connect a user account and approve the GitHub consent screen.</p>
+</li>
+</ol>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own OAuth app</h2>
+
+<h3 id="github-app-setup">Set up your GitHub OAuth app</h3>
+
+<div className="guide-step-list">
+<GuideStep id="step-1-open-github-account-settings" title="Step 1: Open GitHub account settings" actor="agent">
+<p>Sign in to the <a href="https://github.com/">GitHub</a> account that should own this OAuth App. On any GitHub page, look to the upper-right corner and click your profile avatar to open the user navigation menu.</p>
+<GuideImage src="/images/article/github/01.svg" alt="GitHub dashboard with the account menu highlighted" walkthroughTitle="GitHub: Open the account menu" walkthroughStage="provider-setup" />
+<p>Open the user navigation menu from the top-right corner of GitHub.</p>
+<GuideImage src="/images/article/github/02.svg" alt="GitHub account menu with Settings highlighted" walkthroughTitle="GitHub: Open Settings" walkthroughStage="provider-setup" />
+<p>From the dropdown, click Settings.</p>
+<blockquote>
+<p>Ownership choice: You can register the app under a personal account or under an organization that allows you to manage apps. If the app should remain with a team instead of one individual, create it under the organization owner that will maintain it.</p>
+</blockquote>
+</GuideStep>
+
+<GuideStep id="step-2-open-developer-settings-and-oauth-apps" title="Step 2: Open Developer settings and OAuth Apps" actor="agent">
+<p>Inside Settings, use the left sidebar. Scroll to the Integrations section and click Developer settings. Then open OAuth Apps and click New OAuth app. If this is the first app for that owner, GitHub may label the button as Register a new application instead.</p>
+<GuideImage src="/images/article/github/03.svg" alt="GitHub settings sidebar with Developer settings highlighted" walkthroughTitle="GitHub: Open Developer settings" walkthroughStage="provider-setup" />
+<p>Scroll the settings sidebar and open Developer settings.</p>
+<GuideImage src="/images/article/github/04.svg" alt="GitHub Developer settings with OAuth Apps highlighted" walkthroughTitle="GitHub: Select OAuth Apps" walkthroughStage="provider-setup" />
+<p>View documentation</p>
+<p>Choose OAuth Apps, then click New OAuth app.</p>
+<blockquote>
+<p>Context: This Developer settings area also contains GitHub Apps and personal access token settings. Make sure you stay inside OAuth Apps for this Composio setup.</p>
+</blockquote>
+</GuideStep>
+
+<GuideStep id="step-3-fill-the-github-oauth-app-registration-form" title="Step 3: Fill the GitHub OAuth App registration form" actor="agent">
+<p>GitHub now opens the registration page. Complete every field carefully because this metadata is shown to users during authorization and becomes part of your integration’s public identity.</p>
+<GuideImage src="/images/article/github/05.svg" alt="New OAuth app form with basic app details" walkthroughTitle="GitHub: Fill in the OAuth app details" walkthroughStage="provider-setup" />
+<p>Register a new OAuth app</p>
+<p><strong>Application name</strong>: Use a clear name users will recognize on the consent screen. In your  example, the name is composio_github_connector. <strong>Homepage URL</strong>: Use the public website or landing page for the app or product that owns this integration. The screenshot uses <a href="/">https://composio.dev/</a>. <strong>Application description</strong>: Optional, but strongly recommended. This helps the user understand why they are authorising access. <strong>Authorisation callback URL:</strong> This is the most important field. GitHub will send the OAuth response here after the user approves access.</p>
+<blockquote>
+<p><strong>Public metadata rule</strong>: Do not place secrets, internal hostnames, or private-only URLs in the visible app fields. GitHub’s own guidance says OAuth App metadata should contain only information you are comfortable making public.</p>
+</blockquote>
+</GuideStep>
+
+<GuideStep id="step-4-set-the-composio-callback-url-and-review-device-flow" title="Step 4: Set the Composio callback URL and review Device Flow" actor="agent">
+<p>In the next screenshots, the callback URL is filled in, and the Enable Device Flow option is visible. This is the point where GitHub and Composio must agree on the exact redirect destination.</p>
+<p>Register a new OAuth app</p>
+<GuideImage src="/images/article/github/06.svg" alt="OAuth app registration form with the callback field highlighted" walkthroughTitle="GitHub: Enter the callback URL" walkthroughStage="provider-setup" />
+<GuideImage src="/images/article/github/07.svg" alt="Callback field and Device Flow option on the GitHub registration form" walkthroughTitle="GitHub: Review Device Flow" walkthroughStage="provider-setup" />
+<blockquote>
+<p><strong>Version detail that matters</strong>: The screenshot shows the older Composio callback URL <a href="https://backend.composio.dev/api/v1/auth-apps/add"><strong>https://backend.composio.dev/api/v1/auth-apps/add</strong></a>. Current Composio documentation now points to <a href="https://backend.composio.dev/api/v3/toolkits/auth/callback"><strong>https://backend.composio.dev/api/v3/toolkits/auth/callback</strong></a>. Always use the redirect URI that your current Composio Auth Config shows, then paste that same value into GitHub.</p>
+</blockquote>
+<p>The screenshot also enables Device Flow. GitHub supports this, but GitHub’s current best-practice guidance recommends enabling Device Flow only when you truly need headless or constrained-device authorization, such as a CLI or IoT flow. For the standard browser-based Composio connection shown later in this guide, the standard web callback flow is usually sufficient.</p>
+<p>Once the fields are correct, click Register application.</p>
+</GuideStep>
+
+<GuideStep id="step-5-register-the-app-and-copy-the-github-credentials" title="Step 5: Register the app and copy the GitHub credentials" actor="agent">
+<p>After registration, GitHub opens the OAuth App details page. You now need two values from GitHub: the <strong>Client ID</strong> and a <strong>Client Secret</strong>. These are the credentials you will paste into Composio.</p>
+<GuideImage src="/images/article/github/08.svg" alt="GitHub OAuth app credential controls with the credential values obscured" walkthroughTitle="GitHub: Find the app credentials" walkthroughStage="provider-setup" />
+<p>Generate a new Client Secret and copy it immediately.</p>
+<blockquote>
+<p><strong>Security note</strong>: GitHub shows the client secret only once. Store it in a secure server-side secret manager or encrypted environment variable. If you lose it, generate a new secret, update Composio, and rotate the old one.</p>
+</blockquote>
+<p>Even if you enabled Device Flow, keep in mind that Composio’s custom OAuth configuration for a standard browser-based connection will generally still be set up with the Client ID and Client Secret from this screen.</p>
+</GuideStep>
+</div>
+
+<h3 id="configure-composio">Configure Composio</h3>
+
+<div className="guide-step-list">
+<GuideStep id="step-6-create-the-github-auth-config-in-composio" title="Step 6: Create the GitHub Auth Config in Composio" actor="agent">
+<p>With the GitHub credentials ready, switch to Composio. <a href="https://dashboard.composio.dev/" target="_blank">Open your projec</a>t, go to Auth Configs, click the create button, search for GitHub, and select the GitHub toolkit.</p>
+<GuideImage src="/images/article/github/09.svg" alt="Composio Toolkits catalog with GitHub visible" walkthroughTitle="Composio: Find GitHub in Toolkits" walkthroughStage="composio-configuration" />
+<p>Select GitHub when creating a new Auth Config in Composio.</p>
+<GuideImage src="/images/article/github/10.svg" alt="GitHub toolkit detail in Composio" walkthroughTitle="Composio: Open the GitHub toolkit" walkthroughStage="composio-configuration" />
+<p>An Auth Config is the reusable authentication blueprint for one toolkit. It stores the auth method, scopes, and the app-level credentials that all user connections will rely on.</p>
+<blockquote>
+<p><strong>Composio recommendation</strong>: Managed auth can be convenient for development and quick testing, but using your own developer app is the recommended route for production because it gives you control over branding, scopes, and credential lifecycle.</p>
+</blockquote>
+</GuideStep>
+
+<GuideStep id="step-7-configure-oauth2-scopes-and-your-own-developer-credentials" title="Step 7: Configure OAuth2, scopes, and your own developer credentials" actor="agent">
+<p>In the GitHub configuration drawer, set a name for the Auth Config, confirm Authentication Method = OAuth2, review the scopes, and turn on Use your own developer credentials.</p>
+<GuideImage src="/images/article/github/11.svg" alt="GitHub Auth Config with Your Own Credentials selected" walkthroughTitle="Composio: Choose your own credentials" walkthroughStage="composio-configuration" />
+<p>Configure scopes and enable Use your own developer credentials. Paste the Client ID and Client Secret from GitHub into the corresponding fields. If the drawer shows a redirect URI field, keep it aligned with the same callback URL you registered in GitHub.</p>
+<details>
+<summary>Scope summary from the example:</summary>
+<ul>
+<li>
+<p><strong>repo</strong> - full access to public and private repositories, including broad repository-related operations.</p>
+</li>
+<li>
+<p>user- read and write access to the user’s profile information.</p>
+</li>
+<li>
+<p><strong>gist</strong> - create and update gists.</p>
+</li>
+<li>
+<p><strong>notifications</strong> - read and manage the user’s notifications and thread subscriptions.</p>
+</li>
+<li>
+<p>project - read and write access to user and organization projects.</p>
+</li>
+<li>
+<p>workflow- add and update GitHub Actions workflow files.</p>
+</li>
+<li>
+<p>codespace - create and manage GitHub Codespaces.</p>
+</li>
+</ul>
+<blockquote>
+<p><strong>Least privilege</strong>: Only request the scopes your Composio tools truly need. If you support multiple permission levels, create separate Auth Configs instead of reusing one broad configuration everywhere.</p>
+</blockquote>
+</details>
+<p>When everything looks correct, create or save the Auth Config.</p>
+</GuideStep>
+</div>
+
+<h3 id="connect-and-verify">Connect and verify</h3>
+
+<div className="guide-step-list">
+<GuideStep id="step-8-connect-a-user-account-in-composio" title="Step 8: Connect a user account in Composio" actor="agent">
+<p>After the Auth Config is created, open it and click <strong>Connect Account</strong>. Composio will ask for an External User ID.</p>
+<GuideImage src="/images/article/github/12.svg" alt="A GitHub Auth Config showing the Connect Account button" walkthroughTitle="Composio: Find Connect Account" walkthroughStage="connection" />
+<p>Open the Auth Config and click Connect Account.</p>
+<GuideImage src="/images/article/github/13.svg" alt="Connect Account dialog with the User ID field visible" walkthroughTitle="Composio: Provide the external user ID" walkthroughStage="connection" />
+<p>Then continue.</p>
+</GuideStep>
+
+<GuideStep id="step-9-review-the-github-consent-screen-and-authorise" title="Step 9: Review the GitHub consent screen and authorise" actor="manual">
+<p>Composio now redirects the user to GitHub’s authorisation screen. GitHub displays the app name, the account that owns the app, and the exact scopes being requested. Review them carefully, then click <strong>Authorise</strong> to complete the connection.</p>
+<GuideImage src="/images/article/github/14.svg" alt="GitHub OAuth consent screen with authorization controls" walkthroughTitle="GitHub: Review permissions and authorize" walkthroughStage="connection" />
+<p>GitHub displays the requested permissions before the user authorises the app.</p>
+<blockquote>
+<p><strong>Organization approva</strong>l: If the screen shows an organization access section with a Request button, the user may still authorize the app for the personal account, but an organization owner might need to approve access before the app can reach private organization resources.</p>
+</blockquote>
+<p>After approval, the user is redirected back through Composio, and the connected account should appear under the Auth Config’s connected-account list.</p>
+</GuideStep>
+
+<GuideStep id="after-a-successful-connection-verify-these-items" title="Step 10: Verify the GitHub connection" actor="agent">
+<ul>
+<li>
+<p>The GitHub connection appears inside Connected Accounts for the Auth Config.</p>
+</li>
+<li>
+<p>You copied the Auth Config ID if you plan to reference it from Composio Sessions, SDK code, or API calls.</p>
+</li>
+<li>
+<p>A simple GitHub tool called works with the connected account and the granted scopes.</p>
+</li>
+</ul>
+</GuideStep>
+</div>
+</section>

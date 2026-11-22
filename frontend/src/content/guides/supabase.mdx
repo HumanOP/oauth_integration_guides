@@ -1,6 +1,440 @@
 ---
-title: "How to connect Supabase to Composio with your own OAuth app"
+title: How to connect Supabase to Composio with your own OAuth app
 order: 17
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - api-key
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: api-key
+    label: Use an API key
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "supabase-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Add a Supabase Application",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/supabase"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the OAuth2 Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/supabase"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Create the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 16,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/supabase"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Test Supabase Connection (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/supabase"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        }
+      ]
+    },
+    {
+      "id": "api-key",
+      "label": "Use an API key",
+      "link": {
+        "label": "Use an API key",
+        "href": "#api-key"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Configure Supabase with an API key",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/supabase"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        }
+      ],
+      "walkthrough": "written-only"
+    }
+  ]
+};
+
+<p>In this guide, I will walk you through the process of customising the auth config for Supabase. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Supabase to Composio with your own OAuth app"
+  mode="preview"
+  steps={[]}
+  paths={[{ id: "own-oauth", label: "Use your own OAuth app", href: "#own-oauth", steps: [{ image: "/images/article/supabase/01.svg", alt: "Add a Supabase Application — screenshot 1", title: "Add a Supabase Application", actor: "agent" }, { image: "/images/article/supabase/02.svg", alt: "Copy the OAuth2 Credentials — screenshot 1", title: "Copy the OAuth2 Credentials", actor: "agent" }, { image: "/images/article/supabase/03.svg", alt: "Create the Auth Config in Composio — screenshot 1", title: "Create the Auth Config in Composio", actor: "agent" }, { image: "/images/article/supabase/04.svg", alt: "Create the Auth Config in Composio — screenshot 2", title: "Create the Auth Config in Composio", actor: "agent" }, { image: "/images/article/supabase/05.svg", alt: "Create the Auth Config in Composio — screenshot 3", title: "Create the Auth Config in Composio", actor: "agent" }, { image: "/images/article/supabase/06.svg", alt: "Create the Auth Config in Composio — screenshot 4", title: "Create the Auth Config in Composio", actor: "agent" }, { image: "/images/article/supabase/07.svg", alt: "Create the Auth Config in Composio — screenshot 5", title: "Create the Auth Config in Composio", actor: "agent" }, { image: "/images/article/supabase/08.svg", alt: "Create the Auth Config in Composio — screenshot 6", title: "Create the Auth Config in Composio", actor: "agent" }, { image: "/images/article/supabase/09.svg", alt: "Create the Auth Config in Composio — screenshot 7", title: "Create the Auth Config in Composio", actor: "agent" }, { image: "/images/article/supabase/10.svg", alt: "Test Supabase Connection (Optional) — screenshot 1", title: "Test Supabase Connection (Optional)", actor: "agent" }] },
+    { id: "api-key", label: "Use an API key", href: "#api-key", steps: [] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-supabase"><strong>Setting Up Supabase</strong></p>
+
+<p>In this section, we’ll walk through setting up <a href="https://composio.dev/toolkits/supabase">Supabase</a> and adding a new application.</p>
+
+
+<blockquote>
+
+<p>💁 <strong>NOTE:</strong> If you already have an application and access to the Client ID and Client Secret, you can skip this section.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-add-a-supabase-application" title="Step 1: Add a Supabase Application" actor="agent">
+
+<p>Now, head over to your <a href="https://supabase.com/dashboard/organizations">Supabase Organization</a> and go to the Organization Settings.</p>
+
+
+
+<GuideImage src="/images/article/supabase/01.svg" alt="Add a Supabase Application — screenshot 1" walkthroughTitle="Add a Supabase Application" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Now, click the <strong>Add Application</strong> button, name it appropriately, and enter your Website URL. For the <strong>Authorization Callback URL</strong>, use the following Composio’s callback URL.</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+<p>And with all the required permissions, click <strong>Create</strong>.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> Granting Read and Write access to everything is not recommended for security reasons. However, for this demo, I will be using it. Ensure that you grant only the required scopes in your actual use case.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-oauth2-credentials" title="Step 2: Copy the OAuth2 Credentials" actor="agent">
+
+<p>You'll find the Client ID and Client Secret on the next page you are redirected to, in the <strong>Organization Settings</strong>.</p>
+
+
+
+<GuideImage src="/images/article/supabase/02.svg" alt="Copy the OAuth2 Credentials — screenshot 1" walkthroughTitle="Copy the OAuth2 Credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Copy these as we will need them when setting up Composio. That's all the configuration you need to do on the Supabase side. It’s the simplest!</p>
+
+</GuideStep>
+
+<GuideStep id="create-the-auth-config-in-composio" title="Step 3: Create the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth2 credentials ready, navigate to the Composio dashboard for your project to configure Supabase authentication settings.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+</li>
+
+</ol>
+
+
+<p>In the sidebar that opens, choose Supabase for the toolkit. Ensure the authentication is set to <strong>OAuth2</strong>. There is also support for <strong>API Key</strong> with Supabase if you ever need it in the future. All the steps are the same. Just instead of Client ID and Secret, Composio will ask for the API key.</p>
+
+
+
+<GuideImage src="/images/article/supabase/03.svg" alt="Create the Auth Config in Composio — screenshot 1" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Here we are interested in setting up our own custom developer credentials, so to do that, enable <strong>Use your own developer credentials</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/supabase/04.svg" alt="Create the Auth Config in Composio — screenshot 2" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Now, in the respective fields, paste the credentials you just copied from the Supabase Organisation dashboard.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Supabase Auth Config</strong>, and the auth config should be created successfully.</p>
+
+</li>
+
+</ol>
+
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> By default, Composio will have <strong>all</strong> access.</p>
+
+</blockquote>
+
+
+
+
+<GuideImage src="/images/article/supabase/05.svg" alt="Create the Auth Config in Composio — screenshot 3" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>If you want to limit the scopes from the Composio end, it's not possible. But you can limit just the tools Composio has permission to run.</p>
+
+<p>To get the tool names, head over to the <strong>Tools &amp; Trigger Types</strong> and copy all the tools you want to limit.</p>
+
+<p>For example, if I want to only let Composio create new project API keys, I'll use the “Copy the project API key” tool name and paste it in the <strong>Manage Auth Config</strong> tab.</p>
+
+
+
+<GuideImage src="/images/article/supabase/06.svg" alt="Create the Auth Config in Composio — screenshot 4" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/supabase/07.svg" alt="Create the Auth Config in Composio — screenshot 5" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Unless you specifically need to do it, don't touch it, as it could lead to unnecessary complexity.</p>
+
+
+<ol>
+
+<li>
+
+<p>Once that's done, click <strong>Connect Account</strong> and Composio will ask for the Supabase Base API URL. Leave it at the default:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"https://api.supabase.com"} />
+
+
+
+
+
+<GuideImage src="/images/article/supabase/08.svg" alt="Create the Auth Config in Composio — screenshot 6" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Click <strong>Connect Account,</strong> and you'll be presented with another screen where it will ask for your consent to connect Supabase with Composio.</p>
+
+
+
+<GuideImage src="/images/article/supabase/09.svg" alt="Create the Auth Config in Composio — screenshot 7" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> Make sure only the scopes you've given permission to are shown there. Since I've given it entire permission, it's asking for everything.</p>
+
+</blockquote>
+
+
+<p>If there's a mismatch in scope permission, you might see a <strong>Something went wrong</strong> page.</p>
+
+<p>Click <strong>Authorize Composio with Supabase</strong> and you should see a Connection Successful screen.</p>
+
+<p>Once done, copy the auth config ID within Composio (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<p>Your custom Supabase auth config is now ready to go! 🚀</p>
+
+</GuideStep>
+
+<GuideStep id="test-supabase-connection-optional" title="Step 4: Test Supabase Connection (Optional)" actor="agent">
+
+<p>Composio recently added support for Playground, where you can test the connection and how the tools would work with an agent.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your Supabase Auth Config.</p>
+
+</li>
+
+<li>
+
+<p>Click on the <strong>Playground</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Once you're there, try asking some related prompts, and if you did everything correctly, Composio should be able to access the details.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/supabase/10.svg" alt="Test Supabase Connection (Optional) — screenshot 1" walkthroughTitle="Test Supabase Connection (Optional)" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>And that's it! You're all set to go with Supabase! 🎉</p>
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="configure-supabase-with-an-api-key" title="Step 1: Configure Supabase with an API key" actor="agent">
+
+<p>In the sidebar that opens, choose Supabase for the toolkit. Ensure the authentication is set to <strong>OAuth2</strong>. There is also support for <strong>API Key</strong> with Supabase if you ever need it in the future. All the steps are the same. Just instead of Client ID and Secret, Composio will ask for the API key.</p>
+
+</GuideStep>
+
+</div>
+</section>

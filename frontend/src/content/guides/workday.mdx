@@ -1,6 +1,906 @@
 ---
-title: "How to connect Workday to Composio with your own OAuth app"
+title: How to connect Workday to Composio with your own OAuth app
 order: 55
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 7
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: additional-isu-security-group-setup
+    label: "Additional: ISU & Security Group Setup"
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "workday-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Search for ‘Register API Client’ in Workday",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Open the ‘Register API Client’ Task",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Fill In the API Client Registration Form - Part 1",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Fill In the Registration Form - Part 2 (Scopes & Options)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Review the Registered Client Summary",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Copy Your Client ID, Client Secret, and API Endpoints",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Open Composio and Create a New Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Fill In the Composio Workday Auth Config Form",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "9",
+          "title": "Connect a User Account - Enter External User ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "10",
+          "title": "Enter Workday Tenant URLs in the Composio Connect Screen",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "11",
+          "title": "Authorize the Workday connection",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "12",
+          "title": "Verify the Active Connection in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/workday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>Workday OAuth API Client + Composio Integration Guide</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Workday to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/workday/01.svg", alt: "Search for ‘Register API Client’ in Workday — screenshot 1", title: "Search for ‘Register API Client’ in Workday", actor: "agent" },
+    { image: "/images/article/workday/02.svg", alt: "Open the ‘Register API Client’ Task — screenshot 1", title: "Open the ‘Register API Client’ Task", actor: "agent" },
+    { image: "/images/article/workday/03.svg", alt: "Fill In the API Client Registration Form - Part 1 — screenshot 1", title: "Fill In the API Client Registration Form - Part 1", actor: "agent" },
+    { image: "/images/article/workday/04.svg", alt: "Fill In the Registration Form - Part 2 (Scopes & Options) — screenshot 1", title: "Fill In the Registration Form - Part 2 (Scopes & Options)", actor: "agent" },
+    { image: "/images/article/workday/05.svg", alt: "Review the Registered Client Summary — screenshot 1", title: "Review the Registered Client Summary", actor: "agent" },
+    { image: "/images/article/workday/06.svg", alt: "Copy Your Client ID, Client Secret, and API Endpoints — screenshot 1", title: "Copy Your Client ID, Client Secret, and API Endpoints", actor: "agent" },
+    { image: "/images/article/workday/07.svg", alt: "Open Composio and Create a New Auth Config — screenshot 1", title: "Open Composio and Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/workday/08.svg", alt: "Open Composio and Create a New Auth Config — screenshot 2", title: "Open Composio and Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/workday/09.svg", alt: "Fill In the Composio Workday Auth Config Form — screenshot 1", title: "Fill In the Composio Workday Auth Config Form", actor: "agent" },
+    { image: "/images/article/workday/10.svg", alt: "Connect a User Account - Enter External User ID — screenshot 1", title: "Connect a User Account - Enter External User ID", actor: "agent" },
+    { image: "/images/article/workday/11.svg", alt: "Enter Workday Tenant URLs in the Composio Connect Screen — screenshot 1", title: "Enter Workday Tenant URLs in the Composio Connect Screen", actor: "agent" },
+    { image: "/images/article/workday/12.svg", alt: "Verify the Active Connection in Composio — screenshot 1", title: "Verify the Active Connection in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p>A step-by-step walkthrough for registering a Workday API Client, configuring OAuth 2.0, and connecting it to Composio using your own credentials.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> Workday recommends an Integration System User (ISU) with the right domain permissions to use API clients. If your Workday admin hasn't set this up yet, see the Additional: ISU &amp; Security Group Setup section at the bottom of this guide.</p>
+
+</blockquote>
+
+
+<p id="overview"><strong>Overview</strong></p>
+
+<p>This guide walks you through the complete process of registering a Workday API Client (OAuth 2.0 app ) in Workday and connecting it to Composio using your own developer credentials. By the end you will have a registered Workday API client, a Composio Auth Config backed by those credentials, and a live ACTIVE connected account ready for agents or automations.</p>
+
+<p id="what-you-will-set-up"><strong>What You Will Set Up:</strong></p>
+
+
+<ul>
+
+<li>
+
+<p>Search for ‘Register API Client’ in Workday and open the task.</p>
+
+</li>
+
+<li>
+
+<p>Fill in the API Client registration form (name, grant type, redirect URI, scopes).</p>
+
+</li>
+
+<li>
+
+<p>Copy the Client ID, Client Secret, Token Endpoint, and Authorization Endpoint.</p>
+
+</li>
+
+<li>
+
+<p>Create a Workday Auth Config in Composio with OAUTH2.</p>
+
+</li>
+
+<li>
+
+<p>Paste credentials and tenant-specific URLs into the Composio form.</p>
+
+</li>
+
+<li>
+
+<p>Connect a user account by entering Workday tenant URLs in the Composio connect flow.</p>
+
+</li>
+
+<li>
+
+<p>Verify the connection shows ACTIVE in Composio.</p>
+
+</li>
+
+</ul>
+
+
+
+<blockquote>
+
+<p>PREREQUISITE You need an active Workday tenant with administrator access to run the ‘Register API Client’ task. You also need access to your Composio project. Have your Workday tenant name ready (e.g., glean_dpt1) — it appears in the Workday URLs and is required when connecting the account in Composio.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="search-for-register-api-client-in-workday" title="Step 1: Search for ‘Register API Client’ in Workday" actor="agent">
+
+<p>Sign in to your Workday tenant. In the search bar at the top of the page, type <strong>Register API Client</strong> and press Enter. Workday’s global search will return matching tasks and reports.</p>
+
+
+
+<GuideImage src="/images/article/workday/01.svg" alt="Search for ‘Register API Client’ in Workday — screenshot 1" walkthroughTitle="Search for ‘Register API Client’ in Workday" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Type ‘Register API Client’ in the Workday search bar and press Enter.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE</strong> The search bar is available from any page in Workday. Make sure you are logged in with an account that has administrator or integration security permissions - otherwise the ‘Register API Client’ task may not appear in results.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="open-the-register-api-client-task" title="Step 2: Open the ‘Register API Client’ Task" actor="agent">
+
+<p>In the search results, under the <strong>Tasks and Reports</strong> section, click <strong>Register API Client</strong>. You will see three related tasks - choose the first one simply labelled ‘Register API Client’ (not the Integrations variant or the External OAuth Client).</p>
+
+
+
+<GuideImage src="/images/article/workday/02.svg" alt="Open the ‘Register API Client’ Task — screenshot 1" walkthroughTitle="Open the ‘Register API Client’ Task" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>The three tasks you may see and what they are for:</p>
+
+</GuideStep>
+
+<GuideStep id="fill-in-the-api-client-registration-form-part-1" title="Step 3: Fill In the API Client Registration Form - Part 1" actor="agent">
+
+<p>The Register API Client form opens. Fill in the required fields as follows:</p>
+
+
+
+<GuideImage src="/images/article/workday/03.svg" alt="Fill In the API Client Registration Form - Part 1 — screenshot 1" walkthroughTitle="Fill In the API Client Registration Form - Part 1" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>The Register API Client form - set Client Name, Grant Type, Access Token Type, and Redirect URI.</p>
+
+
+<blockquote>
+
+<p>IMPORTANT - Redirect URI The Redirection URI must match exactly what Composio sends during the OAuth flow. Copy it from your Composio Auth Config form to be sure. A single character mismatch will cause the connection to fail with a redirect_uri_mismatch error.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="fill-in-the-registration-form-part-2-scopes-options" title="Step 4: Fill In the Registration Form - Part 2 (Scopes &amp; Options)" actor="agent">
+
+<p>Scroll down in the same form to configure token settings and functional scopes.</p>
+
+
+
+<GuideImage src="/images/article/workday/04.svg" alt="Fill In the Registration Form - Part 2 (Scopes &amp; Options) — screenshot 1" walkthroughTitle="Fill In the Registration Form - Part 2 (Scopes &amp; Options)" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Scroll down: enable Non-Expiring Refresh Tokens, set Scopes, and check Include Workday Owned Scope.</p>
+
+<p>After completing all fields, click OK to register the client.</p>
+
+</GuideStep>
+
+<GuideStep id="review-the-registered-client-summary" title="Step 5: Review the Registered Client Summary" actor="agent">
+
+<p>After clicking OK, Workday displays the confirmation summary of your registered API client. Verify the key settings match what you entered.</p>
+
+
+
+<GuideImage src="/images/article/workday/05.svg" alt="Review the Registered Client Summary — screenshot 1" walkthroughTitle="Review the Registered Client Summary" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>The registered API Client summary — verify all settings before proceeding.</p>
+
+<p>Confirm the following are correct:</p>
+
+
+<ul>
+
+<li>
+
+<p>Client Name: composio-testing-1 (or your chosen name)</p>
+
+</li>
+
+<li>
+
+<p>Client Grant Type: Authorization Code Grant</p>
+
+</li>
+
+<li>
+
+<p>Support PKCE: No</p>
+
+</li>
+
+<li>
+
+<p>Access Token Type: Bearer</p>
+
+</li>
+
+<li>
+
+<p>Redirection URI: <a href="https://backend.composio.dev/api/v1/auth-apps/add">https://backend.composio.dev/api/v1/auth-apps/add</a></p>
+
+</li>
+
+<li>
+
+<p>Non-Expiring Refresh Tokens: Yes (visible further down the page)</p>
+
+</li>
+
+</ul>
+
+
+<p>Click Done to complete the registration and proceed to the credential screen.</p>
+
+</GuideStep>
+
+<GuideStep id="copy-your-client-id-client-secret-and-api-endpoints" title="Step 6: Copy Your Client ID, Client Secret, and API Endpoints" actor="agent">
+
+<p>After clicking Done, Workday shows the full client detail page including your generated credentials and tenant-specific API endpoints. Copy all of these - you will need them in Composio.</p>
+
+
+
+<GuideImage src="/images/article/workday/06.svg" alt="Copy Your Client ID, Client Secret, and API Endpoints — screenshot 1" walkthroughTitle="Copy Your Client ID, Client Secret, and API Endpoints" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Copy the Client ID, Client Secret, REST API Endpoint, Token Endpoint, and Authorization Endpoint.</p>
+
+
+<blockquote>
+
+<p>WARNING - Save All Values Now The Client Secret may be masked if you navigate away. Copy all five values (Client ID, Client Secret, REST API Endpoint, Token Endpoint, Authorization Endpoint) into a secure location before proceeding. If you lose the Client Secret, you will need to regenerate it in Workday and update your Composio Auth Config.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="open-composio-and-create-a-new-auth-config" title="Step 7: Open Composio and Create a New Auth Config" actor="agent">
+
+<p>Switch to your Composio dashboard. Navigate to <strong>Auth Configs</strong> and click + <strong>Create Auth Config</strong>. In the search drawer that opens, type <strong>Workday</strong> and select <strong>Workday</strong> with the OAUTH2 badge.</p>
+
+
+
+<GuideImage src="/images/article/workday/07.svg" alt="Open Composio and Create a New Auth Config — screenshot 1" walkthroughTitle="Open Composio and Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>In the Composio Auth Configs page, click + Create Auth Config.</p>
+
+
+
+<GuideImage src="/images/article/workday/08.svg" alt="Open Composio and Create a New Auth Config — screenshot 2" walkthroughTitle="Open Composio and Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Type ‘workday’ in the search drawer and select Workday (OAUTH2).</p>
+
+</GuideStep>
+
+<GuideStep id="fill-in-the-composio-workday-auth-config-form" title="Step 8: Fill In the Composio Workday Auth Config Form" actor="agent">
+
+<p>The Workday Auth Config form opens in the right panel. Fill in each field using the credentials you copied from Workday.</p>
+
+
+
+<GuideImage src="/images/article/workday/09.svg" alt="Fill In the Composio Workday Auth Config Form — screenshot 1" walkthroughTitle="Fill In the Composio Workday Auth Config Form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>The Composio Workday Auth Config form - paste your Workday credentials here.</p>
+
+<p><strong>NOTE - Redirect URI in Composio</strong> The Redirect URI field in the Composio form is shown for reference - it is the same URL you already added to Workday’s Redirection URI field. You do not need to change it here.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="connect-a-user-account-enter-external-user-id" title="Step 9: Connect a User Account - Enter External User ID" actor="agent">
+
+<p>After saving the Auth Config, open it in Composio and click <strong>Connect Account</strong>. A modal dialog appears asking for an <strong>External User ID</strong>. Enter a stable, unique identifier for the user from your own system, then click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/workday/10.svg" alt="Connect a User Account - Enter External User ID — screenshot 1" walkthroughTitle="Connect a User Account - Enter External User ID" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter a stable External User ID for the user being connected, then click Connect Account.</p>
+
+
+<blockquote>
+
+<p>EXTERNAL USER ID Use a consistent, stable ID such as a UUID from your own user database. Composio uses this to associate the Workday connection with the correct end user when your agents or apps make tool calls. Do not use temporary or session-based IDs.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="enter-workday-tenant-urls-in-the-composio-connect-screen" title="Step 10: Enter Workday Tenant URLs in the Composio Connect Screen" actor="agent">
+
+<p>Unlike most OAuth flows, Workday requires you to provide your tenant-specific API endpoints during the connection step. A Composio screen opens in the browser with three required fields. Copy the values from the Workday credential page you saved in Step 6.</p>
+
+
+
+<GuideImage src="/images/article/workday/11.svg" alt="Enter Workday Tenant URLs in the Composio Connect Screen — screenshot 1" walkthroughTitle="Enter Workday Tenant URLs in the Composio Connect Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter your Workday tenant Token URL, Authorization URL, and REST API Endpoint, then click Connect Account.</p>
+
+
+<blockquote>
+
+<p>TENANT-SPECIFIC URLS All three URLs are unique to your Workday tenant. Replace ‘glean_dpt1’ in the examples with your actual tenant name. These exact URLs were shown on the credential confirmation page after you registered the API Client in Step 6. Do not use generic Workday URLs - they will not work for OAuth token exchange.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="authorize-the-workday-connection" title="Step 11: Authorize the Workday connection" actor="manual">
+
+<p>After entering all three fields, click <strong>Connect Account</strong>. Workday’s OAuth consent flow will complete the connection.</p>
+
+</GuideStep>
+
+<GuideStep id="verify-the-active-connection-in-composio" title="Step 12: Verify the Active Connection in Composio" actor="agent">
+
+<p>After the OAuth flow completes, Composio returns you to the Auth Config detail page. The <strong>Connected Accounts</strong> tab now shows your connection with status <strong>ACTIVE</strong>.</p>
+
+
+
+<GuideImage src="/images/article/workday/12.svg" alt="Verify the Active Connection in Composio — screenshot 1" walkthroughTitle="Verify the Active Connection in Composio" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>The Composio Connected Accounts tab shows an ACTIVE Workday connection.</strong></p>
+
+<p>Confirm the following before using the connection:</p>
+
+
+<ul>
+
+<li>
+
+<p>The Account ID appears in the Connected Accounts list with a status of ACTIVE.</p>
+
+</li>
+
+<li>
+
+<p>The authentication method in the right panel is OAuth2.</p>
+
+</li>
+
+<li>
+
+<p>Toolkit Slug shows WORKDAY.</p>
+
+</li>
+
+<li>
+
+<p>Note the Auth Config ID (e.g., ac_geY005ZFyZo2) for use in SDK calls or API requests.</p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="additional-isu-security-group-setup">
+<h2 id="additional-isu-security-group-setup">Additional: ISU &amp; Security Group Setup</h2>
+
+
+<blockquote>
+
+<p>Most Workday tenants will have this configured by an admin. If you're unsure, check with your Workday admin before proceeding.</p>
+
+</blockquote>
+
+
+<p id="create-an-integration-system-user-isu"><strong>Create an Integration System User (ISU)</strong></p>
+
+<p>An ISU is a dedicated service account for integrations — it keeps API operations separate from regular user accounts.</p>
+
+
+<ol>
+
+<li>
+
+<p>Type <strong>Create Integration System User</strong> into Workday's search bar and select the task.</p>
+
+</li>
+
+<li>
+
+<p>Enter a <strong>username</strong> and set a <strong>password</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Set <strong>Session Timeout Minutes</strong> to <code>0</code> prevent the ISU from timing out.</p>
+
+</li>
+
+<li>
+
+<p>Select the <strong>Do Not Allow UI Sessions</strong> checkbox to restrict UI logins.</p>
+
+</li>
+
+<li>
+
+<p>Navigate to the <strong>Maintain Password Rules</strong> task and add the ISU to the <strong>System Users exempt from password expiration</strong> field.</p>
+
+</li>
+
+</ol>
+
+
+<p id="create-a-security-group"><strong>Create a Security Group</strong></p>
+
+
+<ol>
+
+<li>
+
+<p>Search for <strong>Create Security Group</strong> in Workday and select the task.</p>
+
+</li>
+
+<li>
+
+<p>Select a security group type:</p>
+<ul>
+
+<li>
+
+<p><strong>Integration System Security Group (Unconstrained)</strong> — access to all data instances.</p>
+
+</li>
+
+<li>
+
+<p><strong>Integration System Security Group (Constrained)</strong> — access scoped by context.</p>
+
+</li>
+
+</ul>
+
+</li>
+
+<li>
+
+<p>Add your ISU as a member of the security group.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>Done</strong>.</p>
+
+</li>
+
+</ol>
+
+
+<p id="grant-domain-permissions"><strong>Grant Domain Permissions</strong></p>
+
+
+<ol>
+
+<li>
+
+<p>Search for <strong>Maintain Permissions for Security Group</strong> and select the task.</p>
+
+</li>
+
+<li>
+
+<p>Select your security group, then go to the <strong>Domain Security Policy Permissions</strong> tab.</p>
+
+</li>
+
+<li>
+
+<p>Ensure the security group has <strong>GET permissions</strong> for:</p>
+<ul>
+
+<li>
+
+<p><code>Integration Build</code></p>
+
+</li>
+
+<li>
+
+<p><code>Integration Process</code></p>
+
+</li>
+
+<li>
+
+<p><code>Integration Debug</code></p>
+
+</li>
+
+<li>
+
+<p><code>Integration Event</code></p>
+
+</li>
+
+<li>
+
+<p><code>Worker Data: Current Staffing Information</code></p>
+
+</li>
+
+<li>
+
+<p><code>Worker Data: Public Worker Reports</code></p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>OK</strong>, then <strong>Done</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Search for <strong>Activate Pending Security Policy Changes</strong>, enter a comment, and confirm.</p>
+
+</li>
+
+</ol>
+
+</section>

@@ -1,6 +1,640 @@
 ---
-title: "How to connect SharePoint to Composio"
+title: How to connect SharePoint to Composio
 order: 14
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - managed-oauth
 draft: false
+readTime: 5
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: managed-oauth
+    label: Use Composio-managed OAuth
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "share-point-setup-time",
+  "paths": [
+    {
+      "id": "managed-oauth",
+      "label": "Use Composio-managed OAuth",
+      "link": {
+        "label": "Use Composio-managed OAuth",
+        "href": "#managed-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Find Your SharePoint Tenant",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Create an Auth Config and Select SharePoint",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Choose Composio Managed OAuth",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Enter Your Tenant and Site",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Sign in to Microsoft",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Confirm the Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ],
+      "requiresProviderSetup": false
+    },
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register an App in Microsoft Entra ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the Client ID and Create a Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure SharePoint Delegated Permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create the Auth Config with Your Own Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Connect Your SharePoint Site",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Confirm the Custom Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/share_point"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect SharePoint to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect SharePoint to Composio"
+  mode="walkthrough"
+  steps={[]}
+  paths={[{ id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#managed-oauth", steps: [{ image: "/images/article/share_point/01.svg", alt: "Open the SharePoint site that the Microsoft account can access", title: "Open the SharePoint site that the Microsoft account can access", actor: "agent" }, { image: "/images/article/share_point/02.svg", alt: "Auth Configs with the Create button", title: "Auth Configs with the Create button", actor: "agent" }, { image: "/images/article/share_point/03.svg", alt: "SharePoint and SharePoint Graph listed as separate toolkit choices", title: "SharePoint and SharePoint Graph listed as separate toolkit choices", actor: "agent" }, { image: "/images/article/share_point/04.svg", alt: "Name the SharePoint managed auth config", title: "Name the SharePoint managed auth config", actor: "agent" }, { image: "/images/article/share_point/05.svg", alt: "OAuth 2.0 and Composio Managed with the tenant-templated SharePoint scope", title: "OAuth 2.0 and Composio Managed with the tenant-templated SharePoint scope", actor: "agent" }, { image: "/images/article/share_point/06.svg", alt: "Connect Account on the SharePoint managed auth config", title: "Connect Account on the SharePoint managed auth config", actor: "agent" }, { image: "/images/article/share_point/07.svg", alt: "Tenant Name and optional SharePoint Subsite, with the QA tenant censored", title: "Tenant Name and optional SharePoint Subsite, with the QA tenant censored", actor: "agent" }, { image: "/images/article/share_point/08.svg", alt: "Choose the Microsoft work or school account for SharePoint", title: "Choose the Microsoft work or school account for SharePoint", actor: "manual" }, { image: "/images/article/share_point/09.svg", alt: "Successful SharePoint managed OAuth connection callback", title: "Successful SharePoint managed OAuth connection callback", actor: "manual" }, { image: "/images/article/share_point/10.svg", alt: "SharePoint managed connected account showing Active", title: "SharePoint managed connected account showing Active", actor: "agent" }] },
+    { id: "own-oauth", label: "Use your own OAuth app", href: "#own-oauth", steps: [{ image: "/images/article/share_point/11.svg", alt: "Microsoft app registration form with the Web platform and original Composio redirect", title: "Microsoft app registration form with the Web platform and original Composio redirect", actor: "agent" }, { image: "/images/article/share_point/12.svg", alt: "App Overview with client, object and tenant identifiers censored", title: "App Overview with client, object and tenant identifiers censored", actor: "agent" }, { image: "/images/article/share_point/13.svg", alt: "Certificates and secrets with the New client secret button", title: "Certificates and secrets with the New client secret button", actor: "agent" }, { image: "/images/article/share_point/14.svg", alt: "Client-secret description and expiry form", title: "Client-secret description and expiry form", actor: "agent" }, { image: "/images/article/share_point/15.svg", alt: "Client-secret Value and Secret ID columns censored", title: "Client-secret Value and Secret ID columns censored", actor: "agent" }, { image: "/images/article/share_point/16.svg", alt: "API permissions with Add a permission", title: "API permissions with Add a permission", actor: "agent" }, { image: "/images/article/share_point/17.svg", alt: "SharePoint API resource in the Microsoft APIs picker", title: "SharePoint API resource in the Microsoft APIs picker", actor: "agent" }, { image: "/images/article/share_point/18.svg", alt: "Selected SharePoint AllSites.Read delegated permission", title: "Selected SharePoint AllSites.Read delegated permission", actor: "agent" }, { image: "/images/article/share_point/19.svg", alt: "Configured SharePoint AllSites.Read permission details", title: "Configured SharePoint AllSites.Read permission details", actor: "agent" }, { image: "/images/article/share_point/20.svg", alt: "Name the SharePoint custom auth config", title: "Name the SharePoint custom auth config", actor: "agent" }, { image: "/images/article/share_point/21.svg", alt: "Your Own Credentials with client ID and client-secret inputs", title: "Your Own Credentials with client ID and client-secret inputs", actor: "agent" }, { image: "/images/article/share_point/22.svg", alt: "Original v1 redirect and the tenant-templated SharePoint scope", title: "Original v1 redirect and the tenant-templated SharePoint scope", actor: "agent" }, { image: "/images/article/share_point/23.svg", alt: "Connect Account on the custom SharePoint configuration", title: "Connect Account on the custom SharePoint configuration", actor: "manual" }, { image: "/images/article/share_point/24.svg", alt: "Tenant and site inputs for the custom SharePoint app", title: "Tenant and site inputs for the custom SharePoint app", actor: "manual" }, { image: "/images/article/share_point/25.svg", alt: "Choose the Microsoft account for the custom SharePoint app", title: "Choose the Microsoft account for the custom SharePoint app", actor: "manual" }, { image: "/images/article/share_point/26.svg", alt: "Successful custom SharePoint OAuth callback", title: "Successful custom SharePoint OAuth callback", actor: "manual" }, { image: "/images/article/share_point/27.svg", alt: "Custom SharePoint connected account showing Active", title: "Custom SharePoint connected account showing Active", actor: "agent" }] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>SharePoint</strong> so they can work with sites, lists, and documents. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="managed-oauth">
+<h2 id="managed-oauth">Use Composio-managed OAuth</h2>
+
+<p id="part-1-connect-sharepoint-with-composio-managed-oauth"><strong>Part 1: Connect SharePoint with Composio Managed OAuth</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-find-your-sharepoint-tenant" title="Step 1: Find Your SharePoint Tenant" actor="agent">
+
+<p>Open your SharePoint site. The part before <code>.sharepoint.com</code> is the Tenant Name, for example <code>contoso</code>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/01.svg" alt="Open the SharePoint site that the Microsoft account can access" walkthroughTitle="Open the SharePoint site that the Microsoft account can access" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-an-auth-config-and-select-sharepoint" title="Step 2: Create an Auth Config and Select SharePoint" actor="agent">
+
+<p><strong>1.</strong> Open the Composio platform, go to <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/02.svg" alt="Auth Configs with the Create button" walkthroughTitle="Auth Configs with the Create button" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>SharePoint</strong>. Choose the SharePoint entry shown in this guide, rather than the separate SharePoint Graph entry.</p>
+
+
+
+<GuideImage src="/images/article/share_point/03.svg" alt="SharePoint and SharePoint Graph listed as separate toolkit choices" walkthroughTitle="SharePoint and SharePoint Graph listed as separate toolkit choices" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-choose-composio-managed-oauth" title="Step 3: Choose Composio Managed OAuth" actor="agent">
+
+<p><strong>1.</strong> Enter a <strong>Config Name</strong>, such as <code>SharePoint Managed Guide</code>, and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/04.svg" alt="Name the SharePoint managed auth config" walkthroughTitle="Name the SharePoint managed auth config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2.</strong> Select <strong>OAuth 2.0</strong> and <strong>Composio Managed</strong>. Under <strong>Scopes</strong>, choose permissions for the SharePoint operations your integration needs, then click <strong>Create Auth Config</strong>.</p>
+
+<p><strong>Permission reference.</strong> The read-only example uses SharePoint delegated <code>AllSites.Read</code>. Its resource-specific <code>.default</code> request uses the permissions configured on the app; <code>offline_access</code> supports continued access. Additional operations can require other permissions. Choose for your own workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc#the-default-scope">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/05.svg" alt="OAuth 2.0 and Composio Managed with the tenant-templated SharePoint scope" walkthroughTitle="OAuth 2.0 and Composio Managed with the tenant-templated SharePoint scope" walkthroughStage="verification" walkthroughPath="managed-oauth" />
+
+
+
+<p><code>offline_access</code> supports continued access after the initial sign-in. The <code>.default</code> scope uses permissions configured on the OAuth app; it does not itself mean every SharePoint operation is allowed. Microsoft’s scope documentation explains this behavior.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-enter-your-tenant-and-site" title="Step 4: Enter Your Tenant and Site" actor="agent">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/06.svg" alt="Connect Account on the SharePoint managed auth config" walkthroughTitle="Connect Account on the SharePoint managed auth config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2.</strong> Enter the <strong>Tenant Name</strong> from your SharePoint URL. Set <strong>SharePoint Subsite</strong> if you want a particular site or nested path, or leave it empty for the root site. Click <strong>Connect Account</strong>. Do not put a tenant GUID or a full URL in Tenant Name.</p>
+
+
+
+<GuideImage src="/images/article/share_point/07.svg" alt="Tenant Name and optional SharePoint Subsite, with the QA tenant censored" walkthroughTitle="Tenant Name and optional SharePoint Subsite, with the QA tenant censored" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-sign-in-to-microsoft" title="Step 5: Sign in to Microsoft" actor="manual">
+
+<p><strong>1.</strong> Select the work or school Microsoft account that can access the target site and sign in.</p>
+
+
+
+<GuideImage src="/images/article/share_point/08.svg" alt="Choose the Microsoft work or school account for SharePoint" walkthroughTitle="Choose the Microsoft work or school account for SharePoint" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2.</strong> If Microsoft asks for permissions, review the app and requested access before accepting. Your organization may require administrator approval. Existing authorization can skip that prompt. After authorization completes, Composio shows the successful connection page.</p>
+
+
+
+<GuideImage src="/images/article/share_point/09.svg" alt="Successful SharePoint managed OAuth connection callback" walkthroughTitle="Successful SharePoint managed OAuth connection callback" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-confirm-the-connected-account-is-active" title="Step 6: Confirm the Connected Account Is Active" actor="agent">
+
+<p><strong>1.</strong> Return to the auth config’s <strong>Connected Accounts</strong> tab and check <strong>Active</strong> on the account row. The auth config’s <strong>Enabled</strong> status is separate from the connected-account status.</p>
+
+
+
+<GuideImage src="/images/article/share_point/10.svg" alt="SharePoint managed connected account showing Active" walkthroughTitle="SharePoint managed connected account showing Active" walkthroughStage="verification" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-2-use-your-own-oauth-credentials"><strong>Part 2: Use your own OAuth credentials</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-an-app-in-microsoft-entra-id" title="Step 1: Register an App in Microsoft Entra ID" actor="agent">
+
+<p><strong>1.</strong> In the Azure portal, open <strong>App registrations</strong> and choose <strong>New registration</strong>. Enter a descriptive name. With the default common sign-in endpoint, use an account audience that allows organizational directories. The shared screenshot also allows personal accounts for other Microsoft guides; this does not give personal accounts access to an organizational SharePoint site.</p>
+
+<p><strong>2.</strong> Select <strong>Web</strong> under Redirect URI, enter Composio’s original callback exactly as below, and click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/share_point/11.svg" alt="Microsoft app registration form with the Web platform and original Composio redirect" walkthroughTitle="Microsoft app registration form with the Web platform and original Composio redirect" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-client-id-and-create-a-client-secret" title="Step 2: Copy the Client ID and Create a Client Secret" actor="agent">
+
+<p><strong>1.</strong> On the app’s <strong>Overview</strong> page, copy the <strong>Application (client) ID</strong>. You will enter it as Client id in Composio.</p>
+
+
+
+<GuideImage src="/images/article/share_point/12.svg" alt="App Overview with client, object and tenant identifiers censored" walkthroughTitle="App Overview with client, object and tenant identifiers censored" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/13.svg" alt="Certificates and secrets with the New client secret button" walkthroughTitle="Certificates and secrets with the New client secret button" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Add a description, choose an expiry that matches your rotation policy and click <strong>Add</strong>. The example uses 180 days. Rotate the secret before it expires.</p>
+
+
+
+<GuideImage src="/images/article/share_point/14.svg" alt="Client-secret description and expiry form" walkthroughTitle="Client-secret description and expiry form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Copy the secret <strong>Value</strong> immediately and store it privately. Use the Value, not the Secret ID. Azure does not show the full Value on later visits. The screenshot censors the entire Value field. Keep public client flows disabled for this confidential Web client.</p>
+
+
+
+<GuideImage src="/images/article/share_point/15.svg" alt="Client-secret Value and Secret ID columns censored" walkthroughTitle="Client-secret Value and Secret ID columns censored" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-sharepoint-delegated-permissions" title="Step 3: Configure SharePoint Delegated Permissions" actor="agent">
+
+<p><strong>1.</strong> Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/16.svg" alt="API permissions with Add a permission" walkthroughTitle="API permissions with Add a permission" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Select the <strong>SharePoint</strong> API resource. The permission in the next step belongs to SharePoint, not Microsoft Graph.</p>
+
+
+
+<GuideImage src="/images/article/share_point/17.svg" alt="SharePoint API resource in the Microsoft APIs picker" walkthroughTitle="SharePoint API resource in the Microsoft APIs picker" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Choose <strong>Delegated permissions</strong>. Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/18.svg" alt="Selected SharePoint AllSites.Read delegated permission" walkthroughTitle="Selected SharePoint AllSites.Read delegated permission" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Review the configured permission. Choose additional SharePoint delegated permissions only when the intended tools need them. Write, list-management and administrative operations can require other permissions and site or tenant roles. Declaring a permission in the app registration is separate from granting consent.</p>
+
+
+
+<GuideImage src="/images/article/share_point/19.svg" alt="Configured SharePoint AllSites.Read permission details" walkthroughTitle="Configured SharePoint AllSites.Read permission details" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>If new consent is required, <code>.default</code> can present other API permissions configured on a reused app as well. Review everything Microsoft requests. Do not delete permissions that other integrations rely on, or grant every API permission by default. An administrator may need to approve according to tenant policy. The SharePoint authorization documentation describes separate requirements for administrative operations.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-create-the-auth-config-with-your-own-credentials" title="Step 4: Create the Auth Config with Your Own Credentials" actor="agent">
+
+<p><strong>1.</strong> In Composio, create an auth config for <strong>SharePoint</strong>. Enter a name, such as <code>SharePoint Custom Guide</code>, and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/20.svg" alt="Name the SharePoint custom auth config" walkthroughTitle="Name the SharePoint custom auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Select <strong>OAuth 2.0</strong> and <strong>Your Own Credentials</strong>. Enter your app’s <strong>Client id</strong> and client-secret <strong>Value</strong>. The screenshot leaves those fields empty for privacy.</p>
+
+
+
+<GuideImage src="/images/article/share_point/21.svg" alt="Your Own Credentials with client ID and client-secret inputs" walkthroughTitle="Your Own Credentials with client ID and client-secret inputs" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Keep the <strong>Redirect URI</strong> identical to the registered Web callback. Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/22.svg" alt="Original v1 redirect and the tenant-templated SharePoint scope" walkthroughTitle="Original v1 redirect and the tenant-templated SharePoint scope" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-connect-your-sharepoint-site" title="Step 5: Connect Your SharePoint Site" actor="manual">
+
+<p><strong>1.</strong> Open the custom auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/23.svg" alt="Connect Account on the custom SharePoint configuration" walkthroughTitle="Connect Account on the custom SharePoint configuration" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Enter the <strong>Tenant Name</strong> and optional <strong>SharePoint Subsite</strong> for the site you want to use. Leave the site field empty for the root site, or provide a site name or full nested path. Click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/share_point/24.svg" alt="Tenant and site inputs for the custom SharePoint app" walkthroughTitle="Tenant and site inputs for the custom SharePoint app" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Select the work or school account with site access and sign in. If a permissions prompt appears, confirm it is your own app and review the requested access before accepting. Leave organization-wide consent unchecked unless an administrator intends tenant-wide approval. Existing consent may skip the prompt.</p>
+
+
+
+<GuideImage src="/images/article/share_point/25.svg" alt="Choose the Microsoft account for the custom SharePoint app" walkthroughTitle="Choose the Microsoft account for the custom SharePoint app" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Wait for the successful Composio connection page.</p>
+
+
+
+<GuideImage src="/images/article/share_point/26.svg" alt="Successful custom SharePoint OAuth callback" walkthroughTitle="Successful custom SharePoint OAuth callback" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-confirm-the-custom-connected-account-is-active" title="Step 6: Confirm the Custom Connected Account Is Active" actor="agent">
+
+<p><strong>1.</strong> Return to the custom auth config and check that its <strong>Connected Accounts</strong> tab shows <strong>Active</strong> on the account row. Keep the app’s permissions and the Microsoft account’s site access aligned with the tools you intend to use.</p>
+
+
+
+<GuideImage src="/images/article/share_point/27.svg" alt="Custom SharePoint connected account showing Active" walkthroughTitle="Custom SharePoint connected account showing Active" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Copy the Auth Config ID from Composio and use it in your application’s integration setup. The read-only example does not grant every SharePoint toolkit operation.</p>
+
+</GuideStep>
+
+</div>
+</section>

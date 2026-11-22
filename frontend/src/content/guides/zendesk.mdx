@@ -1,6 +1,691 @@
 ---
-title: "How to connect Zendesk to Composio with your own OAuth app"
+title: How to connect Zendesk to Composio with your own OAuth app
 order: 23
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: base-url-for-zendesk
+    label: Base URL for Zendesk
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "zendesk-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Zendesk OAuth Client",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zendesk"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Register Your OAuth Client and Generate Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zendesk"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zendesk"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "4",
+          "title": "OAuth Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zendesk"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zendesk"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll walk you through the process of customizing the auth config for <strong>Zendesk</strong>. So, let’s begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Zendesk to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/zendesk/01.svg", alt: "Create a Zendesk OAuth Client — screenshot 1", title: "Create a Zendesk OAuth Client", actor: "agent" },
+    { image: "/images/article/zendesk/02.svg", alt: "Create a Zendesk OAuth Client — screenshot 2", title: "Create a Zendesk OAuth Client", actor: "agent" },
+    { image: "/images/article/zendesk/03.svg", alt: "Register Your OAuth Client and Generate Credentials — screenshot 1", title: "Register Your OAuth Client and Generate Credentials", actor: "agent" },
+    { image: "/images/article/zendesk/04.svg", alt: "Register Your OAuth Client and Generate Credentials — screenshot 2", title: "Register Your OAuth Client and Generate Credentials", actor: "agent" },
+    { image: "/images/article/zendesk/05.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zendesk/06.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zendesk/07.svg", alt: "Creating the Auth Config in Composio — screenshot 3", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zendesk/08.svg", alt: "Creating the Auth Config in Composio — screenshot 4", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zendesk/09.svg", alt: "Creating the Auth Config in Composio — screenshot 5", title: "Creating the Auth Config in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-zendesk"><strong>Setting up Zendesk</strong></p>
+
+<p>In this section, we’ll go through the process of setting up Zendesk and creating an OAuth client.</p>
+
+
+<blockquote>
+
+<p>NOTE: If you already have a Zendesk OAuth client and access to the Client ID and Client Secret, you can skip this section.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-zendesk-oauth-client" title="Step 1: Create a Zendesk OAuth Client" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Log in to your <strong>Zendesk Admin Centre</strong>. <code>&lt;subdomain&gt;.zendesk.com/admin/home</code></p>
+
+</li>
+
+<li>
+
+<p>In the left sidebar, click <strong>Apps and integrations</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Select <strong>APIs</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Open the <strong>OAuth clients</strong> tab.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/01.svg" alt="Create a Zendesk OAuth Client — screenshot 1" walkthroughTitle="Create a Zendesk OAuth Client" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Add OAuth client</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/02.svg" alt="Create a Zendesk OAuth Client — screenshot 2" walkthroughTitle="Create a Zendesk OAuth Client" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-register-your-oauth-client-and-generate-credentials" title="Step 2: Register Your OAuth Client and Generate Credentials" actor="agent">
+
+<p>After clicking <strong>Add OAuth client</strong>, you’ll see the OAuth client creation form.</p>
+
+
+<ol>
+
+<li>
+
+<p>Fill in the required fields:</p>
+<ul>
+
+<li>
+
+<p><strong>Client Name: </strong>Example: <code>Composio-Zendesk</code></p>
+
+<GuideImage src="/images/article/zendesk/03.svg" alt="Register Your OAuth Client and Generate Credentials — screenshot 1" walkthroughTitle="Register Your OAuth Client and Generate Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+
+<ul>
+
+<li>
+
+<p><strong>Description: </strong>Optional description for your integration</p>
+
+</li>
+
+<li>
+
+<p><strong>Redirect URLs:</strong></p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/zendesk/04.svg" alt="Register Your OAuth Client and Generate Credentials — screenshot 2" walkthroughTitle="Register Your OAuth Client and Generate Credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Once saved, Zendesk will immediately generate:</p>
+<ul>
+
+<li>
+
+<p><strong>Client ID(Identifier)</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong></p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+<p>Copy these values and store them securely; you’ll need them shortly.</p>
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-redirect-uri" title="Step 3: Configure Redirect URI" actor="agent">
+
+<p>Ensure the following Redirect URL is present in your OAuth client configuration:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+<p><strong>Important:</strong></p>
+
+
+<ul>
+
+<li>
+
+<p>No trailing slash</p>
+
+</li>
+
+<li>
+
+<p>Must use <code>https</code></p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+<GuideStep id="step-4-oauth-scopes" title="Step 4: OAuth Scopes" actor="agent">
+
+<p>Zendesk does <strong>not</strong> provide a UI to configure OAuth scopes in the Admin Center.</p>
+
+<p>Instead, OAuth scopes are <strong>requested at authorization time</strong> as part of the OAuth flow.</p>
+
+<p>Zendesk supports the following OAuth scopes:</p>
+
+
+<ul>
+
+<li>
+
+<p><code>read</code> → Read access to Zendesk resources</p>
+
+</li>
+
+<li>
+
+<p><code>write</code> → Create and update Zendesk resources</p>
+
+</li>
+
+<li>
+
+<p><code>delete</code> → Delete Zendesk resources</p>
+
+</li>
+
+</ul>
+
+
+<p>When using Composio:</p>
+
+
+<ul>
+
+<li>
+
+<p>You <strong>do not select scopes in Zendesk</strong></p>
+
+</li>
+
+<li>
+
+<p>You <strong>define scopes in Composio’s Auth Config</strong></p>
+
+</li>
+
+<li>
+
+<p>Composio automatically includes the selected scopes in the OAuth authorization request</p>
+
+</li>
+
+</ul>
+
+
+<p>Example scopes configuration in Composio:</p>
+
+
+
+<CodeBlock language="text" code={"read write"} />
+
+
+
+<p>Here’s the <strong>actual Composio-supported Zendesk scope list</strong>:</p>
+
+
+
+<CodeBlock language="text" code={"tickets.read\ntickets.write\nusers.read\nusers.write\norganizations.read\norganizations.write\ngroups.read\ngroups.write\nviews.read\nviews.write\nmacros.read\nmacros.write\ntriggers.read\ntriggers.write\nautomations.read\nautomations.write\nwebhooks.read\nwebhooks.write"} />
+
+
+
+
+<blockquote>
+
+<p>Note: Zendesk permissions are also constrained by the user’s role (agent, admin, etc.), even if broader OAuth scopes are requested.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth credentials ready, navigate to the <a href="https://platform.composio.dev/">Composio dashboard</a> to configure Zendesk authentication.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong> to view all available toolkits.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/05.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>In the sidebar that opens, choose** Zendesk** for the toolkit. Stick with all the default settings for now, as we'll configure it shortly.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/06.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Ensure authentication is set to <strong>OAuth2</strong> (not Bearer Token).</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/07.svg" alt="Creating the Auth Config in Composio — screenshot 3" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Enable <strong>Use your own developer authentication</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/08.svg" alt="Creating the Auth Config in Composio — screenshot 4" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Zendesk Auth Config</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/09.svg" alt="Creating the Auth Config in Composio — screenshot 5" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p id="configure-the-auth-config"><strong>Configure the Auth Config</strong></p>
+
+
+<ol>
+
+<li>
+
+<p>Open the <strong>Manage Auth Config</strong> tab.</p>
+
+</li>
+
+<li>
+
+<p>Paste the <strong>Client ID</strong> and <strong>Client Secret</strong> you copied from Zendesk.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-zendesk">
+<h2 id="base-url-for-zendesk">Base URL for Zendesk</h2>
+
+<p>All Zendesk API requests go through:</p>
+
+
+
+<CodeBlock language="text" code={"https://{your_subdomain}.zendesk.com/api/v2/"} />
+
+
+
+<p>Replace <code>&#123;your_subdomain&#125;</code> with your Zendesk account subdomain.</p>
+
+<p id="how-scopes-are-applied"><strong>How Scopes Are Applied</strong></p>
+
+<p>When a user connects their Zendesk account, scopes are passed as part of the OAuth authorization process.</p>
+
+<p>While using <strong>Composio</strong>:</p>
+
+
+<ul>
+
+<li>
+
+<p>Composio automatically manages the authorization URL</p>
+
+</li>
+
+<li>
+
+<p>You define scopes inside the <strong>Auth Config → Scopes</strong> field</p>
+
+</li>
+
+<li>
+
+<p>Composio exposes <strong>fine-grained, resource-level scopes</strong></p>
+
+</li>
+
+<li>
+
+<p>Internally, Composio maps them to Zendesk’s coarse scopes:</p>
+<ul>
+
+<li>
+
+<p><code>*:read</code> → <code>read</code></p>
+
+</li>
+
+<li>
+
+<p><code>*:write</code> → <code>write</code></p>
+
+</li>
+
+<li>
+
+<p>destructive actions → <code>delete</code> (if required)</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ul>
+
+
+<p>For <strong>Zendesk</strong>, Composio provides <strong>fine-grained resource-level scopes</strong> that map internally to Zendesk’s coarse OAuth scopes. These are the scopes you can select inside Composio’s Auth Config, even though Zendesk itself only recognizes the broad <code>read</code>, <code>write</code>, <code>delete</code> scopes.</p>
+
+<p id="final-step"><strong>Final Step</strong></p>
+
+<p>Once everything is set up:</p>
+
+
+<ol>
+
+<li>
+
+<p>Copy the <strong>Auth Config ID</strong> (starts with <code>ac_</code>)</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zendesk/10.svg" alt="Setup — screenshot 10" walkthroughTitle="Setup — screenshot 10" walkthroughStage="navigation" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Store it securely using your secret manager</p>
+
+</li>
+
+<li>
+
+<p>Use it in your application code to authenticate Zendesk via Composio</p>
+
+</li>
+
+</ol>
+
+
+<p>Your custom <strong>Zendesk auth config</strong> is now ready to go</p>
+</section>

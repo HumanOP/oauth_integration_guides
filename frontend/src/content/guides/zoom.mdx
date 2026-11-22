@@ -1,6 +1,414 @@
 ---
-title: "How to connect Zoom to Composio with your own OAuth app"
+title: How to connect Zoom to Composio with your own OAuth app
 order: 37
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: manage-your-zoom-auth-config
+    label: Manage your Zoom Auth Config
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "zoom-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an application",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoom"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Access the OAuth credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoom"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Set the Authorized Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoom"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Configure Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoom"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoom"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Authorize your Zoom account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoom"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this section, we’ll go through the process of creating a general application and setting up Zoom to access the Client ID and Client Secret.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Zoom to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/zoom/01.svg", alt: "Create an application — screenshot 1", title: "Create an application", actor: "agent" },
+    { image: "/images/article/zoom/02.svg", alt: "Access the OAuth credentials — screenshot 1", title: "Access the OAuth credentials", actor: "agent" },
+    { image: "/images/article/zoom/03.svg", alt: "Access the OAuth credentials — screenshot 2", title: "Access the OAuth credentials", actor: "agent" },
+    { image: "/images/article/zoom/04.svg", alt: "Set the Authorized Redirect URI — screenshot 1", title: "Set the Authorized Redirect URI", actor: "agent" },
+    { image: "/images/article/zoom/05.svg", alt: "Configure Scopes — screenshot 1", title: "Configure Scopes", actor: "agent" },
+    { image: "/images/article/zoom/06.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zoom/07.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zoom/08.svg", alt: "Creating the Auth Config in Composio — screenshot 3", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zoom/09.svg", alt: "Authorize your Zoom account — screenshot 1", title: "Authorize your Zoom account", actor: "manual" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-zoom"><strong>Setting up Zoom</strong></p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> If you already have an application in Zoom and can access the Client ID and Client Secret, you can skip to Step 3.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-application" title="Step 1: Create an application" actor="agent">
+
+<p>Visit the <a href="https://marketplace.zoom.us/develop/create">Zoom application creation portal</a> and create a "General" or "server-to-server" application based on your use case.</p>
+
+
+
+<GuideImage src="/images/article/zoom/01.svg" alt="Create an application — screenshot 1" walkthroughTitle="Create an application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>We need to create an application to get the Client ID and Client Secret. Each Client ID and Client Secret is connected to an application.</p>
+
+</GuideStep>
+
+<GuideStep id="step-2-access-the-oauth-credentials" title="Step 2: Access the OAuth credentials" actor="agent">
+
+<p>Once your application is created, you can easily access the Client ID and Client Secret.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your just-created application.</p>
+
+</li>
+
+<li>
+
+<p>Under the <strong>Basic Information</strong> tab, under <strong>App Credentials</strong>, you can find the Client ID and Client Secret.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zoom/02.svg" alt="Access the OAuth credentials — screenshot 1" walkthroughTitle="Access the OAuth credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Optionally, on the same application page, you can set basic information, such as the application's name and developer details, separately for the <strong>Development</strong> and <strong>Production</strong> environments.</p>
+
+
+
+<GuideImage src="/images/article/zoom/03.svg" alt="Access the OAuth credentials — screenshot 2" walkthroughTitle="Access the OAuth credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-set-the-authorized-redirect-uri" title="Step 3: Set the Authorized Redirect URI" actor="agent">
+
+<p>You’ll also need to configure the Authorized Redirect URI of the application to point to Composio’s callback URL.</p>
+
+<p>In the OAuth Information section (just below the Client ID and Client Secret), add the following URL:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+
+
+<GuideImage src="/images/article/zoom/04.svg" alt="Set the Authorized Redirect URI — screenshot 1" walkthroughTitle="Set the Authorized Redirect URI" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-configure-scopes" title="Step 4: Configure Scopes" actor="agent">
+
+<p>Scopes actually define which API methods the app is allowed to call. You can restrict it to resources like a specific channel or files.</p>
+
+<p>By default, Zoom does not enable any scopes on your application. You need to enable the ones you require manually.</p>
+
+<p>Under the <strong>Scopes</strong> tab, under <strong>Build your app</strong>, hit the <strong>+ Add Scopes</strong> button to get a list of products with their scopes.</p>
+
+<p>These are the default scopes supported by Composio.</p>
+
+
+
+<CodeBlock language="text" code={"device:read:admin, meeting:read, meeting:read:admin, meeting:write, meeting:write:admin, meeting_summary:read:admin, recording:read, recording:read:admin, recording:write, recording:write:admin, report:read:admin, webinar:read, webinar:read:admin, webinar:read:list_webinars:admin, webinar:write:registrant"} />
+
+
+
+
+
+<GuideImage src="/images/article/zoom/05.svg" alt="Configure Scopes — screenshot 1" walkthroughTitle="Configure Scopes" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Now, choose the ones you require. For example, if you want to use all the team chat features, you can select all or pick the specific ones.</p>
+
+
+<blockquote>
+
+<p>💡 <strong>QUICK TIP</strong>: If you're just starting out and aren't sure which ones to pick, and you want to test the implementation, I suggest you stay in the development environment. Choose "Select All" and then remove the unnecessary ones before using the app in production.</p>
+
+</blockquote>
+
+
+<p>That’s all you need to set up on the Zoom side.</p>
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth credentials ready, navigate to the Composio dashboard for your project to configure Zoom authentication settings.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zoom/06.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>In the sidebar that opens, choose Zoom for the toolkit. Ensure the authentication is set to <strong>OAuth2</strong> as the default. There is no support for <strong>Bearer Token</strong> with Zoom.</p>
+
+
+
+<GuideImage src="/images/article/zoom/07.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Paste the <strong>Client ID</strong> and <strong>Client Secret</strong> you just copied from Zoom into their respective fields and use the same callbackurl you used creating zoom auth app. <code>https://backend.composio.dev/api/v3/toolkits/auth/callback</code> Finally lick on <strong>Create Zoom Auth Config</strong>..</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zoom/08.svg" alt="Creating the Auth Config in Composio — screenshot 3" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="authorize-your-zoom-account" title="Step 6: Authorize your Zoom account" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>To connect your Zoom account inside the Auth Config:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zoom/09.svg" alt="Authorize your Zoom account — screenshot 1" walkthroughTitle="Authorize your Zoom account" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>During the connection flow, click <strong>“Allow”</strong> on the Zoom authorization screen. Once you grant permission, your account will be successfully connected and ready to use.</p>
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="manage-your-zoom-auth-config">
+<h2 id="manage-your-zoom-auth-config">Manage your Zoom Auth Config</h2>
+
+<p>Once you have set up the auth config for Zoom, you can go to the <strong>Manage Auth Config</strong> tab to make changes to any auth config fields. Here, you can also customize the auth scopes at the Composio level if needed. Default scopes are already pre-filled for most apps.</p>
+
+
+
+<GuideImage src="/images/article/zoom/10.svg" alt="Setup — screenshot 10" walkthroughTitle="Setup — screenshot 10" walkthroughStage="navigation" />
+
+
+
+<p>Finally, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<p>Your custom Zoom auth config is now ready to go! 🚀</p>
+</section>

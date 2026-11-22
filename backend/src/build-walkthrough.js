@@ -37,12 +37,16 @@ function attributeText(value) {
     .replaceAll('>', '&gt;');
 }
 
-function renderWalkthrough(images, plan, title, fallbackHref) {
+function renderWalkthrough(images, plan, title) {
   const paths = plan?.paths ?? [];
   const shared = images.filter((image) => image.path === 'shared');
+  const visualPaths = paths.filter((route) => route.walkthrough !== 'written-only');
+  if (paths.length && !visualPaths.length) {
+    throw new Error('At least one setup path must have visual walkthrough steps.');
+  }
   const complete = paths.length <= 1
     ? hasCompleteCoverage(images, paths[0])
-    : paths.every(route => hasCompleteCoverage(
+    : visualPaths.every(route => hasCompleteCoverage(
       [...shared, ...images.filter(image => image.path === route.id)], route,
     ));
   const mode = complete ? 'walkthrough' : 'preview';
@@ -52,15 +56,6 @@ function renderWalkthrough(images, plan, title, fallbackHref) {
     `title="${attributeText(title)}"`,
     `mode="${mode}"`,
   ];
-  if (!complete && paths.length <= 1) {
-    const writtenPaths = paths.length
-      ? paths.map(route => ({ href: route.link?.href, label: route.link?.label || route.label }))
-      : [{ href: fallbackHref, label: 'Continue with written setup' }];
-    if (!writtenPaths.every(link => typeof link.href === 'string' && /^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(link.href))) {
-      throw Error('A setup preview needs a link to each written setup route');
-    }
-    attrs.push(`writtenPaths={${JSON.stringify(writtenPaths)}}`);
-  }
   if (paths.length <= 1) {
     const onlyPath = paths[0];
     const steps = images.filter((image) => image.path !== 'shared');
@@ -81,6 +76,10 @@ function renderWalkthrough(images, plan, title, fallbackHref) {
   const pathEntries = paths.map((path) => {
     if (!path.link?.href) throw new Error(`Primary setup path ${path.id} needs link.href for its walkthrough choice`);
     const steps = images.filter((image) => image.path === path.id);
+    if (path.walkthrough === 'written-only') {
+      if (steps.length) throw new Error(`Written-only setup path ${path.id} has walkthrough screenshots`);
+      return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [] }`;
+    }
     if (!steps.length) throw new Error(`Primary setup path ${path.id} has no GuideImage screenshots`);
     return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [${steps.map(stepObject).join(', ')}] }`;
   });
@@ -109,18 +108,11 @@ export async function buildWalkthrough(packageDir) {
   if (!images.length) throw new Error('Cannot build walkthrough: the guide has no GuideImage screenshots');
 
   const { label, markup } = renderWalkthrough(images.filter(image => !image.secondary && image.stage !== 'navigation'),
-    plan, frontmatter.title || 'Guide', '#before-you-start');
+    plan, frontmatter.title || 'Guide');
   frontmatter.toc.unshift({ id: walkthroughId, label });
   const header = `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`;
   const playerImport = '\nimport InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"\n';
-  const outline = steps.length
-    ? 'import GuideStepRole from "../../components/ArticleBlocks/GuideStepRole.astro"\n\nexport const sectionOutline = true;\n'
-    : '';
-  const legend = steps.length ? `\n<div className="guide-step-legend" role="group" aria-label="Step icon legend">
-  <GuideStepRole actor="manual" legend />
-  <GuideStepRole actor="agent" legend />
-  <GuideStepRole actor="review" legend />
-</div>\n` : '';
+  const outline = steps.length ? '\nexport const sectionOutline = true;\n' : '';
   await writeFile(guidePath, [
     header,
     body.slice(0, importEnd),
@@ -128,7 +120,6 @@ export async function buildWalkthrough(packageDir) {
     outline,
     body.slice(importEnd, openingEnd),
     `\n\n${markup}\n`,
-    legend,
     body.slice(openingEnd),
   ].join(''));
   return { screenshotCount: images.length, primaryPathCount: plan.paths?.length ?? 0 };

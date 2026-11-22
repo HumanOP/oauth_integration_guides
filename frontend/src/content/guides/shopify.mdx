@@ -1,6 +1,362 @@
 ---
-title: "How to connect Shopify to Composio with your own OAuth app"
+title: How to connect Shopify to Composio with your own OAuth app
 order: 16
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "shopify-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create and release the app",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/shopify"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the client credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/shopify"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add Composio’s IPs to the allowlist",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/shopify"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Save your auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/shopify"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Connect your store",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/shopify"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Verify the connection",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/shopify"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>Use your own Shopify app to control which store data Composio can access. This guide walks through the Shopify authorization code flow.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Shopify to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/shopify/01.svg", alt: "Shopify manual app form with the redirect URL, embed option, and read_products example", title: "Shopify manual app form with the redirect URL, embed option, and read_products example", actor: "agent" },
+    { image: "/images/article/shopify/02.svg", alt: "Shopify app Settings with Credentials and the IP allowlist Manage control", title: "Shopify app Settings with Credentials and the IP allowlist Manage control", actor: "agent" },
+    { image: "/images/article/shopify/03.svg", alt: "Shopify IP allowlist editor with all four Composio Cloud IPs, Run test, and the enforcement switch", title: "Shopify IP allowlist editor with all four Composio Cloud IPs, Run test, and the enforcement switch", actor: "agent" },
+    { image: "/images/article/shopify/04.svg", alt: "Shopify OAuth 2.0 auth config form with client credential fields and Redirect URI in Composio", title: "Shopify OAuth 2.0 auth config form with client credential fields and Redirect URI in Composio", actor: "agent" },
+    { image: "/images/article/shopify/05.svg", alt: "Composio’s Connect Account form asking for the store subdomain", title: "Composio’s Connect Account form asking for the store subdomain", actor: "agent" },
+    { image: "/images/article/shopify/06.svg", alt: "Shopify installation consent screen showing read access to Products", title: "Shopify installation consent screen showing read access to Products", actor: "agent" },
+    { image: "/images/article/shopify/07.svg", alt: "Shopify connected account showing Active in Composio", title: "Shopify connected account showing Active in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="before-you-start-2"><strong>Before you start</strong></p>
+
+<p>You need a Composio project, access to the Shopify Dev Dashboard, and permission to install apps on the store you want to connect. Use a development store for testing.</p>
+
+<p>In Composio, open <strong>Auth Configs → Create</strong> and select <strong>Shopify</strong>. Name your config and select <strong>Next</strong> if prompted. Choose <strong>OAuth 2.0</strong>, copy the <strong>Redirect URI</strong> from the form, and leave the tab open. Shopify and Composio must use the same URL.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-set-up-your-shopify-app"><strong>Part 1: Set up your Shopify app</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-and-release-the-app" title="Step 1: Create and release the app" actor="agent">
+
+<p>In the <a href="https://dev.shopify.com/dashboard">Shopify Dev Dashboard</a>, open <strong>Apps → Create app</strong> and choose the manual setup option. Give the app a name.</p>
+
+
+<ol>
+
+<li>
+
+<p>Set <strong>App URL</strong> to your app’s home page. For a standalone app without a home page, use <code>https://shopify.dev/apps/default-app-home</code>. Clear <strong>Embed app in Shopify admin</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Under <strong>Allowed redirection URL(s)</strong>, paste the exact redirect URI from Composio. Leave <strong>Use legacy install flow</strong> unchecked.</p>
+
+</li>
+
+<li>
+
+<p>Under <strong>API access</strong>, choose the scopes your workflow needs. To list products, the example uses <code>read_products</code>. Some types of customer data require separate approval. <a href="https://shopify.dev/docs/api/usage/access-scopes">Shopify access scopes</a></p>
+
+</li>
+
+<li>
+
+<p>Select <strong>Create app</strong>, then <strong>Release</strong>. If your app already exists, update these settings under <strong>Versions → Create version</strong> and release the new version.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/shopify/01.svg" alt="Shopify manual app form with the redirect URL, embed option, and read_products example" walkthroughTitle="Shopify manual app form with the redirect URL, embed option, and read_products example" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-client-credentials" title="Step 2: Copy the client credentials" actor="agent">
+
+<p>Open <strong>Settings</strong>. Under <strong>Credentials</strong>, copy the <strong>Client ID</strong> and <strong>Client secret</strong>. Keep the secret private.</p>
+
+
+
+<GuideImage src="/images/article/shopify/02.svg" alt="Shopify app Settings with Credentials and the IP allowlist Manage control" walkthroughTitle="Shopify app Settings with Credentials and the IP allowlist Manage control" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-composios-ips-to-the-allowlist" title="Step 3: Add Composio’s IPs to the allowlist" actor="agent">
+
+<p>Shopify is rolling out required allowlists for public apps and custom apps installed outside your organization. Shopify recommends allowlists for apps used only within your organization. <a href="https://shopify.dev/docs/apps/build/dev-dashboard/ip-allowlist">Shopify requirements and rollout dates</a></p>
+
+
+<ol>
+
+<li>
+
+<p>In the app’s <strong>Settings</strong>, find <strong>IP allowlist</strong> and select <strong>Manage</strong>.</p>
+
+</li>
+
+<li>
+
+<p>In <strong>IP addresses or CIDR ranges</strong>, add all four Composio Cloud outbound addresses, one per line. Keep any entries your other Admin API clients need.</p>
+
+</li>
+
+<li>
+
+<p>Under <strong>Test against recent traffic</strong>, select <strong>Run test</strong>. Resolve any blocked traffic you expect to keep.</p>
+
+</li>
+
+<li>
+
+<p>Turn on <strong>Enforce IP allowlist</strong> and select <strong>Save</strong>.</p>
+
+</li>
+
+</ol>
+
+
+<p><code>52.72.72.59/32</code>, <code>54.243.138.89/32</code>, <code>54.224.131.195/32</code>, <code>34.233.50.61/32</code></p>
+
+<p>For self-hosted Composio, use the outbound addresses for your deployment. <a href="https://docs.composio.dev/docs/security/outbound-ips">Current Composio outbound IPs</a></p>
+
+
+
+<GuideImage src="/images/article/shopify/03.svg" alt="Shopify IP allowlist editor with all four Composio Cloud IPs, Run test, and the enforcement switch" walkthroughTitle="Shopify IP allowlist editor with all four Composio Cloud IPs, Run test, and the enforcement switch" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-shopify-in-composio"><strong>Part 2: Connect Shopify in Composio</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-save-your-auth-config" title="Step 4: Save your auth config" actor="agent">
+
+<p>Return to the Shopify <strong>OAuth 2.0</strong> form in Composio. Enter your <strong>Client ID</strong> and <strong>Client secret</strong>, and confirm that the <strong>Redirect URI</strong> matches the one in Shopify.</p>
+
+
+
+<GuideImage src="/images/article/shopify/04.svg" alt="Shopify OAuth 2.0 auth config form with client credential fields and Redirect URI in Composio" walkthroughTitle="Shopify OAuth 2.0 auth config form with client credential fields and Redirect URI in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>If Composio shows a scope picker, keep the permissions your workflow needs and make sure the released Shopify app version requests them. Select <strong>Create Auth Config</strong>.</p>
+
+</GuideStep>
+
+<GuideStep id="step-2-connect-your-store" title="Step 5: Connect your store" actor="agent">
+
+<p>Open your saved auth config and select <strong>Connect Account</strong>. Enter your store’s permanent <code>myshopify.com</code> subdomain. For example, enter <code>your-store</code> for <code>your-store.myshopify.com</code>. Find the permanent domain under <strong>Settings → Domains</strong> in Shopify.</p>
+
+
+
+<GuideImage src="/images/article/shopify/05.svg" alt="Composio’s Connect Account form asking for the store subdomain" walkthroughTitle="Composio’s Connect Account form asking for the store subdomain" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Select <strong>Connect Account</strong> again. In Shopify, review the store and requested access, then select <strong>Install</strong>. If Shopify asks you to approve changed permissions, review them and select <strong>Update</strong>.</p>
+
+
+
+<GuideImage src="/images/article/shopify/06.svg" alt="Shopify installation consent screen showing read access to Products" walkthroughTitle="Shopify installation consent screen showing read access to Products" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-verify-the-connection" title="Step 6: Verify the connection" actor="agent">
+
+<p>Back in Composio, open <strong>Connected Accounts</strong> and confirm the store’s status is <strong>Active</strong>. Run a read-only action your scopes permit, such as listing products. If the action returns HTTP 403 after you enable enforcement, check the Shopify allowlist and the permissions granted to the app.</p>
+
+
+
+<GuideImage src="/images/article/shopify/07.svg" alt="Shopify connected account showing Active in Composio" walkthroughTitle="Shopify connected account showing Active in Composio" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

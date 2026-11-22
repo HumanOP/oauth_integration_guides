@@ -1,9 +1,11 @@
 ---
 import GuideStepRole from './GuideStepRole.astro';
 
-const { id, title, steps = [], paths = [], mode = 'walkthrough', writtenPaths = [] } = Astro.props;
+const { id, title, steps = [], paths = [], mode = 'walkthrough' } = Astro.props;
 const modeLabel = mode === 'preview' ? 'Setup preview' : 'Interactive walkthrough';
 const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
+const longestRoute = Math.max(0, ...paths.map((path) => path.steps?.length ?? 0));
+const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute : 0);
 ---
 
 {firstStep && (
@@ -63,11 +65,12 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
           role="progressbar"
           aria-label="Walkthrough progress"
           aria-valuemin="1"
-          aria-valuemax={steps.length + 1}
+          aria-valuemax={initialProgressTotal}
           aria-valuenow="1"
+          aria-valuetext={paths.length ? `Step 1 of up to ${initialProgressTotal}` : undefined}
           data-walkthrough-progress
         >
-          <span style={`width: ${100 / (steps.length + 1)}%`} data-walkthrough-progress-fill></span>
+          <span style={`width: ${100 / initialProgressTotal}%`} data-walkthrough-progress-fill></span>
         </div>
       </div>
 
@@ -77,14 +80,6 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
         </div>
       </div>
     </div>
-
-    {mode === 'preview' && paths.length < 2 && writtenPaths.length > 0 && (
-      <nav class="guide-walkthrough__written-paths" aria-label="Continue to the written setup">
-        {writtenPaths.map((path) => (
-          <a href={path.href}>{path.label}</a>
-        ))}
-      </nav>
-    )}
 
     <dialog class="guide-walkthrough__dialog" data-walkthrough-dialog aria-label={`${modeLabel}: ${title}`}>
       <div class="guide-walkthrough__dialog-frame" data-walkthrough-dialog-frame>
@@ -124,6 +119,14 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
   </section>
 )}
 
+{firstStep && (
+  <div class="guide-step-legend" role="group" aria-label="Step icon legend">
+    <GuideStepRole actor="manual" legend />
+    <GuideStepRole actor="agent" legend />
+    <GuideStepRole actor="review" legend />
+  </div>
+)}
+
 <script>
   document.querySelectorAll('[data-interactive-walkthrough]').forEach((root) => {
     if (root.dataset.walkthroughInitialized === 'true') return;
@@ -151,6 +154,8 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
     const title = root.querySelector('[data-walkthrough-title]');
     const role = root.querySelector('[data-walkthrough-role]');
     const progress = root.querySelector('[data-walkthrough-progress]');
+    const initialProgressTotal = Number(progress.getAttribute('aria-valuemax'));
+    const initialStepCount = walkthroughSteps.length;
     const progressFill = root.querySelector('[data-walkthrough-progress-fill]');
     const previous = root.querySelector('[data-walkthrough-previous]');
     const next = root.querySelector('[data-walkthrough-next]');
@@ -233,9 +238,14 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
       title.textContent = step.title || '';
       const roleIcon = step.intro ? null : step.roleIcon;
       role.replaceChildren(...(roleIcon ? [roleIcon.cloneNode(true)] : []));
-      progress.setAttribute('aria-valuemax', String(walkthroughSteps.length));
-      progress.setAttribute('aria-valuenow', String(index + 1));
-      progressFill.style.width = `${((index + 1) / walkthroughSteps.length) * 100}%`;
+      const awaitingChoice = hasChoices && walkthroughSteps.length === initialStepCount;
+      const total = awaitingChoice ? initialProgressTotal : walkthroughSteps.length;
+      const current = index + 1;
+      progress.setAttribute('aria-valuemax', String(total));
+      progress.setAttribute('aria-valuenow', String(current));
+      if (awaitingChoice) progress.setAttribute('aria-valuetext', `Step ${current} of up to ${total}`);
+      else progress.removeAttribute('aria-valuetext');
+      progressFill.style.width = `${(current / total) * 100}%`;
       previous.disabled = index === 0;
       next.disabled = Boolean(step.choice) || index === walkthroughSteps.length - 1;
       if (step.choice) choice.querySelector('button, a')?.focus();
@@ -271,25 +281,6 @@ const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
     position: relative;
     overflow: hidden;
     background: #070809;
-  }
-
-  .guide-walkthrough__written-paths {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 1rem;
-    border-top: 1px solid var(--border);
-  }
-
-  .guide-walkthrough__written-paths a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-  }
-
-  .guide-walkthrough__written-paths a:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 3px;
   }
 
   .guide-walkthrough__media {

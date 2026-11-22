@@ -1,6 +1,189 @@
 ---
-title: "How to connect Linear to Composio with your own OAuth app"
+title: How to connect Linear to Composio with your own OAuth app
 order: 10
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - api-key
+readTime: 3
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: api-key
+    label: Use an API key
 ---
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "linear-setup-time",
+  paths: [
+    {
+      id: "own-oauth",
+      label: "Use your own OAuth app",
+      link: { label: "Use your own OAuth app", href: "#own-oauth" },
+      steps: [
+        {"number": "1", "title": "Create a Linear Workspace", "kind": "agent", "estimate": {"low": 2, "high": 6, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": []},
+        {"number": "2", "title": "Create a New OAuth Application", "kind": "agent", "estimate": {"low": 3, "high": 8, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": []},
+        {"number": "3", "title": "Copy the OAuth2 Credentials", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": []},
+        {"number": "4", "title": "Open a Linear Auth Config", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": []},
+        {"number": "5", "title": "Save the credentials and review scopes", "kind": "agent", "estimate": {"low": 2, "high": 6, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": []},
+        {"number": "6", "title": "Authorize access in Linear", "kind": "manual", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": []},
+        {"number": "7", "title": "Verify the connected account", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": []},
+      ],
+    },
+    {
+      id: "api-key",
+      label: "Use an API key",
+      link: { label: "Use an API key", href: "#api-key" },
+      requiresProviderSetup: false,
+      walkthrough: "written-only",
+      steps: [
+        {"number": "1", "title": "Configure Linear with an API key", "kind": "agent", "estimate": {"low": 2, "high": 6, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The project and required inputs are ready.", "high": "Account selection, navigation, or checking inputs takes longer."}, "sources": ["https://composio.dev/auth/linear"]}, "dependency": "Access to the account or project described in the guide.", "parallelizableWith": [], "screenshotBlocker": "The original guide describes the API key alternative in text and shows the OAuth configuration only."},
+      ],
+    },
+  ],
+};
+
+<p>In this guide, I will share the process for customizing the auth config for Linear. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Linear to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[]}
+  paths={[{ id: "own-oauth", label: "Use your own OAuth app", href: "#own-oauth", steps: [{ image: "/images/article/linear/01.svg", alt: "Linear Create a new workspace form", title: "Linear: Create a workspace", actor: "agent" }, { image: "/images/article/linear/02.svg", alt: "Linear API settings showing New OAuth application", title: "Linear: Start an OAuth application", actor: "agent" }, { image: "/images/article/linear/03.svg", alt: "Linear OAuth registration form with the callback URL field highlighted", title: "Linear: Set the callback URL", actor: "agent" }, { image: "/images/article/linear/04.svg", alt: "Linear OAuth credentials screen with values obscured", title: "Linear: Find the OAuth credentials", actor: "agent" }, { image: "/images/article/linear/05.svg", alt: "Composio Linear configuration panel with OAuth2 selected", title: "Composio: Create a Linear Auth Config", actor: "agent" }, { image: "/images/article/linear/06.svg", alt: "Linear own developer credentials and redirect fields in Composio", title: "Composio: Enter the Linear credentials", actor: "agent" }, { image: "/images/article/linear/07.svg", alt: "Composio Manage Auth Config tab with the Linear scope list", title: "Composio: Review the selected scopes", actor: "agent" }, { image: "/images/article/linear/08.svg", alt: "Linear authorization screen showing the app permissions and Authorize button", title: "Linear: Review and authorize access", actor: "manual" }, { image: "/images/article/linear/09.svg", alt: "Composio Connected Accounts showing an active Linear connection", title: "Composio: Confirm the Linear connection", actor: "agent" }, { image: "/images/article/linear/10.svg", alt: "Composio Playground connected to the Linear toolkit", title: "Composio: Test in Playground", actor: "agent" }] },
+    { id: "api-key", label: "Use an API key", href: "#api-key", steps: [] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<p>In this section, we’ll go through the process of setting up <a href="https://composio.dev/toolkits/linear" target="_blank">Linear</a> and adding a new application.</p>
+<blockquote>
+<p>💁 <strong>NOTE:</strong> If you already have an application and access to the Client ID and Client Secret, you can skip this section.</p>
+</blockquote>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+<div className="guide-step-list">
+<GuideStep id="step-1-create-a-linear-workspace" title="Step 1: Create a Linear Workspace" actor="agent">
+<p>First and foremost, head over to Linear and <a href="https://linear.app/">log in or sign up</a> if you don't have an account already.</p>
+<p>Then Linear will ask you to create a workspace. Give it a nice name and details:</p>
+
+<GuideImage src="/images/article/linear/01.svg" alt="Linear Create a new workspace form" walkthroughTitle="Linear: Create a workspace" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="step-2-create-a-new-oauth-application" title="Step 2: Create a New OAuth Application" actor="agent">
+<p>Now, head over to your <a href="https://linear.app/settings/api">Linear Developer Portal</a> and create a new OAuth application.</p>
+
+<GuideImage src="/images/article/linear/02.svg" alt="Linear API settings showing New OAuth application" walkthroughTitle="Linear: Start an OAuth application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<p>Name it appropriately. For the Callback URL, configure it to point to Composio's callback URL, which is:</p>
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+<GuideImage src="/images/article/linear/03.svg" alt="Linear OAuth registration form with the callback URL field highlighted" walkthroughTitle="Linear: Set the callback URL" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<p>And fill in the remaining fields, such as your GitHub username and, optionally, enabling support for generating an OAuth access token if required.</p>
+</GuideStep>
+
+<GuideStep id="step-3-copy-the-oauth2-credentials" title="Step 3: Copy the OAuth2 Credentials" actor="agent">
+<p>You'll find the Client ID and Client Secret on the next page you are redirected to, for the new application you just created:</p>
+
+<GuideImage src="/images/article/linear/04.svg" alt="Linear OAuth credentials screen with values obscured" walkthroughTitle="Linear: Find the OAuth credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<p>Copy these as we will need them when setting up Composio. That's all the configuration you need to do on the Linear side.</p>
+</GuideStep>
+
+<GuideStep id="linear-open-auth-config" title="Step 4: Open a Linear Auth Config" actor="agent">
+<p>With your OAuth2 credentials ready, navigate to the Composio dashboard for your project to configure Linear authentication settings.</p>
+<ol>
+<li>
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+</li>
+</ol>
+
+<GuideImage src="/images/article/linear/05.svg" alt="Composio Linear configuration panel with OAuth2 selected" walkthroughTitle="Composio: Create a Linear Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>In the sidebar that opens, choose Linear for the toolkit. Ensure the authentication is set to <strong>OAuth2</strong>. There is also support for <strong>API Key</strong> with Linear if you ever need it in the future. All the steps are the same. Just instead of Client ID and Secret, Composio will ask for the API key.</p>
+</GuideStep>
+
+<GuideStep id="linear-save-auth-config" title="Step 5: Save the credentials and review scopes" actor="agent">
+<ol>
+<li>
+<p>Here we are interested in setting up our own custom developer credentials, so to do that, enable <strong>Use your own developer credentials</strong>.</p>
+</li>
+</ol>
+
+<GuideImage src="/images/article/linear/06.svg" alt="Linear own developer credentials and redirect fields in Composio" walkthroughTitle="Composio: Enter the Linear credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Now, in the respective fields, paste the credentials you just copied from your newly created Linear Application.</p>
+<ol>
+<li>
+<p>Click <strong>Create Linear Auth Config</strong>, and the auth config should be created successfully.</p>
+</li>
+</ol>
+<p>By default, Composio will have the following scopes:</p>
+
+<CodeBlock language="text" code={"admin - Admin Access\nread - Read Access\nwrite - Write Access\nissues:create - Create Issues\ncomments:create - Create Comments"} />
+
+<p>If you want to limit the scopes, you can do so by heading over to the <strong>Manage Auth Config</strong> tab and removing all the scopes that you don't need.</p>
+
+<GuideImage src="/images/article/linear/07.svg" alt="Composio Manage Auth Config tab with the Linear scope list" walkthroughTitle="Composio: Review the selected scopes" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="linear-authorize" title="Step 6: Authorize access in Linear" actor="manual">
+<ol>
+<li>
+<p>Once that's done, click <strong>Connect Account</strong>, and Linear will ask for your consent to authorize the application. Click <strong>Authorize</strong>, and Composio will handle the rest for you.</p>
+</li>
+</ol>
+
+<GuideImage src="/images/article/linear/08.svg" alt="Linear authorization screen showing the app permissions and Authorize button" walkthroughTitle="Linear: Review and authorize access" walkthroughStage="connection" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="linear-verify" title="Step 7: Verify the connected account" actor="agent">
+<p>If everything goes well, you should see a Connection Successful screen.</p>
+<p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<GuideImage src="/images/article/linear/09.svg" alt="Composio Connected Accounts showing an active Linear connection" walkthroughTitle="Composio: Confirm the Linear connection" walkthroughStage="verification" walkthroughPath="own-oauth" />
+<p>Your custom Linear auth config is now ready to go! 🚀</p>
+<p><strong>Test Linear Connection (Optional)</strong></p>
+<p>Composio recently added support for Playground, where you can test the connection and see how the tools work with an agent.</p>
+<ol>
+<li>
+<p>Navigate to your Linear Auth Config.</p>
+</li>
+<li>
+<p>Click on the <strong>Playground</strong>.</p>
+</li>
+<li>
+<p>Once you're there, try asking some related prompts, and if you did everything correctly, Composio should be able to access the details.</p>
+</li>
+</ol>
+
+<GuideImage src="/images/article/linear/10.svg" alt="Composio Playground connected to the Linear toolkit" walkthroughTitle="Composio: Test in Playground" walkthroughStage="verification" walkthroughPath="own-oauth" />
+<p>And that's it! You're all set to go with Linear! 🎉</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+<div className="guide-step-list">
+<GuideStep id="linear-api-key" title="Step 1: Configure Linear with an API key" actor="agent">
+<p>There is also support for <strong>API Key</strong> with Linear if you ever need it in the future. All the steps are the same. Just instead of Client ID and Secret, Composio will ask for the API key.</p>
+<p><a href="#linear-open-auth-config">Create the Auth Config in Composio</a>.</p>
+</GuideStep>
+</div>
+</section>

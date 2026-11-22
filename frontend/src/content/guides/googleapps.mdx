@@ -1,6 +1,809 @@
 ---
-title: "How to connect Google Apps to Composio with your own OAuth app"
+title: How to connect Google Apps to Composio with your own OAuth app
 order: 62
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "googleapps-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Google Cloud Project (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        },
+        {
+          "number": "2",
+          "title": "Open the OAuth Consent Screen",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure the Consent Screen",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create OAuth Client Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Set App Status (Publish or Test)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Fill in the Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Extending to Other Google Services",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/googleapps"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll share the process for customising the auth config for Google using the new Auth Platform dashboard in GCP. So let’s begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Google Apps to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/googleapps/01.svg", alt: "Create a Google Cloud Project (Optional) — screenshot 1", title: "Create a Google Cloud Project (Optional)", actor: "agent" },
+    { image: "/images/article/googleapps/02.svg", alt: "Open the OAuth Consent Screen — screenshot 1", title: "Open the OAuth Consent Screen", actor: "agent" },
+    { image: "/images/article/googleapps/03.svg", alt: "Open the OAuth Consent Screen — screenshot 2", title: "Open the OAuth Consent Screen", actor: "agent" },
+    { image: "/images/article/googleapps/04.svg", alt: "Open the OAuth Consent Screen — screenshot 3", title: "Open the OAuth Consent Screen", actor: "agent" },
+    { image: "/images/article/googleapps/05.svg", alt: "Open the OAuth Consent Screen — screenshot 4", title: "Open the OAuth Consent Screen", actor: "agent" },
+    { image: "/images/article/googleapps/06.svg", alt: "Configure the Consent Screen — screenshot 1", title: "Configure the Consent Screen", actor: "agent" },
+    { image: "/images/article/googleapps/07.svg", alt: "Configure the Consent Screen — screenshot 2", title: "Configure the Consent Screen", actor: "agent" },
+    { image: "/images/article/googleapps/08.svg", alt: "Create OAuth Client Credentials — screenshot 1", title: "Create OAuth Client Credentials", actor: "agent" },
+    { image: "/images/article/googleapps/09.svg", alt: "Create OAuth Client Credentials — screenshot 2", title: "Create OAuth Client Credentials", actor: "agent" },
+    { image: "/images/article/googleapps/10.svg", alt: "Create OAuth Client Credentials — screenshot 3", title: "Create OAuth Client Credentials", actor: "agent" },
+    { image: "/images/article/googleapps/11.svg", alt: "Create OAuth Client Credentials — screenshot 4", title: "Create OAuth Client Credentials", actor: "agent" },
+    { image: "/images/article/googleapps/12.svg", alt: "Create OAuth Client Credentials — screenshot 5", title: "Create OAuth Client Credentials", actor: "agent" },
+    { image: "/images/article/googleapps/13.svg", alt: "Set App Status (Publish or Test) — screenshot 1", title: "Set App Status (Publish or Test)", actor: "agent" },
+    { image: "/images/article/googleapps/14.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/googleapps/15.svg", alt: "Fill in the Auth Config — screenshot 1", title: "Fill in the Auth Config", actor: "agent" },
+    { image: "/images/article/googleapps/16.svg", alt: "Extending to Other Google Services — screenshot 1", title: "Extending to Other Google Services", actor: "agent" },
+    { image: "/images/article/googleapps/17.svg", alt: "Extending to Other Google Services — screenshot 2", title: "Extending to Other Google Services", actor: "agent" },
+    { image: "/images/article/googleapps/18.svg", alt: "Extending to Other Google Services — screenshot 3", title: "Extending to Other Google Services", actor: "agent" },
+    { image: "/images/article/googleapps/19.svg", alt: "Extending to Other Google Services — screenshot 4", title: "Extending to Other Google Services", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-google-oauth"><strong>Setting up Google OAuth</strong></p>
+
+<p>In this section, we’ll go through the process of setting up a Google Developers account/Project and creating an OAuth 2.0 Client ID using the new dashboard.</p>
+
+
+<blockquote>
+
+<p><strong>Note:</strong> If you already have a Google Cloud project set up, you can skip the first step.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-google-cloud-project-optional" title="Step 1: Create a Google Cloud Project (Optional)" actor="agent">
+
+<p>If you don’t already have one, create a Google Cloud Project by logging to <a href="https://console.cloud.google.com/">google cloud console</a>.</p>
+
+
+
+<GuideImage src="/images/article/googleapps/01.svg" alt="Create a Google Cloud Project (Optional) — screenshot 1" walkthroughTitle="Create a Google Cloud Project (Optional)" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>This gives you a workspace where you can configure OAuth clients and APIs</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-2-open-the-oauth-consent-screen" title="Step 2: Open the OAuth Consent Screen" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>In the Google Cloud Console, navigate to APIs &amp; Services → API Library → Search for Gmail API and enable it → OAuth consent screen.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/googleapps/02.svg" alt="Open the OAuth Consent Screen — screenshot 1" walkthroughTitle="Open the OAuth Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/googleapps/03.svg" alt="Open the OAuth Consent Screen — screenshot 2" walkthroughTitle="Open the OAuth Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>This opens the new Auth Platform dashboard.</p>
+
+</li>
+
+</ol>
+
+
+<p>If this is your first time in the project, the screen will look like this:</p>
+
+
+
+<GuideImage src="/images/article/googleapps/04.svg" alt="Open the OAuth Consent Screen — screenshot 3" walkthroughTitle="Open the OAuth Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Now, press the OAuth consent screen, and then you will see the page below.</p>
+
+
+
+<GuideImage src="/images/article/googleapps/05.svg" alt="Open the OAuth Consent Screen — screenshot 4" walkthroughTitle="Open the OAuth Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-the-consent-screen" title="Step 3: Configure the Consent Screen" actor="agent">
+
+<p>Click Get Started and follow the onboarding wizard:</p>
+
+
+<ol>
+
+<li>
+
+<p>App Information</p>
+<ul>
+
+<li>
+
+<p>App Name</p>
+
+</li>
+
+<li>
+
+<p>User support email (dropdown)</p>
+
+</li>
+
+</ul>
+
+</li>
+
+<li>
+
+<p>Audience</p>
+<ul>
+
+<li>
+
+<p>Select Internal (only your org’s accounts) or External (any Google user)</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/googleapps/06.svg" alt="Configure the Consent Screen — screenshot 1" walkthroughTitle="Configure the Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Contact Information</p>
+<ul>
+
+<li>
+
+<p>Add developer contact details</p>
+
+</li>
+
+</ul>
+
+</li>
+
+<li>
+
+<p>Acknowledgement</p>
+<ul>
+
+<li>
+
+<p>Review and click Create</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/googleapps/07.svg" alt="Configure the Consent Screen — screenshot 2" walkthroughTitle="Configure the Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Once done, you’ll see the <strong>Consent Screen Overview</strong> page.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-create-oauth-client-credentials" title="Step 4: Create OAuth Client Credentials" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>On the consent screen overview, click Create OAuth client.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/googleapps/08.svg" alt="Create OAuth Client Credentials — screenshot 1" walkthroughTitle="Create OAuth Client Credentials" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>You’ll be redirected to the Clients page.</p>
+
+</li>
+
+<li>
+
+<p>Configure the client:</p>
+
+</li>
+
+</ol>
+
+
+
+<ul>
+
+<li>
+
+<p>Application type: e.g., Web application</p>
+
+</li>
+
+<li>
+
+<p>Client name: choose any name for your app</p>
+
+</li>
+
+<li>
+
+<p>Authorized JavaScript origins: (you can use <a href="https://dashboard.composio.dev/">https://dashboard.composio.dev</a>, if you’re trying it out on the dashboard).</p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://your-frontend.com"} />
+
+
+
+
+<ul>
+
+<li>
+
+<p>Authorized redirect URIs:</p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+<ul>
+
+<li>
+
+<p>Click Create</p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/googleapps/09.svg" alt="Create OAuth Client Credentials — screenshot 2" walkthroughTitle="Create OAuth Client Credentials" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>After creation, Google will generate your OAuth Client ID. You can copy them immediately, or later find them again on the Clients page by clicking the client entry.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/googleapps/10.svg" alt="Create OAuth Client Credentials — screenshot 3" walkthroughTitle="Create OAuth Client Credentials" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Now, after clicking <strong>OK</strong>, you will see the page below. From there, you can click on your <strong>client name</strong> to proceed.</p>
+
+
+
+<GuideImage src="/images/article/googleapps/11.svg" alt="Create OAuth Client Credentials — screenshot 4" walkthroughTitle="Create OAuth Client Credentials" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>After clicking on your respective <strong>client name</strong>, you can now create a <strong>Client Secret</strong> associated with your <strong>Client ID</strong>.</p>
+
+
+
+<GuideImage src="/images/article/googleapps/12.svg" alt="Create OAuth Client Credentials — screenshot 5" walkthroughTitle="Create OAuth Client Credentials" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-set-app-status-publish-or-test" title="Step 5: Set App Status (Publish or Test)" actor="agent">
+
+
+<ul>
+
+<li>
+
+<p>Testing Mode:</p>
+<ul>
+
+<li>
+
+<p>Keep your app in testing while building.</p>
+
+</li>
+
+<li>
+
+<p>Add specific test users (emails) to validate authentication.</p>
+
+</li>
+
+</ul>
+
+</li>
+
+<li>
+
+<p>Production Mode:</p>
+<ul>
+
+<li>
+
+<p>Once you set the app status as In production, it becomes available to all Google users.</p>
+
+</li>
+
+<li>
+
+<p>Depending on your configuration, you may need to submit the app for Google verification.</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/googleapps/13.svg" alt="Set App Status (Publish or Test) — screenshot 1" walkthroughTitle="Set App Status (Publish or Test)" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>For now, add yourself (or your test users) under the <strong>Test Users</strong> section to validate your setup.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 6: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth credentials ready, navigate to the Composio Dashboard to configure Google authentication.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click Create Auth Config</p>
+
+</li>
+
+<li>
+
+<p>Choose Gmail from the toolkit list.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/googleapps/14.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Make sure OAuth2 is selected</p>
+
+</li>
+
+<li>
+
+<p>Check “Use your own developer credentials”</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-6-fill-in-the-auth-config" title="Step 7: Fill in the Auth Config" actor="agent">
+
+<p>Go to Manage Auth Config and paste your credentials:</p>
+
+
+<ul>
+
+<li>
+
+<p>Client ID → from GCP OAuth Client</p>
+
+</li>
+
+<li>
+
+<p>Client Secret → from GCP OAuth Client</p>
+
+</li>
+
+<li>
+
+<p>Redirect URI → must match the one you configured in GCP</p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/googleapps/15.svg" alt="Fill in the Auth Config — screenshot 1" walkthroughTitle="Fill in the Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>You can also customize the scopes if needed (default scopes are usually sufficient).</p>
+
+<p>Finally, click Create Auth Config. You’ll now have a Config ID (<code>ac_...</code>) that can be used in your app code to trigger authentication via Google</p>
+
+</GuideStep>
+
+<GuideStep id="extending-to-other-google-services" title="Step 8: Extending to Other Google Services" actor="agent">
+
+<p>The process above was for setting up Google OAuth with Composio Auth Platform. You can follow the same steps to integrate other Google services (Sheets, Calendar, Drive, etc.) into your Composio setup.</p>
+
+
+<ul>
+
+<li>
+
+<p>Simply go to APIs &amp; Services → Library in your GCP project.</p>
+
+</li>
+
+<li>
+
+<p>Enable the APIs you want (e.g., Google Sheets API, Google Calendar API).</p>
+
+</li>
+
+<li>
+
+<p>Reuse the same OAuth Client you created earlier or create a new one if needed.</p>
+
+</li>
+
+</ul>
+
+
+<p>You can search in the <strong>Library</strong> for the respective service you want to use, such as <strong>Google Docs, Google Sheets, Google Calendar, or Google Drive</strong>, enable the required API service, and then use the same credentials for configuration.</p>
+
+
+
+<GuideImage src="/images/article/googleapps/16.svg" alt="Extending to Other Google Services — screenshot 1" walkthroughTitle="Extending to Other Google Services" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/googleapps/17.svg" alt="Extending to Other Google Services — screenshot 2" walkthroughTitle="Extending to Other Google Services" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/googleapps/18.svg" alt="Extending to Other Google Services — screenshot 3" walkthroughTitle="Extending to Other Google Services" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/googleapps/19.svg" alt="Extending to Other Google Services — screenshot 4" walkthroughTitle="Extending to Other Google Services" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

@@ -1,6 +1,478 @@
 ---
-title: "How to connect YouTube to Composio"
+title: How to connect YouTube to Composio
 order: 63
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: before-using-the-app-in-production
+    label: Before using the app in production
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "youtube-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Choose a project and enable the API",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Configure branding and audience",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Choose permissions for your workflow",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create a web OAuth client",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create an auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Enter credentials and select scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Connect your Google account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Confirm the connection is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/youtube"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>We recommend using your own Google OAuth app so you can manage its branding, credentials and requested permissions directly in your Google Cloud project.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect YouTube to Composio"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/youtube/01.svg", alt: "Choose the Google Cloud project for your OAuth app", title: "Choose the Google Cloud project for your OAuth app", actor: "agent" },
+    { image: "/images/article/youtube/02.svg", alt: "Enable YouTube Data API v3 in your project", title: "Enable YouTube Data API v3 in your project", actor: "agent" },
+    { image: "/images/article/youtube/03.svg", alt: "Set the app name, support email and developer contact information", title: "Set the app name, support email and developer contact information", actor: "agent" },
+    { image: "/images/article/youtube/04.svg", alt: "Choose the audience and add authorized test users for a testing app", title: "Choose the audience and add authorized test users for a testing app", actor: "agent" },
+    { image: "/images/article/youtube/05.svg", alt: "Choose scopes for your YouTube workflow", title: "Choose scopes for your YouTube workflow", actor: "agent" },
+    { image: "/images/article/youtube/06.svg", alt: "Choose Web application and name the OAuth client", title: "Choose Web application and name the OAuth client", actor: "agent" },
+    { image: "/images/article/youtube/07.svg", alt: "Create a Web application client with the exact Composio redirect URI", title: "Create a Web application client with the exact Composio redirect URI", actor: "agent" },
+    { image: "/images/article/youtube/08.svg", alt: "Google OAuth client created; save both credentials privately", title: "Google OAuth client created; save both credentials privately", actor: "agent" },
+    { image: "/images/article/youtube/09.svg", alt: "Open Auth Configs and select Create", title: "Open Auth Configs and select Create", actor: "agent" },
+    { image: "/images/article/youtube/10.svg", alt: "Search for YouTube and select the toolkit", title: "Search for YouTube and select the toolkit", actor: "agent" },
+    { image: "/images/article/youtube/11.svg", alt: "Name the YouTube auth config", title: "Name the YouTube auth config", actor: "agent" },
+    { image: "/images/article/youtube/12.svg", alt: "Enter OAuth credentials and choose permissions for your YouTube workflow", title: "Enter OAuth credentials and choose permissions for your YouTube workflow", actor: "agent" },
+    { image: "/images/article/youtube/13.svg", alt: "Google can show a testing-app notice before authorization", title: "Google can show a testing-app notice before authorization", actor: "manual" },
+    { image: "/images/article/youtube/14.svg", alt: "Review YouTube permissions before continuing", title: "Review YouTube permissions before continuing", actor: "manual" },
+    { image: "/images/article/youtube/15.svg", alt: "Confirm that your YouTube account is Active", title: "Confirm that your YouTube account is Active", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>YouTube</strong> so they can read channel information and work with videos and playlists.</p>
+
+</blockquote>
+
+
+<p>A Google account with access to the YouTube channel you intend to connect. Select the correct channel or Brand Account if prompted.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-set-up-your-google-oauth-app"><strong>Part 1: Set up your Google OAuth app</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="choose-a-project-and-enable-the-api" title="Step 1: Choose a project and enable the API" actor="agent">
+
+<p><strong>1.</strong> Open <a href="https://console.cloud.google.com/">Google Cloud Console</a> and select the project that will own your OAuth app. Create a project if you do not already have one.</p>
+
+
+
+<GuideImage src="/images/article/youtube/01.svg" alt="Choose the Google Cloud project for your OAuth app" walkthroughTitle="Choose the Google Cloud project for your OAuth app" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>APIs &amp; Services → Library</strong>, search for <strong>YouTube Data API v3</strong>, and select the matching API. Select <strong>Enable</strong>. If Google shows <strong>Manage</strong>, the API is already enabled.</p>
+
+
+
+<GuideImage src="/images/article/youtube/02.svg" alt="Enable YouTube Data API v3 in your project" walkthroughTitle="Enable YouTube Data API v3 in your project" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Enabling an API is a project setting, separate from Google reviewing your OAuth app. If you cannot enable it, ask your Google Cloud project administrator for the required access. <a href="https://docs.cloud.google.com/service-usage/docs/enable-disable">API enablement permissions</a>.</p>
+
+<p>Google's <a href="https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps">YouTube setup documentation</a> covers the API prerequisites.</p>
+
+</GuideStep>
+
+<GuideStep id="configure-branding-and-audience" title="Step 2: Configure branding and audience" actor="agent">
+
+<p><strong>1.</strong> Open <strong>Google Auth Platform → Branding</strong>. If Google shows <strong>Get started</strong>, enter your app name, user-support email, audience, and developer-contact details. Review the displayed policy before agreeing and saving.</p>
+
+
+
+<GuideImage src="/images/article/youtube/03.svg" alt="Set the app name, support email and developer contact information" walkthroughTitle="Set the app name, support email and developer contact information" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> In <strong>Audience</strong>, choose <strong>Internal</strong> only for eligible users in your Workspace organization. Use <strong>External</strong> for consumer accounts or users outside that organization.</p>
+
+<p><strong>3.</strong> If the external app is in <strong>Testing</strong>, add the Google accounts that will test it under <strong>Test users</strong>.</p>
+
+
+
+<GuideImage src="/images/article/youtube/04.svg" alt="Choose the audience and add authorized test users for a testing app" walkthroughTitle="Choose the audience and add authorized test users for a testing app" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="choose-permissions-for-your-workflow" title="Step 3: Choose permissions for your workflow" actor="agent">
+
+<p><strong>1.</strong> Open <strong>Data Access → Add or remove scopes</strong>.</p>
+
+<p><strong>2.</strong> Choose the scopes your workflow needs. If a scope is missing, paste its full URL under <strong>Manually add scopes</strong> and select <strong>Add to table</strong>.</p>
+
+<p><strong>Permission reference.</strong> To read YouTube account data, the example uses <code>https://www.googleapis.com/auth/youtube.readonly</code>. youtube.readonly supports reading YouTube account data. Uploading videos, managing content, memberships, and partner operations need their own permissions or provider eligibility. This is a workflow example, not a required permission set for every toolkit action. <a href="https://developers.google.com/youtube/v3/guides/authentication">Permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/youtube/05.svg" alt="Choose scopes for your YouTube workflow" walkthroughTitle="Choose scopes for your YouTube workflow" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Select <strong>Update</strong>, then <strong>Save</strong>.</p>
+
+</GuideStep>
+
+<GuideStep id="create-a-web-oauth-client" title="Step 4: Create a web OAuth client" actor="agent">
+
+<p><strong>1.</strong> Open <strong>Clients → Create client</strong>. Select <strong>Web application</strong> and give the client a name.</p>
+
+
+
+<GuideImage src="/images/article/youtube/06.svg" alt="Choose Web application and name the OAuth client" walkthroughTitle="Choose Web application and name the OAuth client" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Under <strong>Authorized redirect URIs</strong>, add the exact callback shown in Composio:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/youtube/07.svg" alt="Create a Web application client with the exact Composio redirect URI" walkthroughTitle="Create a Web application client with the exact Composio redirect URI" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Create the client. Copy its <strong>Client ID</strong> and securely save its <strong>Client secret</strong> for Composio. Keep downloaded credential files private.</p>
+
+
+
+<GuideImage src="/images/article/youtube/08.svg" alt="Google OAuth client created; save both credentials privately" walkthroughTitle="Google OAuth client created; save both credentials privately" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-youtube-in-composio"><strong>Part 2: Connect YouTube in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="create-an-auth-config" title="Step 5: Create an auth config" actor="agent">
+
+<p><strong>1.</strong> In the <a href="https://platform.composio.dev/">Composio dashboard</a>, open <strong>Auth Configs</strong> and select <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/youtube/09.svg" alt="Open Auth Configs and select Create" walkthroughTitle="Open Auth Configs and select Create" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for <strong>YouTube</strong> and select the toolkit.</p>
+
+
+
+<GuideImage src="/images/article/youtube/10.svg" alt="Search for YouTube and select the toolkit" walkthroughTitle="Search for YouTube and select the toolkit" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a <strong>Config Name</strong> and select <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/youtube/11.svg" alt="Name the YouTube auth config" walkthroughTitle="Name the YouTube auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="enter-credentials-and-select-scopes" title="Step 6: Enter credentials and select scopes" actor="agent">
+
+<p><strong>1.</strong> Select <strong>OAuth 2.0</strong> and <strong>Your Own Credentials</strong>. Enter the Google <strong>Client ID</strong> in <strong>Client id</strong> and its secret in <strong>Client secret</strong>.</p>
+
+<p><strong>2.</strong> Keep <strong>Redirect URI</strong> unchanged. It must match the callback registered on the Google web client.</p>
+
+<p><strong>3.</strong> Choose the scopes your integration needs. Match them to your app's Google configuration. Select <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/youtube/12.svg" alt="Enter OAuth credentials and choose permissions for your YouTube workflow" walkthroughTitle="Enter OAuth credentials and choose permissions for your YouTube workflow" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="connect-your-google-account" title="Step 7: Connect your Google account" actor="manual">
+
+<p><strong>1.</strong> Open the auth config and select <strong>Connect Account</strong>.</p>
+
+<p><strong>2.</strong> Choose the Google account and, if prompted, the YouTube channel or Brand Account you intend to connect. Review the app and requested permissions before continuing.</p>
+
+<p>A testing app can show an unverified-app notice. Check that the app and developer are yours before continuing.</p>
+
+
+
+<GuideImage src="/images/article/youtube/13.svg" alt="Google can show a testing-app notice before authorization" walkthroughTitle="Google can show a testing-app notice before authorization" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/youtube/14.svg" alt="Review YouTube permissions before continuing" walkthroughTitle="Review YouTube permissions before continuing" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Google may skip a permission screen if you already approved that access. If access is blocked, check the app's audience, test-user list, requested scopes, or your Workspace administrator's access policy.</p>
+
+</GuideStep>
+
+<GuideStep id="confirm-the-connection-is-active" title="Step 8: Confirm the connection is Active" actor="agent">
+
+<p><strong>1.</strong> Wait for Composio's successful-connection confirmation. Return to the auth config and open <strong>Accounts</strong>.</p>
+
+<p><strong>2.</strong> Confirm that the connected account shows <strong>Active</strong>. The auth config's separate <strong>Enabled</strong> label does not confirm a connected account.</p>
+
+
+
+<GuideImage src="/images/article/youtube/15.svg" alt="Confirm that your YouTube account is Active" walkthroughTitle="Confirm that your YouTube account is Active" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="before-using-the-app-in-production">
+<h2 id="before-using-the-app-in-production">Before using the app in production</h2>
+
+<p>Public production apps that request sensitive or restricted scopes generally need <strong>Google OAuth verification</strong>, unless an exception applies. Check your scopes in <strong>Data Access</strong> and the requirements in <strong>Google Auth Platform → Verification Center</strong>. Testing and eligible internal apps can qualify for exceptions. <a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/overview">Verification requirements</a>.</p>
+
+<p>For external apps in <strong>Testing</strong>, Google generally expires data-scope authorizations after seven days. Moving to production does not itself complete verification.</p>
+</section>

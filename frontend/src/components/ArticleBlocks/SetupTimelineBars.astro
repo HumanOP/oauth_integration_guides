@@ -1,6 +1,7 @@
 ---
 type TimelineUnit = 'minute' | 'hour' | 'calendar-day' | 'business-day' | 'week';
 type TimelineKind = 'agent' | 'manual' | 'mixed' | 'provider';
+type SegmentKind = Exclude<TimelineKind, 'mixed'>;
 type EstimateEvidence = 'provider-published' | 'observed' | 'provider-community-report' | 'comparable-workflow' | 'model-estimate';
 
 interface TimelineEstimate {
@@ -101,14 +102,15 @@ const weightFor = (estimate: TimelineEstimate) => {
   return Math.log2(Math.max(midpoint, 0) + 1) ** 1.5;
 };
 
-const groupSteps = (steps: TimelineStep[]) => steps.reduce<{ kind: TimelineKind; steps: TimelineStep[]; weight: number }[]>((groups, step) => {
+const groupSteps = (steps: TimelineStep[]) => steps.reduce<{ kind: SegmentKind; steps: TimelineStep[]; weight: number }[]>((groups, step) => {
+  const kind = step.kind === 'mixed' ? 'agent' : step.kind;
   const weight = weightFor(step.estimate);
   const previous = groups.at(-1);
-  if (previous?.kind === step.kind) {
+  if (previous?.kind === kind) {
     previous.steps.push(step);
     previous.weight += weight;
   } else {
-    groups.push({ kind: step.kind, steps: [step], weight });
+    groups.push({ kind, steps: [step], weight });
   }
   return groups;
 }, []);
@@ -140,12 +142,10 @@ const showLegend = timeline.showLegend ?? true;
 const legend = {
   agent: 'Can be done by agent',
   manual: 'Manual step',
-  mixed: 'Agent and human',
   provider: 'Provider wait',
   ...timeline.legend,
 };
-const kindLabels: Record<TimelineKind, string> = { agent: 'Agent', manual: 'Manual', mixed: 'Agent and human', provider: 'Wait' };
-const hasMixedSteps = paths.some((path) => path.steps.some((step) => step.kind === 'mixed'));
+const kindLabels: Record<SegmentKind, string> = { agent: 'Agent', manual: 'Manual', provider: 'Wait' };
 const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
 ---
 
@@ -154,7 +154,6 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
     <p class="setup-timeline__legend" aria-label="Estimate legend">
       <span><i class="setup-timeline__swatch setup-timeline__swatch--agent"></i>{legend.agent}</span>
       <span><i class="setup-timeline__swatch setup-timeline__swatch--manual"></i>{legend.manual}</span>
-      {hasMixedSteps && <span><i class="setup-timeline__swatch setup-timeline__swatch--mixed"></i>{legend.mixed}</span>}
       <span><i class="setup-timeline__swatch setup-timeline__swatch--provider"></i>{legend.provider}</span>
     </p>
   )}
@@ -217,10 +216,6 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
   .setup-timeline__swatch { display: inline-block; width: .85rem; height: .85rem; border: 1px solid #555; border-radius: .2rem; }
   .setup-timeline__swatch--agent { background: var(--brand, #0007cd); }
   .setup-timeline__swatch--manual { background: var(--brand-readable, #51a2ff); }
-  .setup-timeline__swatch--mixed,
-  .setup-timeline__item--mixed > span:first-child {
-    background: linear-gradient(90deg, var(--brand, #0007cd) 50%, var(--brand-readable, #51a2ff) 50%);
-  }
   .setup-timeline__swatch--provider { background: repeating-linear-gradient(135deg, #272727 0, #272727 4px, #444 4px, #444 8px); }
   .setup-timeline__path-group { display: flex; flex-direction: column; gap: var(--guide-space-1); }
   .setup-timeline__path-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--guide-space-1) var(--guide-space-3); }

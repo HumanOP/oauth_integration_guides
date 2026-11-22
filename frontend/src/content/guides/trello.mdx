@@ -1,6 +1,607 @@
 ---
-title: "How to connect Trello to Composio with an API key"
+title: How to connect Trello to Composio with an API key
 order: 19
-destination: external
+destination: internal
+authMethods:
+  - api-key
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: api-key
+    label: Use an API key
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "trello-setup-time",
+  "paths": [
+    {
+      "id": "api-key",
+      "label": "Use an API key",
+      "link": {
+        "label": "Use an API key",
+        "href": "#api-key"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Open the Power-Ups Admin Portal",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/trello"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Create a New Power-Up",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/trello"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Generate the API Key and Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/trello"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Generate an Access Token",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/trello"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Verify Your Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/trello"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "6",
+          "title": "Additional Consideration for building with Trello API",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/trello"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>Trello is one of the leading ticketing services. It allows teams to organise work as boards, lists, and cards—great for lightweight project tracking, support queues, and internal workflows.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Trello to Composio with an API key"
+  mode="preview"
+  steps={[{ image: "/images/article/trello/01.svg", alt: "Trello Landing page", title: "Trello Landing page", actor: "agent" },
+    { image: "/images/article/trello/02.svg", alt: "Trello Power Up", title: "Trello Power Up", actor: "agent" },
+    { image: "/images/article/trello/03.svg", alt: "Trello API App", title: "Trello API App", actor: "agent" },
+    { image: "/images/article/trello/04.svg", alt: "Trello APi Generate API Key", title: "Trello APi Generate API Key", actor: "agent" },
+    { image: "/images/article/trello/05.svg", alt: "Trello APi Generate API Key, origin, and secret", title: "Trello APi Generate API Key, origin, and secret", actor: "agent" },
+    { image: "/images/article/trello/06.svg", alt: "Generate an Access Token — screenshot 1", title: "Generate an Access Token", actor: "agent" },
+    { image: "/images/article/trello/07.svg", alt: "Generate an Access Token — screenshot 2", title: "Generate an Access Token", actor: "agent" },
+    { image: "/images/article/trello/08.svg", alt: "Additional Consideration for building with Trello API — screenshot 1", title: "Additional Consideration for building with Trello API", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p>If you’re building an integration (or just automating your own workspace) for some product or AI Agents, you’ll need Trello API credentials: an <strong>API Key</strong> (identifies your app) and an <strong>Access Token</strong> (authorises actions on an account).</p>
+
+<p>This guide walks you through getting both in a few minutes.</p>
+
+
+<blockquote>
+
+<p><strong>Note:</strong> The old <code>https://trello.com/app-key</code> page is deprecated and now redirects to the Power-Ups admin portal. Use <code>https://trello.com/power-ups/admin</code> directly.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-open-the-power-ups-admin-portal" title="Step 1: Open the Power-Ups Admin Portal" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Log in to your <a href="https://id.atlassian.com/login">Trello account </a>or create one if it’s your first time.</p>
+
+<GuideImage src="/images/article/trello/01.svg" alt="Trello Landing page" walkthroughTitle="Trello Landing page" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+</li>
+
+<li>
+
+<p>Go to the Power-Ups admin portal: <a href="https://trello.com/power-ups/admin">https://trello.com/power-ups/admin</a></p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-a-new-power-up" title="Step 2: Create a New Power-Up" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>New</strong> in the top right.</p>
+
+<GuideImage src="/images/article/trello/02.svg" alt="Trello Power Up" walkthroughTitle="Trello Power Up" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+</li>
+
+<li>
+
+<p>Fill in the form with valid but minimal information:</p>
+<figure>
+
+<table>
+
+<tbody>
+
+<tr>
+
+<th><p>Field</p></th><th><p>What to enter</p></th>
+
+</tr>
+
+<tr>
+
+<td><p><strong>App / Power-Up name</strong></p></td><td><p>e.g. <code>My-Trello-App</code></p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>Workspace</strong></p></td><td><p>Any workspace you belong to (a personal one is fine)</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>Email</strong></p></td><td><p><code>your-email@company.com</code></p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>Support contact</strong></p></td><td><p><code>your-email@company.com</code></p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>Author</strong></p></td><td><p>Your name or company name</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>Iframe connector URL</strong></p></td><td><p><code>https://example.com</code> (a placeholder is fine if you aren't building a real Power-Up UI)</p></td>
+
+</tr>
+
+</tbody>
+
+</table>
+
+</figure>
+
+
+<GuideImage src="/images/article/trello/03.svg" alt="Trello API App" walkthroughTitle="Trello API App" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Create</strong> once all required fields are filled.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-3-generate-the-api-key-and-secret" title="Step 3: Generate the API Key and Secret" actor="agent">
+
+<p>After the Power-Up is created:</p>
+
+
+<ol>
+
+<li>
+
+<p>Open the Power-Up you just created.</p>
+
+</li>
+
+<li>
+
+<p>Navigate to the <strong>API Key</strong> tab.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>Generate a new API Key</strong>.</p>
+
+<GuideImage src="/images/article/trello/04.svg" alt="Trello APi Generate API Key" walkthroughTitle="Trello APi Generate API Key" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+</li>
+
+<li>
+
+<p>Copy the <strong>API Key</strong>, then reveal and copy the <strong>Secret</strong>.</p>
+
+<GuideImage src="/images/article/trello/05.svg" alt="Trello APi Generate API Key, origin, and secret" walkthroughTitle="Trello APi Generate API Key, origin, and secret" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+</li>
+
+</ol>
+
+
+<p>That's it. You now have your Trello <strong>API Key</strong> and <strong>Secret</strong>.</p>
+
+<p>You can also set <strong>Allowed origins</strong> and <strong>Secret</strong>. The former allows you to whitelist the URLs Trello is permitted to redirect users back to after they authorize your application.</p>
+
+<p>Trello will block any redirect to an origin not listed here. The latter (Secret) is used for OAuth 1.0 authorization, so you only need it if you're signing requests with OAuth rather than a simple key-and-token pair.</p>
+
+
+<blockquote>
+
+<p><strong>Security note:</strong> The API Key on its own is meant to be publicly accessible and doesn't grant access to anyone's data. The <strong>Secret</strong> and any <strong>user token</strong>, however, do grant access, keep them private and never commit them to source control.</p>
+
+</blockquote>
+
+
+<p>Related:</p>
+
+
+<ul>
+
+<li>
+
+<p><a href="https://composio.dev/toolkits/trello/framework/claude-code">How to integrate Trello MCP with Claude Code</a> |</p>
+
+</li>
+
+<li>
+
+<p><a href="https://composio.dev/toolkits/trello/framework/codex">How to integrate Trello MCP with Codex</a></p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+<GuideStep id="step-4-generate-an-access-token" title="Step 4: Generate an Access Token" actor="agent">
+
+<p>The API Key identifies your application; a <strong>token</strong> is what authorizes access to a specific account's data. For testing or personal use, you can generate one yourself by visiting the URL below in a browser (substitute your own key):</p>
+
+
+
+<CodeBlock language="text" code={"https://trello.com/1/authorize?expiration=never&scope=read,write&response_type=token&name=My-Trello-App&key=YOUR_API_KEY"} />
+
+
+
+
+
+<GuideImage src="/images/article/trello/06.svg" alt="Generate an Access Token — screenshot 1" walkthroughTitle="Generate an Access Token" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+<p>Click <strong>Allow</strong>, and Trello returns a 64-character token. Copy it and store it securely.</p>
+
+
+
+<GuideImage src="/images/article/trello/07.svg" alt="Generate an Access Token — screenshot 2" walkthroughTitle="Generate an Access Token" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+<p>You can tune two things in the URL:</p>
+
+
+<ul>
+
+<li>
+
+<p><code><strong>expiration</strong></code> — <code>1hour</code>, <code>1day</code>, <code>30days</code>, or <code>never</code> (30 days is the default if omitted).</p>
+
+</li>
+
+<li>
+
+<p><code><strong>scope</strong></code> — the permissions granted to the token. Common values:</p>
+<figure>
+
+<table>
+
+<tbody>
+
+<tr>
+
+<th><p>Scope</p></th><th><p>Grants</p></th>
+
+</tr>
+
+<tr>
+
+<td><p><code>read</code></p></td><td><p>Read boards, lists, and cards</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><code>write</code></p></td><td><p>Create, update, and move cards</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><code>account</code></p></td><td><p>Read basic account information</p></td>
+
+</tr>
+
+</tbody>
+
+</table>
+
+</figure>
+
+</li>
+
+</ul>
+
+
+<p>Request only the scopes you actually need — e.g. use <code>scope=read</code> for read-only access.</p>
+
+</GuideStep>
+
+<GuideStep id="step-5-verify-your-credentials" title="Step 5: Verify Your Credentials" actor="agent">
+
+<p>Confirm the Key + Token work before building anything on top of them:</p>
+
+
+
+<CodeBlock language="text" code={"curl \"https://api.trello.com/1/members/me?key=YOUR_API_KEY&token=YOUR_TOKEN\""} />
+
+
+
+<p>This should return a JSON object with your Trello user details. If it does, your credentials are valid. All Trello API requests use the base URL <code>https://api.trello.com/1</code>.</p>
+
+
+<blockquote>
+
+<p><strong>Revoking a token:</strong> you can view and revoke any token you've granted at <code>https://trello.com/u/&#123;username&#125;/account</code> under the <strong>Applications</strong> heading. Note that Trello does <strong>not</strong> offer a way to reset the API Key itself, if it's ever exposed, rotate the <strong>Secret</strong> and revoke affected tokens.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="additional-consideration-for-building-with-trello-api" title="Step 6: Additional Consideration for building with Trello API" actor="agent">
+
+<p id="pricing"><strong>Pricing</strong></p>
+
+<p>The Trello REST API is free**.** There's no separate charge for API access and no per-request fees. Anyone with a Trello account (the Free plan included) can generate an API Key and Token and start making requests. The only usage constraints are the rate limits described above.</p>
+
+<p>What your Trello <strong>plan</strong> affects is the underlying account your API calls act on — the number of boards, automation runs, available views, and admin controls — not access to the API itself.</p>
+
+
+
+<GuideImage src="/images/article/trello/08.svg" alt="Additional Consideration for building with Trello API — screenshot 1" walkthroughTitle="Additional Consideration for building with Trello API" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+<p>Check <a href="https://trello.com/pricing">official pricing</a> for Trello API.</p>
+
+<p id="error-codes"><strong>Error Codes</strong></p>
+
+
+<figure>
+
+<table>
+
+<tbody>
+
+<tr>
+
+<th><p>Status</p></th><th><p>Error message</p></th><th><p>Likely cause</p></th><th><p>Fix</p></th>
+
+</tr>
+
+<tr>
+
+<td><p><strong>401</strong></p></td><td><p><code>invalid key</code></p></td><td><p>API key mistyped or incomplete</p></td><td><p>Recopy it from the <strong>API Key</strong> tab</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>401</strong></p></td><td><p><code>invalid token</code> / <code>unauthorized</code></p></td><td><p>Token missing, expired, or revoked</p></td><td><p>Generate a new user token (Step 4)</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>401</strong></p></td><td><p><code>unauthorized permission requested</code></p></td><td><p>Token lacks the needed scope</p></td><td><p>Regenerate the token with <code>read</code> / <code>write</code></p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>400</strong></p></td><td><p><code>invalid id</code></p></td><td><p>A board/list/card ID is wrong</p></td><td><p>Verify the ID in your request</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>404</strong></p></td><td><p><code>Not found</code></p></td><td><p>Resource doesn't exist or the token can't see it</p></td><td><p>Check the ID and the token's permissions</p></td>
+
+</tr>
+
+<tr>
+
+<td><p><strong>429</strong></p></td><td><p><code>RATE_LIMIT_EXCEEDED</code> / <code>API_TOKEN_DB_LIMIT_EXCEEDED</code></p></td><td><p>Too many requests</p></td><td><p>Back off and retry (see below)</p></td>
+
+</tr>
+
+</tbody>
+
+</table>
+
+</figure>
+
+
+<p>Learn about Trello’s error codes on their <a href="https://developer.atlassian.com/cloud/trello/guides/rest-api/status-codes/">official guide</a>.</p>
+
+<p id="rate-limits"><strong>Rate limits:</strong></p>
+
+<p>Trello allows 300 requests per 10 seconds per API key, and 100 requests per 10 seconds per token. On a 429, the response includes a <code>Retry-After</code> header indicating how long to wait before retrying.</p>
+
+<p>For full details, see Trello's official documentation:</p>
+
+
+<ul>
+
+<li>
+
+<p><a href="https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/">Authorizing with Trello's REST API</a></p>
+
+</li>
+
+<li>
+
+<p><a href="https://developer.atlassian.com/cloud/trello/guides/rest-api/rate-limits/">Rate Limits</a></p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+</div>
+</section>

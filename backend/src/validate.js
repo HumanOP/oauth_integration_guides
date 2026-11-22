@@ -59,14 +59,8 @@ export async function validatePackage(dir,slug) {
         const value=readLiteral(expression); if(!Array.isArray(value)) throw Error(`${name} must be a literal array`); return value;
       };
       const steps=readArray('steps',true), paths=readArray('paths');
-      const writtenPaths=readArray('writtenPaths',mode==='preview' && paths.length===0);
-      walkthroughValue={steps,paths,mode,writtenPaths};
-      if (mode==='preview' && paths.length===0 && !writtenPaths.length) throw Error('Setup preview needs a written setup link');
-      for (const link of writtenPaths) {
-        if (typeof link?.href!=='string'||!/^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(link.href)||
-            typeof link.label!=='string'||!link.label.trim()) throw Error('invalid written setup link');
-        pathAnchors.push(link.href.slice(1));
-      }
+      if (/\bwrittenPaths\s*=/.test(attrs)) throw Error('Use the in-player route chooser for setup links. Remove writtenPaths.');
+      walkthroughValue={paths};
       if(paths.length===1) throw Error('paths must contain at least two options');
       const pathIds=new Set();
       for(const option of paths) {
@@ -213,11 +207,18 @@ export async function validatePackage(dir,slug) {
     const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
     if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) fail('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
     if(!walkthroughValue) fail('A primary setup method requires an InteractiveWalkthrough');
-    if (walkthroughValue?.mode==='preview' && walkthroughValue.writtenPaths.length && (
-      walkthroughValue.writtenPaths.length!==primaryPaths.length ||
-      primaryPaths.some((method,index)=>method.link?.href!==walkthroughValue.writtenPaths[index]?.href)
-    )) fail('Setup preview written links must match the primary setup paths');
-
+    if (primaryPaths.every((method) => method.walkthrough === 'written-only')) {
+      fail('At least one setup path must have visual walkthrough steps.');
+    }
+    for (const method of primaryPaths) {
+      const option = walkthroughValue?.paths.find((item) => item.id === method.id);
+      if (!option) continue;
+      if (option.href !== method.link?.href) fail(`Walkthrough path ${method.id} must link to its setup section.`);
+      const writtenOnly = method.walkthrough === 'written-only';
+      if (writtenOnly === Boolean(option.steps.length)) {
+        fail(`Walkthrough path ${method.id} must ${writtenOnly ? 'link to written steps only' : 'include visual steps'}.`);
+      }
+    }
     const methodsBySection=new Map(primaryPaths.map(method=>[method.link?.href?.slice(1),method]));
     for (const heading of headingTargets.filter(target=>target.level===2)) {
       const method=methodsBySection.get(heading.id);

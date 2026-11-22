@@ -224,12 +224,14 @@
 
   .home-hero__actions {
     width: min(100%, 24rem);
-    margin-top: 1.75rem;
+    margin: 1.75rem auto 0;
   }
 
   .home-hero__button {
     width: 100%;
     min-width: 0;
+    padding-inline: 0.75rem;
+    white-space: normal;
   }
 
   .home-hero__trusted {

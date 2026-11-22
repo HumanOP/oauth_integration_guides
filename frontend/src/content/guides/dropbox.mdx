@@ -1,6 +1,646 @@
 ---
-title: "How to connect Dropbox to Composio with your own OAuth app"
+title: How to connect Dropbox to Composio with your own OAuth app
 order: 18
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: base-url-for-dropbox
+    label: Base URL for Dropbox
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "dropbox-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Dropbox App",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dropbox"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Client ID and Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dropbox"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "3",
+          "title": "Configure Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dropbox"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Configure OAuth Scopes (Permissions)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dropbox"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/dropbox"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll share the process for customising the auth config for <strong>Dropbox</strong>. So, let’s begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Dropbox to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/dropbox/01.svg", alt: "Create a Dropbox App — screenshot 1", title: "Create a Dropbox App", actor: "agent" },
+    { image: "/images/article/dropbox/02.svg", alt: "Create a Dropbox App — screenshot 2", title: "Create a Dropbox App", actor: "agent" },
+    { image: "/images/article/dropbox/03.svg", alt: "Create a Dropbox App — screenshot 3", title: "Create a Dropbox App", actor: "agent" },
+    { image: "/images/article/dropbox/04.svg", alt: "Configure Redirect URI — screenshot 1", title: "Configure Redirect URI", actor: "agent" },
+    { image: "/images/article/dropbox/05.svg", alt: "Configure OAuth Scopes (Permissions) — screenshot 1", title: "Configure OAuth Scopes (Permissions)", actor: "agent" },
+    { image: "/images/article/dropbox/06.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/dropbox/07.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/dropbox/08.svg", alt: "Creating the Auth Config in Composio — screenshot 3", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/dropbox/09.svg", alt: "Creating the Auth Config in Composio — screenshot 4", title: "Creating the Auth Config in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-dropbox"><strong>Setting up Dropbox</strong></p>
+
+<p>In this section, we’ll walk through setting up a Dropbox developer app and obtaining OAuth credentials.</p>
+
+
+<blockquote>
+
+<p>NOTE: If you already have a Dropbox developer app and access to its Client ID and Client Secret, you can skip this section.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-dropbox-app" title="Step 1: Create a Dropbox App" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Log in to your Dropbox account.</p>
+
+</li>
+
+<li>
+
+<p>Visit the <strong>Dropbox App Console</strong>: <a href="https://www.dropbox.com/developers/apps">https://www.dropbox.com/developers/apps</a></p>
+
+</li>
+
+<li>
+
+<p>Click <strong>Create app</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/01.svg" alt="Create a Dropbox App — screenshot 1" walkthroughTitle="Create a Dropbox App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>For <strong>Choose an API</strong>, select <strong>Scoped access</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/02.svg" alt="Create a Dropbox App — screenshot 2" walkthroughTitle="Create a Dropbox App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Choose the type of access you need, select:</p>
+
+</li>
+
+</ol>
+
+
+
+<ul>
+
+<li>
+
+<p><strong>App folder</strong> (access only to a specific folder), or</p>
+
+</li>
+
+<li>
+
+<p><strong>Full Dropbox</strong> (access to all files)</p><p>Depending on your use case.</p>
+
+</li>
+
+</ul>
+
+
+
+<ol>
+
+<li>
+
+<p>Enter an app name (e.g., <code>Composio‑Dropbox</code>), and click <strong>Create app</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/03.svg" alt="Create a Dropbox App — screenshot 3" walkthroughTitle="Create a Dropbox App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-client-id-and-client-secret" title="Step 2: Client ID and Client Secret" actor="agent">
+
+<p>Once the app is created:</p>
+
+
+<ol>
+
+<li>
+
+<p>You’ll be taken to the app’s settings page.</p>
+
+</li>
+
+<li>
+
+<p>Under the <strong>App key</strong> and <strong>App secret</strong> fields, you’ll see your <strong>Client ID</strong> and <strong>Client Secret</strong>.</p>
+<ol>
+
+<li>
+
+<p><strong>App key</strong> → <strong>Client ID</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>App secret</strong> → <strong>Client Secret</strong></p>
+
+</li>
+
+</ol>
+
+</li>
+
+<li>
+
+<p>Copy both values and save them securely — you’ll need them in Composio.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-redirect-uri" title="Step 3: Configure Redirect URI" actor="agent">
+
+<p>In the Dropbox developer app settings:</p>
+
+
+<ol>
+
+<li>
+
+<p>Scroll to the <strong>OAuth 2</strong> section.</p>
+
+</li>
+
+<li>
+
+<p>Under <strong>Redirect URIs</strong>, click <strong>Add</strong> and enter:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Make sure the redirect URI matches exactly , otherwise Dropbox will reject the OAuth flow.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/04.svg" alt="Configure Redirect URI — screenshot 1" walkthroughTitle="Configure Redirect URI" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-configure-oauth-scopes-permissions" title="Step 4: Configure OAuth Scopes (Permissions)" actor="agent">
+
+<p>Dropbox lets you choose <strong>scopes</strong> that control what your app can access.</p>
+
+
+<ol>
+
+<li>
+
+<p>In your app settings, go to the <strong>Permissions</strong> tab.</p>
+
+</li>
+
+<li>
+
+<p>Check the permissions your integration needs, for example:</p>
+<ul>
+
+<li>
+
+<p><code>files.metadata.read</code> → Read file metadata</p>
+
+</li>
+
+<li>
+
+<p><code>files.content.read</code> → Read file contents</p>
+
+</li>
+
+<li>
+
+<p><code>files.content.write</code> → Modify uploaded files</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/05.svg" alt="Configure OAuth Scopes (Permissions) — screenshot 1" walkthroughTitle="Configure OAuth Scopes (Permissions)" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>You should only request <strong>permissions required</strong> by your integration. Below are the scopes supported by Composio.</p>
+
+
+
+<CodeBlock language="text" code={"email\nprofile\naccount_info.write\naccount_info.read\nfiles.metadata.write\nfiles.metadata.read\nfiles.content.write\nfiles.content.read\nopenid\nfile_requests.write\nfile_requests.read\nsharing.write\nsharing.read\ncontacts.write\ncontacts.read"} />
+
+
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your Dropbox credentials ready, navigate to the <strong>Composio dashboard</strong> at <a href="https://platform.composio.dev/">https://platform.composio.dev/</a> to configure Dropbox authentication settings.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/06.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>In the sidebar, choose <strong>Dropbox</strong> for the toolkit.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/07.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Ensure authentication is set to <strong>OAuth2</strong> (not API Key).</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/08.svg" alt="Creating the Auth Config in Composio — screenshot 3" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Enable <strong>Use your own developer authentication</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/09.svg" alt="Creating the Auth Config in Composio — screenshot 4" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Dropbox Auth Config</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Once created, go to the <strong>Manage Auth Config</strong> tab and fill in the fields:</p>
+<ul>
+
+<li>
+
+<p><strong>Client ID</strong> → Paste the App key from Dropbox</p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong> → Paste the App secret</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+<p id="scopes-supported-by-composio"><strong>Scopes Supported by Composio</strong></p>
+
+<p>Below are the resource‑level scopes Composio supports for Dropbox. Add only the ones your integration requires:</p>
+
+
+
+<CodeBlock language="text" code={"email\nprofile\naccount_info.write\naccount_info.read\nfiles.metadata.write\nfiles.metadata.read\nfiles.content.write\nfiles.content.read\nopenid\nfile_requests.write\nfile_requests.read\nsharing.write\nsharing.read\ncontacts.write\ncontacts.read"} />
+
+
+
+
+<blockquote>
+
+<p>Note: Composio will map these to the Dropbox scopes you enabled in the Dropbox app settings.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-dropbox">
+<h2 id="base-url-for-dropbox">Base URL for Dropbox</h2>
+
+<p>All Dropbox API requests go through:</p>
+
+
+
+<CodeBlock language="text" code={"https://api.dropboxapi.com/2/"} />
+
+
+
+<p>For file content operations, use:</p>
+
+
+
+<CodeBlock language="text" code={"https://content.dropboxapi.com/2/"} />
+
+
+
+<p>These are the endpoints for Dropbox API calls.</p>
+
+
+
+<GuideImage src="/images/article/dropbox/10.svg" alt="Setup — screenshot 10" walkthroughTitle="Setup — screenshot 10" walkthroughStage="navigation" />
+
+
+
+<p id="final-step"><strong>Final Step</strong></p>
+
+<p>Once done:</p>
+
+
+<ol>
+
+<li>
+
+<p>Copy the <strong>Auth Config ID</strong> (which starts with <code>ac_</code>)</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/dropbox/11.svg" alt="Setup — screenshot 11" walkthroughTitle="Setup — screenshot 11" walkthroughStage="navigation" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Store it securely using your secret manager</p>
+
+</li>
+
+<li>
+
+<p>Use it in your application code to authenticate Dropbox via Composio</p>
+
+</li>
+
+</ol>
+
+</section>

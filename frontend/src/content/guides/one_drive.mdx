@@ -1,6 +1,582 @@
 ---
-title: "How to connect OneDrive to Composio"
+title: How to connect OneDrive to Composio
 order: 9
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - managed-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: managed-oauth
+    label: Use Composio-managed OAuth
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "one-drive-setup-time",
+  "paths": [
+    {
+      "id": "managed-oauth",
+      "label": "Use Composio-managed OAuth",
+      "link": {
+        "label": "Use Composio-managed OAuth",
+        "href": "#managed-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an Auth Config and Select OneDrive",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Name the Config and Choose Composio Managed",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Connect Your Microsoft Account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Confirm the Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ],
+      "requiresProviderSetup": false
+    },
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register an App in Microsoft Entra ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the Client ID and Create a Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add Microsoft Graph Permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create the Auth Config with Your Own Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 11,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Connect Your Microsoft Account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Confirm the Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/one_drive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect OneDrive to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect OneDrive to Composio"
+  mode="walkthrough"
+  steps={[]}
+  paths={[{ id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#managed-oauth", steps: [{ image: "/images/article/one_drive/01.svg", alt: "Auth Configs page in the Composio Dashboard with the Create button", title: "Auth Configs page in the Composio Dashboard with the Create button", actor: "agent" }, { image: "/images/article/one_drive/02.svg", alt: "Create Auth Config dialog with OneDrive selected", title: "Create Auth Config dialog with OneDrive selected", actor: "agent" }, { image: "/images/article/one_drive/03.svg", alt: "Config Name field for the managed OneDrive auth config", title: "Config Name field for the managed OneDrive auth config", actor: "agent" }, { image: "/images/article/one_drive/04.svg", alt: "OAuth 2.0 and Composio Managed selected in the OneDrive auth config form", title: "OAuth 2.0 and Composio Managed selected in the OneDrive auth config form", actor: "agent" }, { image: "/images/article/one_drive/05.svg", alt: "Scopes list for the managed OneDrive auth config with Files.ReadWrite.All, Sites.ReadWrite.All and offline_access selected", title: "Scopes list for the managed OneDrive auth config with Files.ReadWrite.All, Sites.ReadWrite.All and offline_access selected", actor: "agent" }, { image: "/images/article/one_drive/06.svg", alt: "Connect Account button on the managed OneDrive auth config", title: "Connect Account button on the managed OneDrive auth config", actor: "manual" }, { image: "/images/article/one_drive/07.svg", alt: "Microsoft Pick an account page", title: "Microsoft Pick an account page", actor: "manual" }, { image: "/images/article/one_drive/08.svg", alt: "Microsoft Permissions requested page for the managed Composio OneDrive app", title: "Microsoft Permissions requested page for the managed Composio OneDrive app", actor: "manual" }, { image: "/images/article/one_drive/09.svg", alt: "Connected OneDrive account showing Active status in Composio", title: "Connected OneDrive account showing Active status in Composio", actor: "agent" }] },
+    { id: "own-oauth", label: "Use your own OAuth app", href: "#own-oauth", steps: [{ image: "/images/article/one_drive/10.svg", alt: "App registrations page in the Azure portal", title: "App registrations page in the Azure portal", actor: "agent" }, { image: "/images/article/one_drive/11.svg", alt: "Register an application form with name, supported account types and Web redirect URI", title: "Register an application form with name, supported account types and Web redirect URI", actor: "agent" }, { image: "/images/article/one_drive/12.svg", alt: "App Overview page showing the Application (client) ID", title: "App Overview page showing the Application (client) ID", actor: "agent" }, { image: "/images/article/one_drive/13.svg", alt: "Certificates and secrets page with the New client secret button", title: "Certificates and secrets page with the New client secret button", actor: "agent" }, { image: "/images/article/one_drive/14.svg", alt: "Add a client secret panel with description and expiry", title: "Add a client secret panel with description and expiry", actor: "agent" }, { image: "/images/article/one_drive/15.svg", alt: "Client secrets list showing the Value and Secret ID columns", title: "Client secrets list showing the Value and Secret ID columns", actor: "agent" }, { image: "/images/article/one_drive/16.svg", alt: "API permissions page with the Add a permission button", title: "API permissions page with the Add a permission button", actor: "agent" }, { image: "/images/article/one_drive/17.svg", alt: "Microsoft Graph selected in Request API permissions", title: "Microsoft Graph selected in Request API permissions", actor: "agent" }, { image: "/images/article/one_drive/18.svg", alt: "Delegated permissions option in Request API permissions", title: "Delegated permissions option in Request API permissions", actor: "agent" }, { image: "/images/article/one_drive/19.svg", alt: "Config Name field for the custom OneDrive auth config", title: "Config Name field for the custom OneDrive auth config", actor: "agent" }, { image: "/images/article/one_drive/20.svg", alt: "OAuth 2.0 and Your Own Credentials selected in the OneDrive auth config form", title: "OAuth 2.0 and Your Own Credentials selected in the OneDrive auth config form", actor: "agent" }, { image: "/images/article/one_drive/21.svg", alt: "Credentials fields, Redirect URI and Microsoft cloud environment set to global for the custom OneDrive auth config", title: "Credentials fields, Redirect URI and Microsoft cloud environment set to global for the custom OneDrive auth config", actor: "agent" }, { image: "/images/article/one_drive/22.svg", alt: "Example minimum data permission for reading file metadata", title: "Example minimum data permission for reading file metadata", actor: "agent" }, { image: "/images/article/one_drive/23.svg", alt: "Scopes selected for the custom OneDrive auth config", title: "Scopes selected for the custom OneDrive auth config", actor: "agent" }, { image: "/images/article/one_drive/24.svg", alt: "Connect Account button on the custom OneDrive auth config", title: "Connect Account button on the custom OneDrive auth config", actor: "manual" }, { image: "/images/article/one_drive/25.svg", alt: "Microsoft Pick an account page for the custom OneDrive app", title: "Microsoft Pick an account page for the custom OneDrive app", actor: "manual" }, { image: "/images/article/one_drive/26.svg", alt: "Microsoft Permissions requested page for the unverified custom Composio OAuth Guides app", title: "Microsoft Permissions requested page for the unverified custom Composio OAuth Guides app", actor: "manual" }, { image: "/images/article/one_drive/27.svg", alt: "Connected account showing verified Active status", title: "Connected account showing verified Active status", actor: "agent" }] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>OneDrive</strong> so they can find, read, and manage files. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="managed-oauth">
+<h2 id="managed-oauth">Use Composio-managed OAuth</h2>
+
+<p id="part-1-connect-onedrive-with-composio-managed-oauth"><strong>Part 1: Connect OneDrive with Composio Managed OAuth</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-auth-config-and-select-onedrive" title="Step 1: Create an Auth Config and Select OneDrive" actor="agent">
+
+<p><strong>1. </strong>Go to Auth Configs in the Composio Dashboard and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/01.svg" alt="Auth Configs page in the Composio Dashboard with the Create button" walkthroughTitle="Auth Configs page in the Composio Dashboard with the Create button" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2. </strong>Search for <strong>OneDrive</strong> and select it from the results.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/02.svg" alt="Create Auth Config dialog with OneDrive selected" walkthroughTitle="Create Auth Config dialog with OneDrive selected" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-name-the-config-and-choose-composio-managed" title="Step 2: Name the Config and Choose Composio Managed" actor="agent">
+
+<p><strong>1. </strong>Enter a <strong>Config Name</strong> for your auth config (the screenshots use <code>OneDrive Managed Guide</code>) and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/03.svg" alt="Config Name field for the managed OneDrive auth config" walkthroughTitle="Config Name field for the managed OneDrive auth config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2. </strong>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>. Under <strong>Credentials</strong>, select <strong>Composio Managed</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/04.svg" alt="OAuth 2.0 and Composio Managed selected in the OneDrive auth config form" walkthroughTitle="OAuth 2.0 and Composio Managed selected in the OneDrive auth config form" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>3.</strong> Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/05.svg" alt="Scopes list for the managed OneDrive auth config with Files.ReadWrite.All, Sites.ReadWrite.All and offline_access selected" walkthroughTitle="Scopes list for the managed OneDrive auth config with Files.ReadWrite.All, Sites.ReadWrite.All and offline_access selected" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-connect-your-microsoft-account" title="Step 3: Connect Your Microsoft Account" actor="manual">
+
+<p><strong>1. </strong>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/06.svg" alt="Connect Account button on the managed OneDrive auth config" walkthroughTitle="Connect Account button on the managed OneDrive auth config" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>2. </strong>Select the Microsoft account you want to connect and sign in. Make sure it is the account whose OneDrive you intend to use.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/07.svg" alt="Microsoft Pick an account page" walkthroughTitle="Microsoft Pick an account page" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+<p><strong>3. </strong>If Microsoft asks for permissions, review them and click <strong>Accept</strong> only if they are appropriate for this account. You may not see this prompt if the account has already consented to these permissions. If your organization restricts app consent, an administrator may need to approve the request before the connection can complete.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/08.svg" alt="Microsoft Permissions requested page for the managed Composio OneDrive app" walkthroughTitle="Microsoft Permissions requested page for the managed Composio OneDrive app" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-confirm-the-connected-account-is-active" title="Step 4: Confirm the Connected Account Is Active" actor="agent">
+
+<p><strong>1. </strong>Back in Composio, open the <strong>Accounts</strong> tab on the auth config. The connected account should show an <strong>Active</strong> status. The <strong>Enabled</strong> status at the top of the page refers to the auth config itself, not to a connected account.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/09.svg" alt="Connected OneDrive account showing Active status in Composio" walkthroughTitle="Connected OneDrive account showing Active status in Composio" walkthroughStage="verification" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-2-use-your-own-oauth-credentials"><strong>Part 2: Use your own OAuth credentials</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-an-app-in-microsoft-entra-id" title="Step 1: Register an App in Microsoft Entra ID" actor="agent">
+
+<p><strong>1. </strong>Sign in to the Azure portal, open <strong>App registrations</strong>, and click <strong>New registration</strong>. Microsoft’s app registration quickstart covers the same steps.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/10.svg" alt="App registrations page in the Azure portal" walkthroughTitle="App registrations page in the Azure portal" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Name the app and choose the supported organizational/personal account audience. Select <strong>Web</strong>, enter the callback below and click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/one_drive/11.svg" alt="Register an application form with name, supported account types and Web redirect URI" walkthroughTitle="Register an application form with name, supported account types and Web redirect URI" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-client-id-and-create-a-client-secret" title="Step 2: Copy the Client ID and Create a Client Secret" actor="agent">
+
+<p><strong>1. </strong>On the app’s <strong>Overview</strong> page, copy the <strong>Application (client) ID</strong>. This is the Client ID you will enter in Composio.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/12.svg" alt="App Overview page showing the Application (client) ID" walkthroughTitle="App Overview page showing the Application (client) ID" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/13.svg" alt="Certificates and secrets page with the New client secret button" walkthroughTitle="Certificates and secrets page with the New client secret button" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Add a description and choose an expiry that fits your rotation policy, then click <strong>Add</strong>. The screenshots use a 180-day expiry. Plan to rotate the secret before it expires.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/14.svg" alt="Add a client secret panel with description and expiry" walkthroughTitle="Add a client secret panel with description and expiry" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Copy the secret <strong>Value</strong> immediately and store it privately. Use the Value, not the Secret ID. Azure shows the Value only once, so if you leave the page without copying it you will need to create a new secret. Do not enable public client flows for this confidential Web client.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/15.svg" alt="Client secrets list showing the Value and Secret ID columns" walkthroughTitle="Client secrets list showing the Value and Secret ID columns" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-microsoft-graph-permissions" title="Step 3: Add Microsoft Graph Permissions" actor="agent">
+
+<p><strong>1. </strong>Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/16.svg" alt="API permissions page with the Add a permission button" walkthroughTitle="API permissions page with the Add a permission button" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Select <strong>Microsoft Graph</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/17.svg" alt="Microsoft Graph selected in Request API permissions" walkthroughTitle="Microsoft Graph selected in Request API permissions" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Choose <strong>Delegated permissions</strong>, so the app acts on behalf of the signed-in user.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/18.svg" alt="Delegated permissions option in Request API permissions" walkthroughTitle="Delegated permissions option in Request API permissions" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-create-the-auth-config-with-your-own-credentials" title="Step 4: Create the Auth Config with Your Own Credentials" actor="agent">
+
+<p><strong>1. </strong>In the Composio Dashboard, go to Auth Configs, click <strong>Create</strong>, and select <strong>OneDrive</strong>. Enter a <strong>Config Name</strong> (the screenshots use <code>OneDrive Custom Guide</code>) and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/19.svg" alt="Config Name field for the custom OneDrive auth config" walkthroughTitle="Config Name field for the custom OneDrive auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>. Under <strong>Credentials</strong>, select <strong>Your Own Credentials</strong>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/20.svg" alt="OAuth 2.0 and Your Own Credentials selected in the OneDrive auth config form" walkthroughTitle="OAuth 2.0 and Your Own Credentials selected in the OneDrive auth config form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Paste the <strong>Client id</strong> and the secret <strong>Value</strong> from your Entra app into <strong>Client secret</strong>. The inputs are left empty in the screenshot to keep the credentials private. Leave the <strong>Redirect URI</strong> exactly as shown; it must match the redirect URI you registered in Step 1. For <strong>Microsoft cloud environment</strong>, keep <code>global</code> for the commercial Microsoft 365 cloud.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/21.svg" alt="Credentials fields, Redirect URI and Microsoft cloud environment set to global for the custom OneDrive auth config" walkthroughTitle="Credentials fields, Redirect URI and Microsoft cloud environment set to global for the custom OneDrive auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+<p><strong>Permission reference.</strong> Basic file reads require <code>Files.Read</code>; file edits require <code>Files.ReadWrite</code>. Broader shared-file or SharePoint operations can require additional permissions. <code>offline_access</code> supports continued access. Choose for your own workflow; the screenshots are examples, not a required scope set. <a href="https://learn.microsoft.com/en-us/graph/api/driveitem-get?view=graph-rest-1.0">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/22.svg" alt="Example minimum data permission for reading file metadata" walkthroughTitle="Example minimum data permission for reading file metadata" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/one_drive/23.svg" alt="Scopes selected for the custom OneDrive auth config" walkthroughTitle="Scopes selected for the custom OneDrive auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-connect-your-microsoft-account" title="Step 5: Connect Your Microsoft Account" actor="manual">
+
+<p><strong>1. </strong>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/24.svg" alt="Connect Account button on the custom OneDrive auth config" walkthroughTitle="Connect Account button on the custom OneDrive auth config" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Select the Microsoft account you want to connect and sign in.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/25.svg" alt="Microsoft Pick an account page for the custom OneDrive app" walkthroughTitle="Microsoft Pick an account page for the custom OneDrive app" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Verify your app name, review the permissions and click <strong>Accept</strong> if appropriate. Leave organization-wide consent unchecked unless an administrator intends tenant-wide approval.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/26.svg" alt="Microsoft Permissions requested page for the unverified custom Composio OAuth Guides app" walkthroughTitle="Microsoft Permissions requested page for the unverified custom Composio OAuth Guides app" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-confirm-the-connected-account-is-active" title="Step 6: Confirm the Connected Account Is Active" actor="agent">
+
+<p><strong>1.</strong> After approval, open <strong>Accounts</strong> and check <strong>Active</strong> on the connected account. <strong>Enabled</strong> describes the auth config.</p>
+
+<p>Your OneDrive auth config is ready. Copy the Auth Config ID (<code>ac_...</code>) and use it in your application code or secret manager.</p>
+
+
+
+<GuideImage src="/images/article/one_drive/27.svg" alt="Connected account showing verified Active status" walkthroughTitle="Connected account showing verified Active status" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

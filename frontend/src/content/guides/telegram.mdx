@@ -1,6 +1,661 @@
 ---
-title: "How to connect Telegram to Composio with a bot token"
+title: How to connect Telegram to Composio with a bot token
 order: 15
-destination: external
+destination: internal
+authMethods:
+  - bot-token
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: bot-token
+    label: Use a bot token
+  - id: base-url-for-telegram-api
+    label: Base URL for Telegram API
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "telegram-setup-time",
+  "paths": [
+    {
+      "id": "bot-token",
+      "label": "Use a bot token",
+      "link": {
+        "label": "Use a bot token",
+        "href": "#bot-token"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Telegram Bot",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/telegram"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/telegram"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "3",
+          "title": "Create a New Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/telegram"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Configure Authentication",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/telegram"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, we’ll walk through how to configure <a href="https://composio.dev/toolkits/telegram">Telegram</a> authentication using <strong>Bot Token–based authentication</strong> with Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Telegram to Composio with a bot token"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/telegram/01.svg", alt: "Create a Telegram Bot — screenshot 1", title: "Create a Telegram Bot", actor: "agent" },
+    { image: "/images/article/telegram/02.svg", alt: "Create a Telegram Bot — screenshot 2", title: "Create a Telegram Bot", actor: "agent" },
+    { image: "/images/article/telegram/03.svg", alt: "Create a Telegram Bot — screenshot 3", title: "Create a Telegram Bot", actor: "agent" },
+    { image: "/images/article/telegram/04.svg", alt: "Create a Telegram Bot — screenshot 4", title: "Create a Telegram Bot", actor: "agent" },
+    { image: "/images/article/telegram/05.svg", alt: "Create a New Auth Config — screenshot 1", title: "Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/telegram/06.svg", alt: "Create a New Auth Config — screenshot 2", title: "Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/telegram/07.svg", alt: "Create a New Auth Config — screenshot 3", title: "Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/telegram/08.svg", alt: "Configure Authentication — screenshot 1", title: "Configure Authentication", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p>Telegram does <strong>not</strong> support OAuth.</p>
+
+<p>All access is handled using a <strong>Bot Token</strong> generated via <strong>BotFather</strong>.</p>
+
+<p id="setting-up-telegram"><strong>Setting Up Telegram</strong></p>
+
+<p>In this section, we’ll create a Telegram bot and generate the API token required for Composio.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="bot-token">
+<h2 id="bot-token">Use a bot token</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-telegram-bot" title="Step 1: Create a Telegram Bot" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Open Telegram and search for <strong>@BotFather</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/telegram/01.svg" alt="Create a Telegram Bot — screenshot 1" walkthroughTitle="Create a Telegram Bot" walkthroughStage="provider-setup" walkthroughPath="bot-token" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Start a chat and type:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"/start"} />
+
+
+
+
+
+<GuideImage src="/images/article/telegram/02.svg" alt="Create a Telegram Bot — screenshot 2" walkthroughTitle="Create a Telegram Bot" walkthroughStage="provider-setup" walkthroughPath="bot-token" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Create a new bot:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"/newbot"} />
+
+
+
+
+
+<GuideImage src="/images/article/telegram/03.svg" alt="Create a Telegram Bot — screenshot 3" walkthroughTitle="Create a Telegram Bot" walkthroughStage="provider-setup" walkthroughPath="bot-token" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Enter:</p>
+
+</li>
+
+</ol>
+
+
+
+<ul>
+
+<li>
+
+<p><strong>Bot name</strong> (display name)</p>
+
+</li>
+
+<li>
+
+<p><strong>Bot username</strong> (must end with <code>bot</code>, e.g. <code>composio_test_bot</code>)</p>
+
+</li>
+
+</ul>
+
+
+
+<ol>
+
+<li>
+
+<p>Once created, BotFather will return a <strong>Bot Token</strong>:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"1234567890:AAxxxxxxxxxxxxxxxxxxxxxxxxxxxx"} />
+
+
+
+<p><strong>Important:</strong></p>
+
+<p>Save this token securely; it grants full control over your bot.</p>
+
+
+
+<GuideImage src="/images/article/telegram/04.svg" alt="Create a Telegram Bot — screenshot 4" walkthroughTitle="Create a Telegram Bot" walkthroughStage="provider-setup" walkthroughPath="bot-token" />
+
+
+
+<p id="telegram-bot-permissions"><strong>Telegram Bot Permissions</strong></p>
+
+<p>Telegram bots do not use scopes.</p>
+
+<p>Instead:</p>
+
+
+<ul>
+
+<li>
+
+<p>Permissions are implicitly granted via the <strong>bot token</strong></p>
+
+</li>
+
+<li>
+
+<p>What the bot can do depends on:</p>
+<ul>
+
+<li>
+
+<p>Whether it’s added to a chat/group</p>
+
+</li>
+
+<li>
+
+<p>Admin permissions (for groups/channels)</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 2: Creating the Auth Config in Composio" actor="agent">
+
+<p>Once you have the Telegram Bot Token, configure it in Composio.</p>
+
+</GuideStep>
+
+<GuideStep id="step-1-create-a-new-auth-config" title="Step 3: Create a New Auth Config" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Go to the <strong>Composio Dashboard</strong></p>
+
+</li>
+
+</ol>
+
+
+<p>With your OAuth credentials ready, navigate to the Composio dashboard:</p>
+
+
+
+<CodeBlock language="text" code={"https://platform.composio.dev/"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/telegram/05.svg" alt="Create a New Auth Config — screenshot 1" walkthroughTitle="Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="bot-token" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Select **Telegram **from the list of available toolkits</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/telegram/06.svg" alt="Create a New Auth Config — screenshot 2" walkthroughTitle="Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="bot-token" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Ensure authentication is set to <strong>API KEY </strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/telegram/07.svg" alt="Create a New Auth Config — screenshot 3" walkthroughTitle="Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="bot-token" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-configure-authentication" title="Step 4: Configure Authentication" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Connect Account</strong></p>
+
+</li>
+
+<li>
+
+<p>Set <strong>Authentication Type</strong> to <strong>Bearer Token</strong></p>
+
+</li>
+
+<li>
+
+<p>Paste your <strong>Telegram Bot Token</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/telegram/08.svg" alt="Configure Authentication — screenshot 1" walkthroughTitle="Configure Authentication" walkthroughStage="connection" walkthroughPath="bot-token" />
+
+
+
+<p>Telegram does <strong>not require</strong>:</p>
+
+
+<ul>
+
+<li>
+
+<p>Client ID</p>
+
+</li>
+
+<li>
+
+<p>Client Secret</p>
+
+</li>
+
+<li>
+
+<p>Redirect URLs</p>
+
+</li>
+
+<li>
+
+<p>OAuth consent</p>
+
+</li>
+
+</ul>
+
+
+<p id="scopes-supported-by-composio-for-telegram"><strong>Scopes Supported by Composio for Telegram</strong></p>
+
+<p>Telegram does <strong>not use OAuth scopes</strong>.</p>
+
+
+<ul>
+
+<li>
+
+<p>Access is controlled entirely by the bot token</p>
+
+</li>
+
+<li>
+
+<p>Composio forwards the token in API requests automatically</p>
+
+</li>
+
+</ul>
+
+
+<p>Example Authorization header:</p>
+
+
+
+<CodeBlock language="text" code={"Authorization: Bearer <TELEGRAM_BOT_TOKEN>"} />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-telegram-api">
+<h2 id="base-url-for-telegram-api">Base URL for Telegram API</h2>
+
+<p>All Telegram API requests are sent to:</p>
+
+
+
+<CodeBlock language="text" code={"https://api.telegram.org"} />
+
+
+
+<p id="how-authentication-works"><strong>How Authentication Works</strong></p>
+
+<p>When using Telegram with Composio:</p>
+
+
+<ul>
+
+<li>
+
+<p>The bot token is stored securely in the <strong>Auth Config</strong></p>
+
+</li>
+
+<li>
+
+<p>Composio injects the token in every API request</p>
+
+</li>
+
+<li>
+
+<p>No user login or OAuth flow is involved</p>
+
+</li>
+
+<li>
+
+<p>The bot acts as the authenticated entity</p>
+
+</li>
+
+</ul>
+
+
+<p>This makes Telegram a <strong>very simple and reliable integration</strong>.</p>
+
+<p id="test-telegram-connection-optional"><strong>Test Telegram Connection (Optional)</strong></p>
+
+<p>You can verify the setup using <strong>Composio Playground</strong>.</p>
+
+
+<ol>
+
+<li>
+
+<p>Open your <strong>Telegram Auth Config</strong></p>
+
+</li>
+
+<li>
+
+<p>Navigate to <strong>Playground</strong></p>
+
+</li>
+
+<li>
+
+<p>Try a simple prompt like:</p>
+
+</li>
+
+</ol>
+
+
+
+<blockquote>
+
+<p><strong>“Send a message to my Telegram bot”</strong></p>
+
+</blockquote>
+
+
+<p>or</p>
+
+
+<blockquote>
+
+<p><strong>“Get recent updates from Telegram”</strong></p>
+
+</blockquote>
+
+
+
+
+<GuideImage src="/images/article/telegram/09.svg" alt="Setup — screenshot 9" walkthroughTitle="Setup — screenshot 9" walkthroughStage="navigation" />
+
+
+
+<p>If the bot token is valid, Composio will successfully interact with Telegram.</p>
+
+<p id="final-step"><strong>Final Step</strong></p>
+
+<p>Once everything is set up:</p>
+
+
+<ol>
+
+<li>
+
+<p>Copy the <strong>Auth Config ID</strong> (starts with <code>ac_</code>)</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/telegram/10.svg" alt="Setup — screenshot 10" walkthroughTitle="Setup — screenshot 10" walkthroughStage="navigation" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Store it securely using a secret manager</p>
+
+</li>
+
+<li>
+
+<p>Use it in your application code to authenticate Telegram via Composio</p>
+
+</li>
+
+</ol>
+
+
+<p>Your <strong>Telegram integration</strong> is now ready to use!</p>
+</section>

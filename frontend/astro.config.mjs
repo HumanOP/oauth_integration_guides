@@ -5,6 +5,9 @@ export default defineConfig({
   integrations: [mdx()],
   output: 'static',
   build: { format: 'file' },
+  redirects: {
+    '/auth/slack_custom': '/auth/slack',
+  },
   publicDir: './src/assets',
   trailingSlash: 'never',
   devToolbar: { enabled: false },

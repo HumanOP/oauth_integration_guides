@@ -1,6 +1,530 @@
 ---
-title: "How to connect Azure Monitor Activity Log to Composio with your own OAuth app"
+title: How to connect Azure Monitor Activity Log to Composio with your own OAuth app
 order: 60
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "azure-monitor-activity-log-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register the App",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the Client ID and Create a Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add Azure Service Management Permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Copy the Azure Subscription ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create an Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Enter Your OAuth Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Connect the Subscription",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Sign in and Review Permissions",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "9",
+          "title": "Confirm the Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/azure_monitor_activity_log"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect Azure Monitor Activity Log to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Azure Monitor Activity Log to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/azure_monitor_activity_log/01.svg", alt: "App registration with the Web platform and original Composio redirect", title: "App registration with the Web platform and original Composio redirect", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/02.svg", alt: "Application Overview with client, object and tenant identifiers censored", title: "Application Overview with client, object and tenant identifiers censored", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/03.svg", alt: "Certificates and secrets with New client secret", title: "Certificates and secrets with New client secret", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/04.svg", alt: "Client-secret description and 180-day expiry", title: "Client-secret description and 180-day expiry", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/05.svg", alt: "Client-secret Value and Secret ID columns censored", title: "Client-secret Value and Secret ID columns censored", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/06.svg", alt: "API permissions with Add a permission", title: "API permissions with Add a permission", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/07.svg", alt: "Azure Service Management in the Microsoft APIs picker", title: "Azure Service Management in the Microsoft APIs picker", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/08.svg", alt: "Selected delegated Azure Resource Manager user_impersonation permission", title: "Selected delegated Azure Resource Manager user_impersonation permission", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/09.svg", alt: "Configured Azure Service Management delegated permission details", title: "Configured Azure Service Management delegated permission details", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/10.svg", alt: "Azure Subscriptions list with private identifiers and billing details censored", title: "Azure Subscriptions list with private identifiers and billing details censored", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/11.svg", alt: "Composio Auth Configs with Create", title: "Composio Auth Configs with Create", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/12.svg", alt: "Azure Monitor Activity Log in the toolkit picker", title: "Azure Monitor Activity Log in the toolkit picker", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/13.svg", alt: "Name the Azure Monitor Activity Log auth config", title: "Name the Azure Monitor Activity Log auth config", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/14.svg", alt: "Azure Monitor OAuth 2.0 credential inputs", title: "Azure Monitor OAuth 2.0 credential inputs", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/15.svg", alt: "Original v1 redirect and Azure Resource Manager OAuth scopes", title: "Original v1 redirect and Azure Resource Manager OAuth scopes", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/16.svg", alt: "Connect Account on the Azure Monitor auth config", title: "Connect Account on the Azure Monitor auth config", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/17.svg", alt: "Azure Subscription ID field with the value censored", title: "Azure Subscription ID field with the value censored", actor: "agent" },
+    { image: "/images/article/azure_monitor_activity_log/18.svg", alt: "Microsoft account picker for Azure Monitor", title: "Microsoft account picker for Azure Monitor", actor: "manual" },
+    { image: "/images/article/azure_monitor_activity_log/19.svg", alt: "Microsoft consent for Azure Resource Manager and continued access", title: "Microsoft consent for Azure Resource Manager and continued access", actor: "manual" },
+    { image: "/images/article/azure_monitor_activity_log/20.svg", alt: "Successful Azure Monitor OAuth callback", title: "Successful Azure Monitor OAuth callback", actor: "manual" },
+    { image: "/images/article/azure_monitor_activity_log/21.svg", alt: "Azure Monitor connected account showing Active", title: "Azure Monitor connected account showing Active", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Azure Monitor Activity Log</strong> so they can retrieve Azure subscription activity logs. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-your-microsoft-entra-oauth-app"><strong>Part 1: Create Your Microsoft Entra OAuth App</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-the-app" title="Step 1: Register the App" actor="agent">
+
+<p><strong>1.</strong> Sign in to the Azure portal, open <strong>App registrations</strong> and click <strong>New registration</strong>. Enter a descriptive name, such as <code>Composio OAuth Guides</code>. For the illustrated common sign-in flow, choose an organizational account audience that allows the intended Azure tenant. The shared QA screenshot also allows personal accounts for other Microsoft guides.</p>
+
+<p><strong>2.</strong> Select the <strong>Web</strong> platform and enter Composio’s original callback exactly, then click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/01.svg" alt="App registration with the Web platform and original Composio redirect" walkthroughTitle="App registration with the Web platform and original Composio redirect" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-client-id-and-create-a-client-secret" title="Step 2: Copy the Client ID and Create a Client Secret" actor="agent">
+
+<p><strong>1.</strong> On <strong>Overview</strong>, copy the <strong>Application (client) ID</strong>. You will enter it as Client id in Composio.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/02.svg" alt="Application Overview with client, object and tenant identifiers censored" walkthroughTitle="Application Overview with client, object and tenant identifiers censored" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/03.svg" alt="Certificates and secrets with New client secret" walkthroughTitle="Certificates and secrets with New client secret" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Add a description, choose an expiry that fits your rotation policy and click <strong>Add</strong>. The example uses 180 days. Rotate the secret before expiry.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/04.svg" alt="Client-secret description and 180-day expiry" walkthroughTitle="Client-secret description and 180-day expiry" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Copy the secret <strong>Value</strong> immediately and store it privately. Use the Value, not the Secret ID. Azure does not reveal the full Value on later visits. The screenshot censors the entire Value field. Keep public client flows disabled for this confidential Web client.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/05.svg" alt="Client-secret Value and Secret ID columns censored" walkthroughTitle="Client-secret Value and Secret ID columns censored" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-add-azure-service-management-permissions" title="Step 3: Add Azure Service Management Permissions" actor="agent">
+
+<p><strong>1.</strong> Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/06.svg" alt="API permissions with Add a permission" walkthroughTitle="API permissions with Add a permission" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Select <strong>Azure Service Management</strong> under Microsoft APIs.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/07.svg" alt="Azure Service Management in the Microsoft APIs picker" walkthroughTitle="Azure Service Management in the Microsoft APIs picker" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Choose <strong>Delegated permissions</strong>. Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+
+<p><strong>Permission reference.</strong> Activity Log access uses the Azure Resource Manager delegated permission <code>user_impersonation</code>. The request uses <code>https://management.azure.com/user_impersonation</code>; <code>offline_access</code> supports continued access. Azure roles still control access to subscription logs. Choose permissions for your workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/rest/api/monitor/activity-logs/list?view=rest-monitor-2015-04-01">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/08.svg" alt="Selected delegated Azure Resource Manager user_impersonation permission" walkthroughTitle="Selected delegated Azure Resource Manager user_impersonation permission" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Review the configured permission. It allows the app to act with the signed-in account’s existing Azure permissions. It does not create a log-reading role or limit an account’s broader Azure rights to Activity Log reads. Use an account with permissions suited to the integration. Tenant policy may require administrator approval.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/09.svg" alt="Configured Azure Service Management delegated permission details" walkthroughTitle="Configured Azure Service Management delegated permission details" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-azure-monitor-activity-log-in-composio"><strong>Part 2: Connect Azure Monitor Activity Log in Composio</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-copy-the-azure-subscription-id" title="Step 4: Copy the Azure Subscription ID" actor="agent">
+
+<p><strong>1.</strong> In the Azure portal, open <strong>Subscriptions</strong> and identify the subscription whose Activity Log you want to use. Copy its <strong>Subscription ID</strong> from the list, or select the subscription and copy it from <strong>Overview</strong>. Use an account with Activity Log read access, such as <strong>Monitoring Reader</strong>. The screenshot censors that ID, billing figures and the security score.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/10.svg" alt="Azure Subscriptions list with private identifiers and billing details censored" walkthroughTitle="Azure Subscriptions list with private identifiers and billing details censored" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-an-auth-config" title="Step 5: Create an Auth Config" actor="agent">
+
+<p><strong>1.</strong> Open the Composio platform, go to <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/11.svg" alt="Composio Auth Configs with Create" walkthroughTitle="Composio Auth Configs with Create" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>Azure Monitor Activity Log</strong>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/12.svg" alt="Azure Monitor Activity Log in the toolkit picker" walkthroughTitle="Azure Monitor Activity Log in the toolkit picker" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a <strong>Config Name</strong>, such as <code>Azure Monitor Guide</code>, and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/13.svg" alt="Name the Azure Monitor Activity Log auth config" walkthroughTitle="Name the Azure Monitor Activity Log auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-enter-your-oauth-credentials" title="Step 6: Enter Your OAuth Credentials" actor="agent">
+
+<p><strong>1.</strong> Select <strong>OAuth 2.0</strong>. Enter your app’s <strong>Client id</strong> and client-secret <strong>Value</strong>. These inputs are intentionally empty in the screenshot for privacy.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/14.svg" alt="Azure Monitor OAuth 2.0 credential inputs" walkthroughTitle="Azure Monitor OAuth 2.0 credential inputs" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Keep the <strong>Redirect URI</strong> identical to the registered Web callback. Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/15.svg" alt="Original v1 redirect and Azure Resource Manager OAuth scopes" walkthroughTitle="Original v1 redirect and Azure Resource Manager OAuth scopes" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-4-connect-the-subscription" title="Step 7: Connect the Subscription" actor="agent">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/16.svg" alt="Connect Account on the Azure Monitor auth config" walkthroughTitle="Connect Account on the Azure Monitor auth config" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Paste the subscription GUID you copied in Step 1 into <strong>Azure Subscription ID</strong>, then click <strong>Connect Account</strong>. The Microsoft account you select next must have Activity Log read permission on that subscription.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/17.svg" alt="Azure Subscription ID field with the value censored" walkthroughTitle="Azure Subscription ID field with the value censored" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-sign-in-and-review-permissions" title="Step 8: Sign in and Review Permissions" actor="manual">
+
+<p><strong>1.</strong> Select the Microsoft account with the required subscription access and sign in.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/18.svg" alt="Microsoft account picker for Azure Monitor" walkthroughTitle="Microsoft account picker for Azure Monitor" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Review the app name and Azure Resource Manager access, then click <strong>Accept</strong> if approved. Leave organization-wide consent unchecked unless an administrator intends tenant-wide approval.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/19.svg" alt="Microsoft consent for Azure Resource Manager and continued access" walkthroughTitle="Microsoft consent for Azure Resource Manager and continued access" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Wait for Composio’s successful connection page.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/20.svg" alt="Successful Azure Monitor OAuth callback" walkthroughTitle="Successful Azure Monitor OAuth callback" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-confirm-the-connected-account-is-active" title="Step 9: Confirm the Connected Account Is Active" actor="agent">
+
+<p><strong>1.</strong> Return to the auth config’s <strong>Connected Accounts</strong> tab and check <strong>Active</strong> on the account row. The auth config’s <strong>Enabled</strong> state is separate. Azure RBAC continues to determine which subscription logs the account can read.</p>
+
+
+
+<GuideImage src="/images/article/azure_monitor_activity_log/21.svg" alt="Azure Monitor connected account showing Active" walkthroughTitle="Azure Monitor connected account showing Active" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Copy the Auth Config ID from Composio and use it in your application’s integration setup.</p>
+
+</GuideStep>
+
+</div>
+</section>

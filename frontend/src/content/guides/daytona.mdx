@@ -1,6 +1,263 @@
 ---
-title: "How to connect Daytona to Composio with an API key"
+title: How to connect Daytona to Composio with an API key
 order: 52
-destination: external
+destination: internal
+authMethods:
+  - api-key
 draft: false
+readTime: 1
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: api-key
+    label: Use an API key
+  - id: base-url-for-daytona-api
+    label: Base URL for Daytona API
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "daytona-setup-time",
+  "paths": [
+    {
+      "id": "api-key",
+      "label": "Use an API key",
+      "link": {
+        "label": "Use an API key",
+        "href": "#api-key"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Get your Daytona API key",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/daytona"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Create the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/daytona"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I will share the process for setting up the auth config for <strong>Daytona</strong> using an API key. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Daytona to Composio with an API key"
+  mode="preview"
+  steps={[{ image: "/images/article/daytona/01.svg", alt: "Daytona API Keys page", title: "Daytona API Keys page", actor: "agent" },
+    { image: "/images/article/daytona/02.svg", alt: "Create API Key dialog", title: "Create API Key dialog", actor: "agent" },
+    { image: "/images/article/daytona/03.svg", alt: "Composio Auth Configs", title: "Composio Auth Configs", actor: "agent" },
+    { image: "/images/article/daytona/04.svg", alt: "Create Auth Config — pick a toolkit", title: "Create Auth Config — pick a toolkit", actor: "agent" },
+    { image: "/images/article/daytona/05.svg", alt: "Search for Daytona", title: "Search for Daytona", actor: "agent" },
+    { image: "/images/article/daytona/06.svg", alt: "Daytona auth config form", title: "Daytona auth config form", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>NOTE: Daytona issues API keys from the dashboard; its OAuth runs through Auth0 with no self-serve client credentials, so use the API key path.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-get-your-daytona-api-key" title="Step 1: Get your Daytona API key" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Sign in and open <a href="https://app.daytona.io/dashboard/keys">Daytona's API keys page</a>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/daytona/01.svg" alt="Daytona API Keys page" walkthroughTitle="Daytona API Keys page" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Create a new API key (give it a name; set permissions/expiry if offered).</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/daytona/02.svg" alt="Create API Key dialog" walkthroughTitle="Create API Key dialog" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Copy the key and store it safely — it is usually shown only once.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-the-auth-config-in-composio" title="Step 2: Create the Auth Config in Composio" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Go to the <a href="https://platform.composio.dev/">Composio Dashboard</a> and click <strong>Create Auth Config</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/daytona/03.svg" alt="Composio Auth Configs" walkthroughTitle="Composio Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+
+<GuideImage src="/images/article/daytona/04.svg" alt="Create Auth Config — pick a toolkit" walkthroughTitle="Create Auth Config — pick a toolkit" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Select <strong>Daytona</strong> from the toolkit list.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/daytona/05.svg" alt="Search for Daytona" walkthroughTitle="Search for Daytona" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+
+<GuideImage src="/images/article/daytona/06.svg" alt="Daytona auth config form" walkthroughTitle="Daytona auth config form" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Choose the <strong>API Key</strong> authentication type.</p>
+
+</li>
+
+<li>
+
+<p>Paste your API key and click <strong>Create Daytona Auth Config</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>"Connect Account"</strong> to create the connection.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-daytona-api">
+<h2 id="base-url-for-daytona-api">Base URL for Daytona API</h2>
+
+
+
+<CodeBlock language="text" code={"https://app.daytona.io/api/"} />
+
+
+
+<p>That's it! Copy the Auth Config ID (<code>ac_...</code>) and use it in your code or a secret manager.</p>
+</section>

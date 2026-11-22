@@ -1,6 +1,412 @@
 ---
-title: "Connect Xero using your own OAuth app"
+title: Connect Xero using your own OAuth app
 order: 26
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "xero-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Open the Xero Developer Portal",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Register your app",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Copy your OAuth credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Open Auth Configs",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Select Xero",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Add your credentials and permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Connect your account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Confirm the connection is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/xero"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>Use your own Xero OAuth app to control the app name users see during authorization and the permissions your integration requests. This guide walks you through creating the app and adding its credentials to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="Connect Xero using your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/xero/01.svg", alt: "Open the Xero Developer Portal", title: "Open the Xero Developer Portal", actor: "agent" },
+    { image: "/images/article/xero/02.svg", alt: "Open your apps and select New app", title: "Open your apps and select New app", actor: "agent" },
+    { image: "/images/article/xero/03.svg", alt: "Select Web app in the Xero registration form; app details, connection counts and redirect URI are redacted", title: "Select Web app in the Xero registration form; app details, connection counts and redirect URI are redacted", actor: "agent" },
+    { image: "/images/article/xero/04.svg", alt: "Copy the Xero Client ID and generate a Client Secret", title: "Copy the Xero Client ID and generate a Client Secret", actor: "agent" },
+    { image: "/images/article/xero/05.svg", alt: "Open Auth Configs from the Composio sidebar", title: "Open Auth Configs from the Composio sidebar", actor: "agent" },
+    { image: "/images/article/xero/06.svg", alt: "Select Create on the Auth Configs page", title: "Select Create on the Auth Configs page", actor: "agent" },
+    { image: "/images/article/xero/07.svg", alt: "Search for Xero and select the OAuth 2.0 toolkit", title: "Search for Xero and select the OAuth 2.0 toolkit", actor: "agent" },
+    { image: "/images/article/xero/08.svg", alt: "Select Your Own Credentials and enter the Xero client credentials", title: "Select Your Own Credentials and enter the Xero client credentials", actor: "agent" },
+    { image: "/images/article/xero/09.svg", alt: "Open the saved Xero auth config and select Connect Account", title: "Open the saved Xero auth config and select Connect Account", actor: "manual" },
+    { image: "/images/article/xero/10.svg", alt: "Review the requested Xero permissions and select Allow access", title: "Review the requested Xero permissions and select Allow access", actor: "manual" },
+    { image: "/images/article/xero/11.svg", alt: "Confirm the connected account shows Active in the Accounts tab", title: "Confirm the connected account shows Active in the Accounts tab", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="before-you-start-2"><strong>Before you start</strong></p>
+
+<p>You need access to the <a href="https://developer.xero.com/app/manage">Xero Developer Portal</a>, the Xero organisation you want to connect, and your <a href="https://dashboard.composio.dev/">Composio project</a>.</p>
+
+<p>First, get the Redirect URI from Composio: open <strong>Auth Configs → Create</strong>, select <strong>Xero</strong>, and choose <strong>Your Own Credentials</strong>. Copy the <strong>Redirect URI</strong> shown in the form. Keep the form open while you create your Xero app in another tab, then return to enter the app credentials.</p>
+
+<p>If you already have a Xero OAuth app and its Client ID and Client Secret, confirm its registered redirect URI matches Composio, then continue to Part 2.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-your-xero-oauth-app"><strong>Part 1: Create your Xero OAuth app</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-open-the-xero-developer-portal" title="Step 1: Open the Xero Developer Portal" actor="agent">
+
+<p>Sign in to the Xero Developer Portal, open your apps, and select <strong>New app</strong>.</p>
+
+
+
+<GuideImage src="/images/article/xero/01.svg" alt="Open the Xero Developer Portal" walkthroughTitle="Open the Xero Developer Portal" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/xero/02.svg" alt="Open your apps and select New app" walkthroughTitle="Open your apps and select New app" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-register-your-app" title="Step 2: Register your app" actor="agent">
+
+<p>Enter your <strong>App name</strong> and <strong>Company or application URL</strong>. Select the <strong>Auth code</strong> flow for a web app.</p>
+
+<p>For the <strong>Redirect URI</strong>, paste the exact value you copied from Composio before starting. Complete the required fields and select <strong>Create app</strong>.</p>
+
+
+
+<GuideImage src="/images/article/xero/03.svg" alt="Select Web app in the Xero registration form; app details, connection counts and redirect URI are redacted" walkthroughTitle="Select Web app in the Xero registration form; app details, connection counts and redirect URI are redacted" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-copy-your-oauth-credentials" title="Step 3: Copy your OAuth credentials" actor="agent">
+
+<p>Open the app configuration and copy the <strong>Client ID</strong>. Select <strong>Generate a secret</strong> and copy the <strong>Client Secret</strong>. Store the secret privately.</p>
+
+
+
+<GuideImage src="/images/article/xero/04.svg" alt="Copy the Xero Client ID and generate a Client Secret" walkthroughTitle="Copy the Xero Client ID and generate a Client Secret" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Confirm that the redirect URI registered in Xero exactly matches the value shown in Composio. Use the current value in your auth config if it differs from the example screenshot.</p>
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-xero-in-composio"><strong>Part 2: Connect Xero in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-open-auth-configs" title="Step 4: Open Auth Configs" actor="agent">
+
+<p>In your Composio project, select <strong>Auth Configs</strong> in the sidebar.</p>
+
+
+
+<GuideImage src="/images/article/xero/05.svg" alt="Open Auth Configs from the Composio sidebar" walkthroughTitle="Open Auth Configs from the Composio sidebar" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Select <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/xero/06.svg" alt="Select Create on the Auth Configs page" walkthroughTitle="Select Create on the Auth Configs page" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-select-xero" title="Step 5: Select Xero" actor="agent">
+
+<p>Search for <strong>Xero</strong> in the Create Auth Config dialog and select the toolkit.</p>
+
+
+
+<GuideImage src="/images/article/xero/07.svg" alt="Search for Xero and select the OAuth 2.0 toolkit" walkthroughTitle="Search for Xero and select the OAuth 2.0 toolkit" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-your-credentials-and-permissions" title="Step 6: Add your credentials and permissions" actor="agent">
+
+<p>Select <strong>Your Own Credentials</strong>. Enter the <strong>Client id</strong> and <strong>Client secret</strong> from your Xero app.</p>
+
+<p>Copy the <strong>Redirect URI</strong> shown in the form into your Xero app's redirect settings. Keep the two values identical.</p>
+
+
+
+<GuideImage src="/images/article/xero/08.svg" alt="Select Your Own Credentials and enter the Xero client credentials" walkthroughTitle="Select Your Own Credentials and enter the Xero client credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Keep the default scopes, or adjust them to match your integration's requirements. Composio includes these permissions when the user authorizes the connection. Select <strong>Create Auth Config</strong>.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-4-connect-your-account" title="Step 7: Connect your account" actor="manual">
+
+<p>Open the saved Xero auth config and select <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/xero/09.svg" alt="Open the saved Xero auth config and select Connect Account" walkthroughTitle="Open the saved Xero auth config and select Connect Account" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Sign in to Xero if prompted. Review the app name, selected organisation, and requested permissions. Select <strong>Allow access</strong> when they match the access you intend to grant.</p>
+
+
+
+<GuideImage src="/images/article/xero/10.svg" alt="Review the requested Xero permissions and select Allow access" walkthroughTitle="Review the requested Xero permissions and select Allow access" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>The consent screenshot illustrates a Composio-managed connection. Your own OAuth app can show a different app name and permissions.</p>
+
+</GuideStep>
+
+<GuideStep id="step-5-confirm-the-connection-is-active" title="Step 8: Confirm the connection is Active" actor="agent">
+
+<p>After authorization, return to the auth config and open <strong>Accounts</strong>. Confirm that the connected account's status is <strong>Active</strong>. The auth config's separate <strong>Enabled</strong> label does not confirm that an account is connected.</p>
+
+
+
+<GuideImage src="/images/article/xero/11.svg" alt="Confirm the connected account shows Active in the Accounts tab" walkthroughTitle="Confirm the connected account shows Active in the Accounts tab" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Your Xero account is connected. Use this auth config in your application.</p>
+
+</GuideStep>
+
+</div>
+</section>

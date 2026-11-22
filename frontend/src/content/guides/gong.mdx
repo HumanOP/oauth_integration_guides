@@ -1,6 +1,854 @@
 ---
-title: "How to connect Gong to Composio with your own OAuth app"
+title: How to connect Gong to Composio with your own OAuth app
 order: 44
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 8
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: troubleshooting-common-issues
+    label: Troubleshooting & Common Issues
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "gong-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Sign In to Gong and Open the Admin Centre",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Navigate to the API Section",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Switch to the Integrations Tab",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Click Create Integration",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Fill In the Integration Form - Basic Details",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Select Scopes for the Integration",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Fill In the Redirect URI and Other Fields",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Save the Integration and Copy Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "9",
+          "title": "Open Composio and Create a New Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "10",
+          "title": "Fill In the Composio Gong Auth Config Form",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "11",
+          "title": "Connect a User Account - Enter External User ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "12",
+          "title": "Enter the Gong API Base URL in the Composio Connect Screen",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "13",
+          "title": "Approve the Gong OAuth Consent Screen",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "14",
+          "title": "Verify the Active Connection in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gong"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide walks you through the complete process of registering a Gong OAuth integration and connecting it to Composio using your own developer credentials. By the end, you will have a registered Gong OAuth app, a Composio Auth Config backed by those credentials, and a live ACTIVE connected account ready for agents or automations.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Gong to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/gong/01.svg", alt: "Sign In to Gong and Open the Admin Centre — screenshot 1", title: "Sign In to Gong and Open the Admin Centre", actor: "manual" },
+    { image: "/images/article/gong/02.svg", alt: "Sign In to Gong and Open the Admin Centre — screenshot 2", title: "Sign In to Gong and Open the Admin Centre", actor: "manual" },
+    { image: "/images/article/gong/03.svg", alt: "Navigate to the API Section — screenshot 1", title: "Navigate to the API Section", actor: "agent" },
+    { image: "/images/article/gong/04.svg", alt: "Navigate to the API Section — screenshot 2", title: "Navigate to the API Section", actor: "agent" },
+    { image: "/images/article/gong/05.svg", alt: "Switch to the Integrations Tab — screenshot 1", title: "Switch to the Integrations Tab", actor: "agent" },
+    { image: "/images/article/gong/06.svg", alt: "Click Create Integration — screenshot 1", title: "Click Create Integration", actor: "agent" },
+    { image: "/images/article/gong/07.svg", alt: "Fill In the Integration Form - Basic Details — screenshot 1", title: "Fill In the Integration Form - Basic Details", actor: "agent" },
+    { image: "/images/article/gong/08.svg", alt: "Select Scopes for the Integration — screenshot 1", title: "Select Scopes for the Integration", actor: "agent" },
+    { image: "/images/article/gong/09.svg", alt: "Select Scopes for the Integration — screenshot 2", title: "Select Scopes for the Integration", actor: "agent" },
+    { image: "/images/article/gong/10.svg", alt: "Fill In the Redirect URI and Other Fields — screenshot 1", title: "Fill In the Redirect URI and Other Fields", actor: "agent" },
+    { image: "/images/article/gong/11.svg", alt: "Save the Integration and Copy Credentials — screenshot 1", title: "Save the Integration and Copy Credentials", actor: "agent" },
+    { image: "/images/article/gong/12.svg", alt: "Save the Integration and Copy Credentials — screenshot 2", title: "Save the Integration and Copy Credentials", actor: "agent" },
+    { image: "/images/article/gong/13.svg", alt: "Open Composio and Create a New Auth Config — screenshot 1", title: "Open Composio and Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/gong/14.svg", alt: "Open Composio and Create a New Auth Config — screenshot 2", title: "Open Composio and Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/gong/15.svg", alt: "Fill In the Composio Gong Auth Config Form — screenshot 1", title: "Fill In the Composio Gong Auth Config Form", actor: "agent" },
+    { image: "/images/article/gong/16.svg", alt: "Fill In the Composio Gong Auth Config Form — screenshot 2", title: "Fill In the Composio Gong Auth Config Form", actor: "agent" },
+    { image: "/images/article/gong/17.svg", alt: "Connect a User Account - Enter External User ID — screenshot 1", title: "Connect a User Account - Enter External User ID", actor: "agent" },
+    { image: "/images/article/gong/18.svg", alt: "Enter the Gong API Base URL in the Composio Connect Screen — screenshot 1", title: "Enter the Gong API Base URL in the Composio Connect Screen", actor: "agent" },
+    { image: "/images/article/gong/19.svg", alt: "Enter the Gong API Base URL in the Composio Connect Screen — screenshot 2", title: "Enter the Gong API Base URL in the Composio Connect Screen", actor: "agent" },
+    { image: "/images/article/gong/20.svg", alt: "Approve the Gong OAuth Consent Screen — screenshot 1", title: "Approve the Gong OAuth Consent Screen", actor: "manual" },
+    { image: "/images/article/gong/21.svg", alt: "Verify the Active Connection in Composio — screenshot 1", title: "Verify the Active Connection in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="overview"><strong>Overview</strong></p>
+
+<p id="what-you-will-set-up"><strong>What You Will Set Up:</strong></p>
+
+
+<ul>
+
+<li>
+
+<p>Navigate to the Gong Admin Centre and open the API section.</p>
+
+</li>
+
+<li>
+
+<p>Switch to the Integrations tab and click Create Integration.</p>
+
+</li>
+
+<li>
+
+<p>Fill in the integration form (name, description, logo, redirect URI, scopes).</p>
+
+</li>
+
+<li>
+
+<p>Copy the Client ID and Client Secret from the Integrations list.</p>
+
+</li>
+
+<li>
+
+<p>Create a Gong Auth Config in Composio with OAUTH2.</p>
+
+</li>
+
+<li>
+
+<p>Paste credentials and scopes into the Composio form.</p>
+
+</li>
+
+<li>
+
+<p>Connect a user account by entering the Gong API Base URL.</p>
+
+</li>
+
+<li>
+
+<p>Approve the OAuth consent screen in Gong.</p>
+
+</li>
+
+<li>
+
+<p>Verify the connection shows ACTIVE in Composio.</p>
+
+</li>
+
+</ul>
+
+
+<p>You need an active Gong account with Admin Centre access. project. Have your Gong workspace URL ready (visible in the bro us-35894.app.gong.io) - it appears in the Gong URLs and ident</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="1-sign-in-to-gong-and-open-the-admin-centre" title="Step 1: Sign In to Gong and Open the Admin Centre" actor="manual">
+
+<p>Sign in to your Gong account. On the left navigation sidebar, click the hamburger / expand icon to open the full menu. At the bottom of the sidebar, click Admin centre.</p>
+
+
+
+<GuideImage src="/images/article/gong/01.svg" alt="Sign In to Gong and Open the Admin Centre — screenshot 1" walkthroughTitle="Sign In to Gong and Open the Admin Centre" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Gong Home - the main dashboard after login.</p>
+
+
+
+<GuideImage src="/images/article/gong/02.svg" alt="Sign In to Gong and Open the Admin Centre — screenshot 2" walkthroughTitle="Sign In to Gong and Open the Admin Centre" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Expand the sidebar and click Admin centre at the bottom.</p>
+
+
+<blockquote>
+
+<p>💡 <strong>NOTE</strong> Admin centre is only visible to users with administrator permissions. If you do not see it, ask your Gong workspace admin to grant you the required access.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="2-navigate-to-the-api-section" title="Step 2: Navigate to the API Section" actor="agent">
+
+<p>Inside the Admin centre, you will see the Settings overview with several sections. Scroll down to find the Ecosystem section. Click API.</p>
+
+
+
+<GuideImage src="/images/article/gong/03.svg" alt="Navigate to the API Section — screenshot 1" walkthroughTitle="Navigate to the API Section" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Admin centre Settings overview - scroll down to Ecosystem.</p>
+
+<p>Q Search account, people…</p>
+
+
+
+<GuideImage src="/images/article/gong/04.svg" alt="Navigate to the API Section — screenshot 2" walkthroughTitle="Navigate to the API Section" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Ecosystem section - click API to open the API management page.</p>
+
+</GuideStep>
+
+<GuideStep id="3-switch-to-the-integrations-tab" title="Step 3: Switch to the Integrations Tab" actor="agent">
+
+<p>The API page opens on the API KEYS tab by default. Click the INTEGRATIONS tab to switch to the OAuth integrations view. This is where you create and manage OAuth apps.</p>
+
+
+
+<GuideImage src="/images/article/gong/05.svg" alt="Switch to the Integrations Tab — screenshot 1" walkthroughTitle="Switch to the Integrations Tab" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>API page - click the INTEGRATIONS tab.</p>
+
+
+<blockquote>
+
+<p>💡 <strong>NOTE</strong> The API KEYS tab is for generating simple API access keys. For OAuth 2.0 (required by Composio), you must use the INTEGRATIONS tab.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="4-click-create-integration" title="Step 4: Click Create Integration" actor="agent">
+
+<p>On the Integrations tab, you will see any existing OAuth integrations listed below. Click CREATE INTEGRATION to open the integration registration form.</p>
+
+
+
+<GuideImage src="/images/article/gong/06.svg" alt="Click Create Integration — screenshot 1" walkthroughTitle="Click Create Integration" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>In the Integrations tab, click CREATE INTEGRATION to begin.</p>
+
+</GuideStep>
+
+<GuideStep id="5-fill-in-the-integration-form-basic-details" title="Step 5: Fill In the Integration Form - Basic Details" actor="agent">
+
+<p>The Create Integration form opens. Fill in the required fields as follows:</p>
+
+
+
+<GuideImage src="/images/article/gong/07.svg" alt="Fill In the Integration Form - Basic Details — screenshot 1" walkthroughTitle="Fill In the Integration Form - Basic Details" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Integration form - set Name, Description, Short Description, and upload logos.</p>
+
+</GuideStep>
+
+<GuideStep id="6-select-scopes-for-the-integration" title="Step 6: Select Scopes for the Integration" actor="agent">
+
+<p>Scroll down in the same form to the Required authorisation scopes section. Select all the scopes your integration needs. Gong displays each scope with a description of the API access it grants.</p>
+
+<p>Important: Select only the scopes your use case requires. The exact same set of scopes must also be added in Composio when you create the Auth Config. A mismatch will cause missing permissions or auth failures.</p>
+
+
+
+<GuideImage src="/images/article/gong/08.svg" alt="Select Scopes for the Integration — screenshot 1" walkthroughTitle="Select Scopes for the Integration" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Required authorisation scopes - Part 1.</p>
+
+
+
+<GuideImage src="/images/article/gong/09.svg" alt="Select Scopes for the Integration — screenshot 2" walkthroughTitle="Select Scopes for the Integration" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Required authorisation scopes - Part 2.</p>
+
+<p id="scope-selection-guidance"><strong>SCOPE SELECTION GUIDANCE</strong></p>
+
+<p>Gong offers a wide range of scopes covering calls, meetings, CRM, users, flows, and more. Select only what your integration actually needs - users will see the full list on the consent screen. Common scopes for a Composio integration include: api:calls:read:transcript, api:users:read, api:meetings:user:create, api:workspaces:read, and api:calls:create. Whatever scopes you select here must be added identically in the Composio Auth Config (Step 9).</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="7-fill-in-the-redirect-uri-and-other-fields" title="Step 7: Fill In the Redirect URI and Other Fields" actor="agent">
+
+<p>Continue scrolling down in the same form. Fill in the remaining required fields:</p>
+
+
+
+<GuideImage src="/images/article/gong/10.svg" alt="Fill In the Redirect URI and Other Fields — screenshot 1" walkthroughTitle="Fill In the Redirect URI and Other Fields" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Scroll down: set Redirect URI, privacy/terms links, help article, contact email, and domain.</p>
+
+<p id="important-redirect-uri"><strong>IMPORTANT - Redirect URI</strong></p>
+
+<p>The Redirect URI must match exactly what Composio sends during the OAuth flow. Copy it precisely: Do not add a trailing slash or any extra characters.</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+</GuideStep>
+
+<GuideStep id="8-save-the-integration-and-copy-credentials" title="Step 8: Save the Integration and Copy Credentials" actor="agent">
+
+<p>After filling in all fields, click SAVE at the bottom right of the form. Gong will create the integration and return you to the Integrations list.</p>
+
+
+
+<GuideImage src="/images/article/gong/11.svg" alt="Save the Integration and Copy Credentials — screenshot 1" walkthroughTitle="Save the Integration and Copy Credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Click SAVE to register the integration.</p>
+
+<p>Back on the Integrations list, locate your newly created integration. The Client ID is shown directly in the table. To get the Client Secret, click Show secret in the CLIENT SECRET column, then click Copy from the popover.</p>
+
+
+
+<GuideImage src="/images/article/gong/12.svg" alt="Save the Integration and Copy Credentials — screenshot 2" walkthroughTitle="Save the Integration and Copy Credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Integrations list - note the Client ID and click Show secret to reveal and copy the Client Secret.</p>
+
+<p id="warning-save-your-client-secret-now"><strong>WARNING - Save Your Client Secret Now</strong></p>
+
+<p>The Client Secret is only fully visible immediately after you click Show secret. Copy it to a secure location before navigating away. If you lose it, you will need to regenerate it in Gong and update your Composio Auth Config.</p>
+
+</GuideStep>
+
+<GuideStep id="9-open-composio-and-create-a-new-auth-config" title="Step 9: Open Composio and Create a New Auth Config" actor="agent">
+
+<p>Switch to your Composio dashboard. Navigate to Auth Configs and click + Create Auth Config. In the search drawer that opens, type gong and select Gong with the OAUTH2 badge.</p>
+
+
+
+<GuideImage src="/images/article/gong/13.svg" alt="Open Composio and Create a New Auth Config — screenshot 1" walkthroughTitle="Open Composio and Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>In the Composio Auth Configs page, click + Create Auth Config.</p>
+
+
+
+<GuideImage src="/images/article/gong/14.svg" alt="Open Composio and Create a New Auth Config — screenshot 2" walkthroughTitle="Open Composio and Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Type ‘gong’ in the search drawer and select Gong (OAUTH2).</p>
+
+</GuideStep>
+
+<GuideStep id="10-fill-in-the-composio-gong-auth-config-form" title="Step 10: Fill In the Composio Gong Auth Config Form" actor="agent">
+
+<p>The Gong Auth Config form opens in the right panel. Fill in each field using the credentials you copied from Gong.</p>
+
+
+
+<GuideImage src="/images/article/gong/15.svg" alt="Fill In the Composio Gong Auth Config Form — screenshot 1" walkthroughTitle="Fill In the Composio Gong Auth Config Form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>The Composio Gong Auth Config form - paste your Gong credentials here.</p>
+
+
+<blockquote>
+
+<p>💡 <strong>NOTE - Scopes Must Match</strong> The scopes you add in the Composio Auth Config must be identical to the scopes you selected in the Gong integration (Step 6). Composio will request exactly these scopes during the OAuth flow. If they differ from what is registered in Gong, the authorization will fail or return insufficient permissions.</p>
+
+</blockquote>
+
+
+
+
+<GuideImage src="/images/article/gong/16.svg" alt="Fill In the Composio Gong Auth Config Form — screenshot 2" walkthroughTitle="Fill In the Composio Gong Auth Config Form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Composio form showing Client ID, Client Secret, and the pre-filled Redirect URI.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="11-connect-a-user-account-enter-external-user-id" title="Step 11: Connect a User Account - Enter External User ID" actor="agent">
+
+<p>After saving the Auth Config, open it in Composio and click Connect Account. A modal dialog appears asking for an External User ID. Enter a stable, unique identifier for the user from your own system, then click Connect Account.</p>
+
+
+
+<GuideImage src="/images/article/gong/17.svg" alt="Connect a User Account - Enter External User ID — screenshot 1" walkthroughTitle="Connect a User Account - Enter External User ID" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter a stable External User ID for the user being connected, then click Connect Account.</p>
+
+<p id="external-user-id"><strong>EXTERNAL USER ID</strong></p>
+
+<p>Use a consistent, stable ID such as a UUID from your own user database. Composio uses this to associate the Gong connection with the correct end user when your agents or apps make tool calls. Do not use temporary or session-based IDs.</p>
+
+</GuideStep>
+
+<GuideStep id="12-enter-the-gong-api-base-url-in-the-composio-connect-screen" title="Step 12: Enter the Gong API Base URL in the Composio Connect Screen" actor="agent">
+
+<p>A Composio screen opens in the browser, asking for the API Base URL. This is your Gong tenant’s API endpoint. Enter the standard Gong API base URL:</p>
+
+<p><a href="https://api.gong.io/">https://api.gong.io</a></p>
+
+
+
+<GuideImage src="/images/article/gong/18.svg" alt="Enter the Gong API Base URL in the Composio Connect Screen — screenshot 1" walkthroughTitle="Enter the Gong API Base URL in the Composio Connect Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><a href="https://api.gong.io/">https://api.gong.io</a></p>
+
+
+
+<GuideImage src="/images/article/gong/19.svg" alt="Enter the Gong API Base URL in the Composio Connect Screen — screenshot 2" walkthroughTitle="Enter the Gong API Base URL in the Composio Connect Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>💡 <strong>NOTE - API Base URL</strong> For most Gong tenants, the API Base URL is “<a href="https://api.gong.xn--io-02t/"><strong>https://api.gong.io”</strong></a>. Some enterprise tenants may have a custom subdomain. If you are unsure, check your Gong API documentation or ask your Gong admin. The workspace-specific URL visible in the browser (e.g., us-35894.app.gong.io) is for the Gong web app - the API endpoint is separate.</p>
+
+</GuideStep>
+
+<GuideStep id="13-approve-the-gong-oauth-consent-screen" title="Step 13: Approve the Gong OAuth Consent Screen" actor="manual">
+
+<p>After submitting the API Base URL, Gong’s OAuth consent screen opens in the browser. It lists all the permissions (scopes) your integration requests. Review the list, then click ALLOW to grant access.</p>
+
+
+
+<GuideImage src="/images/article/gong/20.svg" alt="Approve the Gong OAuth Consent Screen — screenshot 1" walkthroughTitle="Approve the Gong OAuth Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Gong OAuth consent screen - review the requested permissions and click ALLOW.</p>
+
+
+<blockquote>
+
+<p>💡 <strong>NOTE - Consent Screen</strong> The permissions listed on this screen correspond exactly to the scopes you selected in Step 6 and added to Composio in Step 10. Clicking ALLOW completes the OAuth authorization and returns you to Composio. Clicking DENY will cancel the connection.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="verify-the-active-connection-in-composio" title="Step 14: Verify the Active Connection in Composio" actor="agent">
+
+<p>After the OAuth flow completes, Composio returns you to the Auth Config detail page. The Connected Accounts tab now shows your connection with status ACTIVE.</p>
+
+
+
+<GuideImage src="/images/article/gong/21.svg" alt="Verify the Active Connection in Composio — screenshot 1" walkthroughTitle="Verify the Active Connection in Composio" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p id="the-composio-connected-accounts-tab-shows-an-active-gong-connection"><strong>The Composio Connected Accounts tab shows an ACTIVE Gong connection.</strong></p>
+
+<p>Confirm the following before using the connection:</p>
+
+
+<ul>
+
+<li>
+
+<p>The Account ID appears in the Connected Accounts list with a status of ACTIVE.</p>
+
+</li>
+
+<li>
+
+<p>The authentication method on the right panel shows OAUTH2.</p>
+
+</li>
+
+<li>
+
+<p>Toolkit Slug shows GONG.</p>
+
+</li>
+
+<li>
+
+<p>Note the Auth Config ID (e.g., ac_7K_MIQ1_8NCW) for use in SDK calls or API requests.</p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="troubleshooting-common-issues">
+<h2 id="troubleshooting-common-issues">Troubleshooting &amp; Common Issues</h2>
+
+<p id="redirect-uri-mismatch"><strong>Redirect URI mismatch</strong></p>
+
+<p>If the OAuth flow fails with a redirect_uri error, open the Gong integration and confirm the Redirect URI exactly matches <a href="https://backend.composio.dev/api/v1/auth-apps/add">https://backend.composio.dev/api/v1/auth-apps/add</a>. Even a trailing slash difference will cause failure.</p>
+
+<p id="admin-centre-not-visible"><strong>Admin centre not visible</strong></p>
+
+<p>Admin centre requires specific Gong permissions. Ask your Gong workspace administrator to grant you the required admin role.</p>
+
+<p id="lost-client-secret"><strong>Lost Client Secret</strong></p>
+
+<p>If you did not save the Client Secret, open the integration in the Gong Integrations list, click the three-dot menu, and regenerate the secret. Update the Client Secret in your Composio Auth Config and reconnect affected user accounts.</p>
+
+<p id="scopes-mismatch"><strong>Scopes mismatch</strong></p>
+
+<p>If Composio tools cannot access certain Gong data, verify that the scopes in your Gong integration (Step 6) exactly match the scopes in your Composio Auth Config (Step 10). Add any missing scopes to both and reconnect.</p>
+
+<p id="connection-goes-inactive"><strong>Connection goes inactive</strong></p>
+
+<p>Open the Auth Config in Composio, click Connect Account again, and re-enter the Gong API Base URL. Verify the integration is not disabled in the Gong Admin Centre.</p>
+
+<p id="wrong-api-base-url"><strong>Wrong API Base URL</strong></p>
+
+<p>Using an incorrect base URL (e.g., the browser app URL instead of <a href="https://api.gong.io/">https://api.gong.io</a>) is a common error. Always use <a href="https://api.gong.io/">https://api.gong.io</a> as the API Base URL unless your Gong admin has confirmed a custom endpoint.</p>
+</section>

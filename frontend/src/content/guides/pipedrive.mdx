@@ -1,6 +1,356 @@
 ---
-title: "How to connect Pipedrive to Composio with your own OAuth app"
+title: How to connect Pipedrive to Composio with your own OAuth app
 order: 22
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "pipedrive-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an application",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/pipedrive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the OAuth Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/pipedrive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure Scopes (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 15,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/pipedrive"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I will share the process for customizing the auth config for Pipedrive. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Pipedrive to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/pipedrive/01.svg", alt: "Create an application — screenshot 1", title: "Create an application", actor: "agent" },
+    { image: "/images/article/pipedrive/02.svg", alt: "Create an application — screenshot 2", title: "Create an application", actor: "agent" },
+    { image: "/images/article/pipedrive/03.svg", alt: "Create an application — screenshot 3", title: "Create an application", actor: "agent" },
+    { image: "/images/article/pipedrive/04.svg", alt: "Copy the OAuth Credentials — screenshot 1", title: "Copy the OAuth Credentials", actor: "agent" },
+    { image: "/images/article/pipedrive/05.svg", alt: "Configure Scopes (Optional) — screenshot 1", title: "Configure Scopes (Optional)", actor: "agent" },
+    { image: "/images/article/pipedrive/06.svg", alt: "Configure Scopes (Optional) — screenshot 2", title: "Configure Scopes (Optional)", actor: "agent" },
+    { image: "/images/article/pipedrive/07.svg", alt: "Configure Scopes (Optional) — screenshot 3", title: "Configure Scopes (Optional)", actor: "agent" },
+    { image: "/images/article/pipedrive/08.svg", alt: "Configure Scopes (Optional) — screenshot 4", title: "Configure Scopes (Optional)", actor: "agent" },
+    { image: "/images/article/pipedrive/09.svg", alt: "Configure Scopes (Optional) — screenshot 5", title: "Configure Scopes (Optional)", actor: "agent" },
+    { image: "/images/article/pipedrive/10.svg", alt: "Configure Scopes (Optional) — screenshot 6", title: "Configure Scopes (Optional)", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-pipedrive"><strong>Setting up Pipedrive</strong></p>
+
+<p>In this section, we’ll walk through creating an application and setting up Pipedrive to obtain the Client ID and Client Secret.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> If you already have an application in Pipedrive and can access the Client ID and Client Secret, you can skip to the next section.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-application" title="Step 1: Create an application" actor="agent">
+
+<p>Visit the <a href="https://app.pipedrive.com/developer-hub">Pipedrive Developer Hub</a> on your developer sandbox account and create a new application by clicking the <strong>Create an app</strong> button.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/01.svg" alt="Create an application — screenshot 1" walkthroughTitle="Create an application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>You need to create an application to get the Client ID and Client Secret.</p>
+
+<p>You can create two different types of applications:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Public Application:</strong> This is public and can be used by anyone who uses Pipedrive. It needs to be approved by the Pipedrive team before you start using it.</p>
+
+</li>
+
+<li>
+
+<p><strong>Private Application:</strong> This is private and can only be used by selected users. You don't need to go through the application approval process.</p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/pipedrive/02.svg" alt="Create an application — screenshot 2" walkthroughTitle="Create an application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>First, decide whether you want to create a public or private application. For this guide, we’ll use a public application, but you can choose private if your use case requires it.</p>
+
+<p>Next, go to the <strong>Basic Info</strong> tab of the application in the Developer Hub. Here, you’ll need to fill out two required fields:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>App name</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Callback URL</strong></p>
+
+</li>
+
+</ul>
+
+
+<p>Start by giving your application a name. Since this is a public app, the name must be unique across all applications, so choose something specific to your project.</p>
+
+<p>Next, set up the OAuth Callback URL. This tells the system where to send users after they authorize your app. Here, we configure it to point to Composio’s callback URL.</p>
+
+<p>In the <strong>Callback URL</strong> field, enter the following:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+
+
+<GuideImage src="/images/article/pipedrive/03.svg" alt="Create an application — screenshot 3" walkthroughTitle="Create an application" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Once done, click <strong>Save</strong>.</p>
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-oauth-credentials" title="Step 2: Copy the OAuth Credentials" actor="agent">
+
+<p>Once your application is created, you will be redirected to the <strong>OAuth and access scopes</strong> tab, where you can configure the Access Scopes of the application.</p>
+
+<p>Scroll down and you'll find the OAuth credentials: <strong>Client ID</strong> and <strong>Client Secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/04.svg" alt="Copy the OAuth Credentials — screenshot 1" walkthroughTitle="Copy the OAuth Credentials" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Note these somewhere because you’ll need them when configuring Composio.</p>
+
+<p>You can also configure other fields if you want. Finally, go to the <strong>App review info</strong> tab to submit the application for review. If everything goes well, it will be accepted, and you'll be all set.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> If you’re using a private application, there’s no need to submit it for review.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-scopes-optional" title="Step 3: Configure Scopes (Optional)" actor="agent">
+
+<p>Scopes define which API methods the app can call. You can restrict it to access only specific fields like <strong>Activities</strong>, <strong>Project</strong>, <strong>Leads</strong>, etc., and that too on two different levels: <strong>Read-only</strong> and <strong>Full access</strong>.</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Read only</strong>: This scope allows the app to read data from Pipedrive, but not to make changes.</p>
+
+</li>
+
+<li>
+
+<p><strong>Full access</strong>: This scope allows the app to read and write data in Pipedrive.</p>
+
+</li>
+
+</ul>
+
+
+<p>Right above the Client ID and Client Secret, you will find the <strong>Access Scopes</strong> section. Here, you can configure the scopes for your application.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/05.svg" alt="Configure Scopes (Optional) — screenshot 1" walkthroughTitle="Configure Scopes (Optional)" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>By default, Pipedrive only provides access to basic information, allowing you to read the settings of the authorized user, which might not be enough for your needs. Depending on your requirements, you can choose either <strong>Read only</strong> or <strong>Full access</strong> from the available options.</p>
+
+<p>These are the default scopes supported by Composio:</p>
+
+
+
+<CodeBlock language="text" code={"contacts:full leads:full mail:full activities:full products:full projects:full"} />
+
+
+
+<p>By default, Composio will request full access to the listed scopes, but you can choose the ones you need and remove the others in the <strong>Manage Auth Config</strong> tab, which we'll discuss later when configuring Composio.</p>
+
+<p>That’s all you need to do to complete the setup on the Pipedrive side.</p>
+
+<p id="creating-the-auth-config-in-composio"><strong>Creating the Auth Config in Composio</strong></p>
+
+<p>With your OAuth credentials ready, go to the Composio dashboard for your project to configure Pipedrive authentication.</p>
+
+<p>Click the <strong>Create Auth Config</strong> button to see a list of all available toolkits.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/06.svg" alt="Configure Scopes (Optional) — screenshot 2" walkthroughTitle="Configure Scopes (Optional)" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>In the sidebar that opens, choose <strong>Pipedrive</strong> for the toolkit. Make sure the authentication method is set to <strong>OAuth2</strong>.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/07.svg" alt="Configure Scopes (Optional) — screenshot 3" walkthroughTitle="Configure Scopes (Optional)" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Also, check <strong>Use your own developer authentication</strong>, since that’s the main purpose here.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/08.svg" alt="Configure Scopes (Optional) — screenshot 4" walkthroughTitle="Configure Scopes (Optional)" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Paste the <strong>Client ID</strong> and <strong>Client Secret</strong> you copied from Pipedrive into their respective fields.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/09.svg" alt="Configure Scopes (Optional) — screenshot 5" walkthroughTitle="Configure Scopes (Optional)" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Then, click <strong>Create Pipedrive Auth Config</strong>.</p>
+
+<p>Once you’ve set up the auth config for Pipedrive, you can optionally go to the <strong>Manage Auth Config</strong> tab to make changes to any auth config fields. Here, you can also customize the auth scopes if needed. Default scopes are already pre-filled for most apps.</p>
+
+
+
+<GuideImage src="/images/article/pipedrive/10.svg" alt="Configure Scopes (Optional) — screenshot 6" walkthroughTitle="Configure Scopes (Optional)" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>When you’re done, copy the <strong>Auth Config ID</strong> (which starts with <code>ac_</code>) and use it in your application code through your secret manager.</p>
+
+<p>Your custom Pipedrive auth config is now ready to go! 🚀</p>
+
+</GuideStep>
+
+</div>
+</section>

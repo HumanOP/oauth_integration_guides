@@ -63,6 +63,7 @@
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "label": { "type": "string", "minLength": 1 },
         "requiresProviderSetup": { "type": "boolean", "description": "Defaults to true for visual coverage. Set false when the route needs no provider-side setup." },
+        "walkthrough": { "const": "written-only", "description": "Use only when the timed route has no usable route-specific screenshots for the player. The chooser links to its written steps." },
         "link": {
           "description": "Link to the top-level h2 section containing this primary method's numbered procedure.",
           "type": "object",

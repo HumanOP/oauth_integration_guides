@@ -1,6 +1,410 @@
 ---
-title: "How to connect PostHog to Composio with an API key"
+title: How to connect PostHog to Composio with an API key
 order: 35
-destination: external
+destination: internal
+authMethods:
+  - api-key
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: api-key
+    label: Use an API key
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "posthog-setup-time",
+  "paths": [
+    {
+      "id": "api-key",
+      "label": "Use an API key",
+      "link": {
+        "label": "Use an API key",
+        "href": "#api-key"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a PostHog account",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/posthog"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "2",
+          "title": "Create a Personal API Key",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/posthog"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/posthog"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 12,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/posthog"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Test PostHog Connection (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/posthog"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I will share the process for customizing the auth config for PostHog. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect PostHog to Composio with an API key"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/posthog/01.svg", alt: "Create a Personal API Key — screenshot 1", title: "Create a Personal API Key", actor: "agent" },
+    { image: "/images/article/posthog/02.svg", alt: "Create a Personal API Key — screenshot 2", title: "Create a Personal API Key", actor: "agent" },
+    { image: "/images/article/posthog/03.svg", alt: "Configure Scopes — screenshot 1", title: "Configure Scopes", actor: "agent" },
+    { image: "/images/article/posthog/04.svg", alt: "Configure Scopes — screenshot 2", title: "Configure Scopes", actor: "agent" },
+    { image: "/images/article/posthog/05.svg", alt: "Create the Auth Config in Composio — screenshot 1", title: "Create the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/posthog/06.svg", alt: "Create the Auth Config in Composio — screenshot 2", title: "Create the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/posthog/07.svg", alt: "Create the Auth Config in Composio — screenshot 3", title: "Create the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/posthog/08.svg", alt: "Create the Auth Config in Composio — screenshot 4", title: "Create the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/posthog/09.svg", alt: "Test PostHog Connection (Optional) — screenshot 1", title: "Test PostHog Connection (Optional)", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-posthog"><strong>Setting Up PostHog</strong></p>
+
+<p>In this section, we’ll go through the process of setting up PostHog and mainly creating a personal API key that you can use inside of Composio.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-posthog-account" title="Step 1: Create a PostHog account" actor="agent">
+
+<p>Visit <a href="https://posthog.com/">PostHog</a> and create a new account if you don't already have one.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> The API key that we will generate will be tied to this PostHog account.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-a-personal-api-key" title="Step 2: Create a Personal API Key" actor="agent">
+
+<p>Once you have a PostHog account, you can create a personal API key.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your PostHog account.</p>
+
+</li>
+
+<li>
+
+<p>In the top-right corner, click <strong>Settings</strong>.</p>
+
+<GuideImage src="/images/article/posthog/01.svg" alt="Create a Personal API Key — screenshot 1" walkthroughTitle="Create a Personal API Key" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+</li>
+
+<li>
+
+<p>Scroll down to the <strong>Personal API Keys</strong> section.</p>
+
+<GuideImage src="/images/article/posthog/02.svg" alt="Create a Personal API Key — screenshot 2" walkthroughTitle="Create a Personal API Key" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+</li>
+
+<li>
+
+<p>Give your API key a descriptive label and click <strong>Create</strong>.</p>
+
+</li>
+
+</ol>
+
+
+<p>But first, you need to configure the API key's scopes.</p>
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-scopes" title="Step 3: Configure Scopes" actor="agent">
+
+<p>Scopes define which API methods the app can call. You can restrict it to resources like a specific project, organization, or integration like Zapier or n8n, or give it full access.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> Giving it full access is not recommended for security reasons. But just for this demo, I will be using it. Make sure that you give it only the required scopes in your actual use case.</p>
+
+</blockquote>
+
+
+
+
+<GuideImage src="/images/article/posthog/03.svg" alt="Configure Scopes — screenshot 1" walkthroughTitle="Configure Scopes" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+<p>Once you configure the scopes, click <strong>Create</strong>.</p>
+
+<p>Now you'll receive the API key you can use in Composio. Make sure to note it, as it's only shown once.</p>
+
+
+
+<GuideImage src="/images/article/posthog/04.svg" alt="Configure Scopes — screenshot 2" walkthroughTitle="Configure Scopes" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+<p>That's it. That’s all you need to set up on the PostHog side.</p>
+
+</GuideStep>
+
+<GuideStep id="create-the-auth-config-in-composio" title="Step 4: Create the Auth Config in Composio" actor="agent">
+
+<p>With your API key ready, navigate to the Composio dashboard for your project to configure PostHog authentication settings.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+<GuideImage src="/images/article/posthog/05.svg" alt="Create the Auth Config in Composio — screenshot 1" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+<p>In the sidebar that opens, choose PostHog for the toolkit. Ensure the authentication is set to <strong>API Key</strong>. There is no support for <strong>OAuth2</strong> with PostHog.</p>
+
+</li>
+
+<li>
+
+<p>Now, for the Sub Domain in the <strong>Authentication Management</strong>, you need to know your PostHog Region.</p><p>To access this, visit your PostHog account. If you open PostHog and, based on what the URL says, here's your region:</p>
+<ul>
+
+<li>
+
+<p><code>us.i</code> for the USA (Public)</p>
+
+</li>
+
+<li>
+
+<p><code>us</code> for the USA (Private)</p>
+
+</li>
+
+<li>
+
+<p><code>eu.i</code> for Europe (Public)</p>
+
+</li>
+
+<li>
+
+<p><code>eu</code> for Europe (Private)</p>
+
+</li>
+
+<li>
+
+<p>And, if you're self-hosting PostHog, use your custom subdomain.</p>
+
+</li>
+
+</ul>
+
+
+<GuideImage src="/images/article/posthog/06.svg" alt="Create the Auth Config in Composio — screenshot 2" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+</li>
+
+<li>
+
+<p>Click <strong>Create PostHog Auth Config</strong>, and the auth config should be created successfully.</p>
+
+</li>
+
+<li>
+
+<p>Once that's done, click <strong>Connect Account</strong> and, in the API key prompt, paste in the API key you just generated from PostHog.</p>
+
+<GuideImage src="/images/article/posthog/07.svg" alt="Create the Auth Config in Composio — screenshot 3" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+</li>
+
+</ol>
+
+
+<p>With that, Composio can now access your PostHog account and everything you've configured in the PostHog scopes.</p>
+
+<p>If you want to limit the scopes from the Composio side, you can do that too. Go to the <strong>Tools and Trigger Types</strong> tab. There, you'll find a list of all the tools you can restrict.</p>
+
+
+
+<GuideImage src="/images/article/posthog/08.svg" alt="Create the Auth Config in Composio — screenshot 4" walkthroughTitle="Create the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+<p>Copy the tool name, and in the <strong>Manage Auth Config</strong> tab, paste it into the <strong>Tools Available for Execution</strong> input box. This way, you can limit the use of tools within the Composio scope.</p>
+
+<p>Unless you specifically need to do it, don't touch it, as it could lead to unnecessary complexity. But make sure you set the PostHog scope to just the required scope when generating the key.</p>
+
+<p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<p>Your custom PostHog auth config is now ready to go! 🚀</p>
+
+</GuideStep>
+
+<GuideStep id="test-posthog-connection-optional" title="Step 5: Test PostHog Connection (Optional)" actor="agent">
+
+<p>Composio recently added support for Playground, where you can test the connection and see how the tools work when used with an agent directly from a chat window.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your PostHog Auth Config.</p>
+
+</li>
+
+<li>
+
+<p>Click on the <strong>Playground</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Once you're there, try asking some related prompts, and if you did everything correctly, Composio should be able to access the details.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/posthog/09.svg" alt="Test PostHog Connection (Optional) — screenshot 1" walkthroughTitle="Test PostHog Connection (Optional)" walkthroughStage="verification" walkthroughPath="api-key" />
+
+
+
+<p>And that's it! You're all set to go with PostHog! 🎉</p>
+
+</GuideStep>
+
+</div>
+</section>

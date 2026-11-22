@@ -1,6 +1,478 @@
 ---
-title: "How to connect Snowflake to Composio with your own OAuth app"
+title: How to connect Snowflake to Composio with your own OAuth app
 order: 48
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: base-url-for-snowflake
+    label: Base URL for Snowflake
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "snowflake-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Log in to Snowflake",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/snowflake"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Create a New OAuth Integration",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/snowflake"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Retrieve Your Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/snowflake"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/snowflake"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Fill in Your OAuth Details",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/snowflake"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll share the process for creating OAuth2 credentials in <strong>Snowflake</strong> and connecting them to <strong>Composio</strong>. Let’s get started</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Snowflake to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/snowflake/01.svg", alt: "Log in to Snowflake — screenshot 1", title: "Log in to Snowflake", actor: "manual" },
+    { image: "/images/article/snowflake/02.svg", alt: "Log in to Snowflake — screenshot 2", title: "Log in to Snowflake", actor: "manual" },
+    { image: "/images/article/snowflake/03.svg", alt: "Create a New OAuth Integration — screenshot 1", title: "Create a New OAuth Integration", actor: "agent" },
+    { image: "/images/article/snowflake/04.svg", alt: "Create a New OAuth Integration — screenshot 2", title: "Create a New OAuth Integration", actor: "agent" },
+    { image: "/images/article/snowflake/05.svg", alt: "Retrieve Your Credentials — screenshot 1", title: "Retrieve Your Credentials", actor: "agent" },
+    { image: "/images/article/snowflake/06.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/snowflake/07.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/snowflake/08.svg", alt: "Creating the Auth Config in Composio — screenshot 3", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/snowflake/09.svg", alt: "Fill in Your OAuth Details — screenshot 1", title: "Fill in Your OAuth Details", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-snowflake"><strong>Setting up Snowflake</strong></p>
+
+<p>Snowflake doesn’t give you a web UI for creating OAuth apps. Instead, you create an <strong>OAuth security integration</strong> using SQL commands.</p>
+
+
+<blockquote>
+
+<p>NOTE: You need access to a Snowflake account with the ACCOUNTADMIN role (or a role that has the privilege to create integrations).</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-log-in-to-snowflake" title="Step 1: Log in to Snowflake" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>Go to Snowflake Web UI.</p>
+
+</li>
+
+<li>
+
+<p>Log in with your Snowflake account credentials.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/snowflake/01.svg" alt="Log in to Snowflake — screenshot 1" walkthroughTitle="Log in to Snowflake" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Once logged in, click on the <strong>Worksheet</strong> tab (this is where you can run SQL commands).</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/snowflake/02.svg" alt="Log in to Snowflake — screenshot 2" walkthroughTitle="Log in to Snowflake" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-a-new-oauth-integration" title="Step 2: Create a New OAuth Integration" actor="agent">
+
+<p>Copy and paste the following SQL command into your worksheet:</p>
+
+
+
+<CodeBlock language="text" code={"CREATE SECURITY INTEGRATION oauth_custom_all_roles\n  TYPE = oauth\n  ENABLED = true\n  OAUTH_CLIENT = custom\n  OAUTH_CLIENT_TYPE = 'CONFIDENTIAL'\n  OAUTH_REDIRECT_URI = 'https://backend.composio.dev/api/v1/auth-apps/add'\n  OAUTH_ISSUE_REFRESH_TOKENS = TRUE\n  OAUTH_REFRESH_TOKEN_VALIDITY = 7776000;"} />
+
+
+
+
+
+<GuideImage src="/images/article/snowflake/03.svg" alt="Create a New OAuth Integration — screenshot 1" walkthroughTitle="Create a New OAuth Integration" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Then, click <strong>Run</strong> (▶️ button).</p>
+
+
+
+<GuideImage src="/images/article/snowflake/04.svg" alt="Create a New OAuth Integration — screenshot 2" walkthroughTitle="Create a New OAuth Integration" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>This creates a new OAuth client inside your Snowflake account.</p>
+
+</GuideStep>
+
+<GuideStep id="step-3-retrieve-your-credentials" title="Step 3: Retrieve Your Credentials" actor="agent">
+
+<p>Now, run this command to get your <strong>Client ID</strong> and <strong>Client Secret</strong>:</p>
+
+
+
+<CodeBlock language="text" code={"DESC SECURITY INTEGRATION oauth_custom_all_roles;"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p>This will display a table of settings.</p>
+
+</li>
+
+<li>
+
+<p>Look for these two fields in the output:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"SELECT SYSTEM$SHOW_OAUTH_CLIENT_SECRETS('OAUTH_CUSTOM_ALL_ROLES') AS SECRETS;"} />
+
+
+
+
+
+<GuideImage src="/images/article/snowflake/05.svg" alt="Retrieve Your Credentials — screenshot 1" walkthroughTitle="Retrieve Your Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Copy them somewhere safe. You’ll need them in Composio.</p>
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 4: Creating the Auth Config in Composio" actor="agent">
+
+<p>Now let’s move over to Composio.</p>
+
+
+<ol>
+
+<li>
+
+<p>Open the <a href="https://platform.composio.dev/?utm_source=chatgpt.com">Composio Dashboard</a>.</p>
+
+</li>
+
+<li>
+
+<p>Click on <strong>Create Auth Config</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/snowflake/06.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>From the list of toolkits, select <strong>Snowflake</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Make sure the authentication type is set to <strong>OAuth2</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/snowflake/07.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/snowflake/08.svg" alt="Creating the Auth Config in Composio — screenshot 3" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-fill-in-your-oauth-details" title="Step 5: Fill in Your OAuth Details" actor="agent">
+
+<p>In the <strong>Manage Auth Config</strong> screen:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Client ID</strong> → Paste the <code>OAUTH_CLIENT_ID</code> from Snowflake.</p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong> → Paste the <code>OAUTH_CLIENT_SECRET</code> from Snowflake.</p>
+
+</li>
+
+<li>
+
+<p><strong>Redirect URI</strong> → Must exactly match:</p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/auth-apps/add"} />
+
+
+
+
+<ul>
+
+<li>
+
+<p><strong>Scopes supported by Composio:</strong></p><p>Below are all the scopes that <strong>Composio</strong> supports for Snowflake. You should add these scopes based on your integration requirements:</p>
+
+<CodeBlock language="text" code={"data.read,data.write,schemas.read,schemas.write,tables.read,tables.write,views.read,views.write,roles.read,roles.write,users.read,users.write,warehouses.read,warehouses.write,databases.read,databases.write,shares.read,shares.write,streams.read,streams.write,pipes.read,pipes.write,functions.read,functions.write,procedures.read,procedures.write,resources.read,resources.write,monitoring.read,monitoring.write,security.read,security.write,session.read,session.write,account.read,account.write"} />
+
+<p>These scopes define the permissions your app can request during the OAuth authorisation process. It’s essential to select only the scopes necessary for your application's functionality, adhering to the principle of least privilege.</p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/snowflake/09.svg" alt="Fill in Your OAuth Details — screenshot 1" walkthroughTitle="Fill in Your OAuth Details" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Click Create Auth Config.</p>
+
+<p>Snowflake requires you to specify API access scopes. Standard scopes define what actions your integration can perform on behalf of a user.</p>
+
+<p>You can customise these scopes according to your integration needs.</p>
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-snowflake">
+<h2 id="base-url-for-snowflake">Base URL for Snowflake</h2>
+
+<p>When using this auth config, API requests go through your Snowflake account URL:</p>
+
+
+
+<CodeBlock language="text" code={"https://<your_account>.snowflakecomputing.com"} />
+
+
+
+<p>Replace <code>&lt;your_account&gt;</code> with your actual Snowflake account name (you can find it in the login URL).</p>
+
+
+<ul>
+
+<li>
+
+<p>If you don’t have one, you can sign up for a free Snowflake trial.</p>
+
+</li>
+
+<li>
+
+<p><code>OAUTH_CLIENT_ID</code></p>
+
+</li>
+
+<li>
+
+<p><code>OAUTH_CLIENT_SECRET</code></p>
+
+</li>
+
+</ul>
+
+
+<p>If you don’t find the desired client secret, run the following command:</p>
+</section>

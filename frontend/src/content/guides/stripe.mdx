@@ -1,6 +1,236 @@
 ---
-title: "How to connect Stripe to Composio with your own OAuth app or API key"
+title: How to connect Stripe to Composio with your own OAuth app or API key
 order: 24
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - api-key
+readTime: 4
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: api-key
+    label: Use an API key
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: base-url-for-stripe
+    label: Base URL for Stripe
 ---
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "stripe-setup-time",
+  paths: [
+    {
+      id: "api-key",
+      label: "Use an API key",
+      link: { label: "Use an API key", href: "#api-key" },
+      steps: [
+        {"number": "1", "title": "Log in to Stripe Dashboard", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": []},
+        {"number": "2", "title": "Copy your secret key", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": []},
+        {"number": "3", "title": "Create the Stripe API key Auth Config", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": []},
+        {"number": "4", "title": "Enter the Stripe secret key", "kind": "agent", "estimate": {"low": 1, "high": 3, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": [], "screenshotBlocker": "The published Stripe guide describes this action in text without a matching screenshot."},
+      ],
+    },
+    {
+      id: "own-oauth",
+      label: "Use your own OAuth app",
+      link: { label: "Use your own OAuth app", href: "#own-oauth" },
+      steps: [
+        {"number": "1", "title": "Create a Stripe Connect Application", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": [], "screenshotBlocker": "The published Stripe guide describes this action in text without a matching screenshot."},
+        {"number": "2", "title": "Register Your OAuth App", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": [], "screenshotBlocker": "The published Stripe guide describes this action in text without a matching screenshot."},
+        {"number": "3", "title": "Copy OAuth Credentials", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": [], "screenshotBlocker": "The published Stripe guide describes this action in text without a matching screenshot."},
+        {"number": "4", "title": "Configure Authorized Redirect URI", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": [], "screenshotBlocker": "The published Stripe guide describes this action in text without a matching screenshot."},
+        {"number": "5", "title": "Create the Stripe OAuth Auth Config", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": []},
+        {"number": "6", "title": "Fill in your OAuth details", "kind": "agent", "estimate": {"low": 1, "high": 4, "unit": "minute", "mode": "active", "evidence": "model-estimate", "confidence": "low", "factors": {"low": "The required screen and inputs are ready.", "high": "Locating settings or checking credentials takes longer."}, "sources": ["https://composio.dev/auth/stripe"]}, "dependency": "The preceding setup actions are complete.", "parallelizableWith": []},
+      ],
+    },
+  ],
+};
+
+<p>In this guide, I will share the process for customizing the auth config for <strong>Stripe</strong>. So, let’s begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Stripe to Composio with your own OAuth app or API key"
+  mode="preview"
+  steps={[]}
+  paths={[{ id: "api-key", label: "Use an API key", href: "#api-key", steps: [{ image: "/images/article/stripe/01.svg", alt: "Stripe dashboard with the Developers API Keys menu visible", title: "Stripe: Open API Keys", actor: "agent" }, { image: "/images/article/stripe/02.svg", alt: "Stripe’s standard API keys with key values redacted", title: "Stripe: Find the secret key", actor: "agent" }, { image: "/images/article/stripe/03.svg", alt: "Composio Auth Configs page with Create Auth Config highlighted", title: "Composio: Open Auth Configs", actor: "agent" }, { image: "/images/article/stripe/04.svg", alt: "Composio toolkit picker showing Stripe", title: "Composio: Select Stripe", actor: "agent" }, { image: "/images/article/stripe/05.svg", alt: "Stripe Auth Config with API Key selected", title: "Composio: Choose API Key", actor: "agent" }] },
+    { id: "own-oauth", label: "Use your own OAuth app", href: "#own-oauth", steps: [{ image: "/images/article/stripe/03.svg", alt: "Composio Auth Configs page with Create Auth Config highlighted", title: "Composio: Open Auth Configs", actor: "agent" }, { image: "/images/article/stripe/04.svg", alt: "Composio toolkit picker showing Stripe", title: "Composio: Select Stripe", actor: "agent" }, { image: "/images/article/stripe/06.svg", alt: "Stripe Auth Config with OAuth2 and own credentials selected", title: "Composio: Choose your own OAuth credentials", actor: "agent" }, { image: "/images/article/stripe/07.svg", alt: "Stripe OAuth credentials and redirect fields", title: "Composio: Enter Stripe OAuth credentials", actor: "agent" }] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<p>In this section, we’ll go through the process of setting up <strong>Stripe</strong> and creating either an <strong>API Key</strong> or an <strong>OAuth application</strong>.</p>
+<blockquote>
+<p>NOTE: If you already have a Stripe API Key or OAuth credentials (Client ID + Client Secret), you can skip directly to the Composio setup step.</p>
+</blockquote>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+<p>Option 1: Using Stripe API Key (Simplest)</p>
+<div className="guide-step-list">
+<GuideStep id="step-1-log-in-to-stripe-dashboard" title="Step 1: Log in to Stripe Dashboard" actor="agent">
+<ol>
+<li>
+<p>Go to the Stripe Dashboard.</p>
+</li>
+<li>
+<p>From the left-hand menu, click on <strong>Developers → API Keys</strong>.</p>
+</li>
+</ol>
+<GuideImage src="/images/article/stripe/01.svg" alt="Stripe dashboard with the Developers API Keys menu visible" walkthroughTitle="Stripe: Open API Keys" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+</GuideStep>
+
+<GuideStep id="step-2-copy-your-secret-key" title="Step 2: Copy your secret key" actor="agent">
+<ol>
+<li>
+<p>Under <strong>Standard keys</strong>, you will see:</p>
+<ol>
+<li>
+<p><strong>Publishable key</strong> (starts with <code>pk_...</code>)</p>
+</li>
+<li>
+<p><strong>Secret key</strong> (starts with <code>sk_test_...</code> or <code>sk_live_...</code>)</p>
+</li>
+</ol>
+</li>
+<li>
+<p>Copy the <strong>Secret Key</strong>. This is what you’ll need for Composio.</p>
+</li>
+</ol>
+<p>Keep this secret safe and never expose it in client-side code.</p>
+<GuideImage src="/images/article/stripe/02.svg" alt="Stripe’s standard API keys with key values redacted" walkthroughTitle="Stripe: Find the secret key" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+</GuideStep>
+
+<GuideStep id="stripe-api-open-config" title="Step 3: Create the Stripe API key Auth Config" actor="agent">
+<p>With your Stripe credentials ready, navigate to the <a href="https://platform.composio.dev/">Composio dashboard</a>.</p>
+<p>Click on <strong>Create Auth Config</strong>.</p>
+<GuideImage src="/images/article/stripe/03.svg" alt="Composio Auth Configs page with Create Auth Config highlighted" walkthroughTitle="Composio: Open Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+<p>From the toolkit list, select <strong>Stripe</strong>.</p>
+<GuideImage src="/images/article/stripe/04.svg" alt="Composio toolkit picker showing Stripe" walkthroughTitle="Composio: Select Stripe" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+<p>For API Key auth → choose <strong>API Key</strong>.</p>
+<GuideImage src="/images/article/stripe/05.svg" alt="Stripe Auth Config with API Key selected" walkthroughTitle="Composio: Choose API Key" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+</GuideStep>
+
+<GuideStep id="stripe-api-save-config" title="Step 4: Enter the Stripe secret key" actor="agent">
+<p>On the <strong>Manage Auth Config</strong> page:</p>
+<p><strong>API Key</strong> → Paste the Stripe Secret Key (<code>sk_test_...</code> or <code>sk_live_...</code>).</p>
+<p>Click <strong>Create Stripe Auth Config.</strong></p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+<p>Option 2: Using Stripe OAuth2 (Recommended for SaaS / Multi-user Apps)</p>
+<div className="guide-step-list">
+<GuideStep id="step-1-create-a-stripe-connect-application" title="Step 1: Create a Stripe Connect Application" actor="agent">
+<ol>
+<li>
+<p>Go to your Stripe Dashboard → Settings → Connect.</p>
+</li>
+<li>
+<p>Scroll to <strong>Integration settings</strong> and click <strong>+ Add Integration</strong>.</p>
+</li>
+</ol>
+</GuideStep>
+
+<GuideStep id="step-2-register-your-oauth-app" title="Step 2: Register Your OAuth App" actor="agent">
+<p>Fill in the details:</p>
+<ul>
+<li>
+<p><strong>Name:</strong> Anything recognizable (e.g., <code>Composio-Integration</code>).</p>
+</li>
+<li>
+<p><strong>Redirect URL:</strong></p>
+</li>
+</ul>
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+<p>This is required for Composio to complete the OAuth handshake.</p>
+<ul>
+<li>
+<p><strong>Website / Privacy Policy / EULA:</strong> Optional.</p>
+</li>
+</ul>
+</GuideStep>
+
+<GuideStep id="step-3-copy-oauth-credentials" title="Step 3: Copy OAuth Credentials" actor="agent">
+<p>After saving, Stripe will generate:</p>
+<ul>
+<li>
+<p><strong>Client ID</strong> (starts with <code>ca_...</code>)</p>
+</li>
+<li>
+<p><strong>Client Secret</strong></p>
+</li>
+</ul>
+<p>Copy these credentials somewhere safe.</p>
+</GuideStep>
+
+<GuideStep id="step-4-configure-authorized-redirect-uri" title="Step 4: Configure Authorized Redirect URI" actor="agent">
+<p>Ensure your Stripe app has the following redirect URL added:</p>
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+<p>No trailing slash. Protocol must be <code>https</code>.</p>
+<p>That’s all you need to set up on the Stripe side.</p>
+</GuideStep>
+
+<GuideStep id="stripe-oauth-open-config" title="Step 5: Create the Stripe OAuth Auth Config" actor="agent">
+<p>With your Stripe credentials ready, navigate to the <a href="https://platform.composio.dev/">Composio dashboard</a>.</p>
+<p>Click on <strong>Create Auth Config</strong>.</p>
+<GuideImage src="/images/article/stripe/03.svg" alt="Composio Auth Configs page with Create Auth Config highlighted" walkthroughTitle="Composio: Open Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>From the toolkit list, select <strong>Stripe</strong>.</p>
+<GuideImage src="/images/article/stripe/04.svg" alt="Composio toolkit picker showing Stripe" walkthroughTitle="Composio: Select Stripe" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>For OAuth2 auth → choose <strong>OAuth2</strong>.</p>
+<p>(Optional) Check <strong>Use your own developer authentication</strong> if you want to use your custom Stripe app instead of Composio’s default.</p>
+<GuideImage src="/images/article/stripe/06.svg" alt="Stripe Auth Config with OAuth2 and own credentials selected" walkthroughTitle="Composio: Choose your own OAuth credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="stripe-oauth-save-config" title="Step 6: Fill in your OAuth details" actor="agent">
+<p>On the <strong>Manage Auth Config</strong> page:</p>
+<ul>
+<li>
+<p><strong>Client ID</strong> → Paste from Stripe</p>
+</li>
+<li>
+<p><strong>Client Secret</strong> → Paste from Stripe</p>
+</li>
+<li>
+<p><strong>Redirect URI</strong> → Must match exactly:</p>
+</li>
+</ul>
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+<ul>
+<li>
+<p><strong>Scopes</strong> → Keep defaults, unless you need custom access.</p>
+</li>
+</ul>
+<p><strong>Scopes supported by Composio:</strong></p>
+<p>Below are all the scopes that <strong>Composio</strong> supports for Stripe. You should add these scopes based on your integration requirements:</p>
+<CodeBlock language="text" code={"read_only,read_write"} />
+<p>These scopes define the permissions your app can request during the OAuth authorization process. It’s essential to select only the scopes necessary for your application's functionality, adhering to the principle of least privilege.</p>
+<GuideImage src="/images/article/stripe/07.svg" alt="Stripe OAuth credentials and redirect fields" walkthroughTitle="Composio: Enter Stripe OAuth credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Click <strong>Create Stripe Auth Config.</strong></p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-stripe">
+<h2 id="base-url-for-stripe">Base URL for Stripe</h2>
+<p>All Stripe API requests go through:</p>
+<CodeBlock language="text" code={"https://api.stripe.com/v1"} />
+<p>Your custom Stripe auth config (API Key or OAuth2) is now ready to use! Copy the auth config ID (<code>ac_...</code>) and plug it into your application or workflow via a secret manager.</p>
+</section>

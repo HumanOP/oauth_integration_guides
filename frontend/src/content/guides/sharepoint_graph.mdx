@@ -1,6 +1,456 @@
 ---
-title: "How to connect SharePoint Graph to Composio with your own OAuth app"
+title: How to connect SharePoint Graph to Composio with your own OAuth app
 order: 38
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "sharepoint-graph-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register the app",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/sharepoint_graph"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy your client ID and create a secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/sharepoint_graph"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add Microsoft Graph delegated permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/sharepoint_graph"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create an auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/sharepoint_graph"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Enter your OAuth credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/sharepoint_graph"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Connect your SharePoint account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/sharepoint_graph"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Check the connection",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/sharepoint_graph"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect SharePoint Graph to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect SharePoint Graph to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/sharepoint_graph/01.svg", alt: "App registration with the original Composio callback", title: "App registration with the original Composio callback", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/02.svg", alt: "Application overview with private identifiers censored", title: "Application overview with private identifiers censored", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/03.svg", alt: "New client secret button", title: "New client secret button", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/04.svg", alt: "Client secret description and expiry", title: "Client secret description and expiry", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/05.svg", alt: "Secret Value and identifiers censored", title: "Secret Value and identifiers censored", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/06.svg", alt: "API permissions navigation", title: "API permissions navigation", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/07.svg", alt: "Microsoft Graph API selection", title: "Microsoft Graph API selection", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/08.svg", alt: "Delegated permissions selection", title: "Delegated permissions selection", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/09.svg", alt: "Sites.ReadWrite.All selected", title: "Sites.ReadWrite.All selected", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/10.svg", alt: "Configured Microsoft Graph site permission", title: "Configured Microsoft Graph site permission", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/11.svg", alt: "Create auth configuration", title: "Create auth configuration", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/12.svg", alt: "SharePoint Graph toolkit selection", title: "SharePoint Graph toolkit selection", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/13.svg", alt: "SharePoint Graph config name", title: "SharePoint Graph config name", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/14.svg", alt: "SharePoint Graph OAuth credential fields", title: "SharePoint Graph OAuth credential fields", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/15.svg", alt: "Cloud setting, original callback and site editing scopes", title: "Cloud setting, original callback and site editing scopes", actor: "agent" },
+    { image: "/images/article/sharepoint_graph/16.svg", alt: "SharePoint Graph Connect Account button", title: "SharePoint Graph Connect Account button", actor: "manual" },
+    { image: "/images/article/sharepoint_graph/17.svg", alt: "Microsoft account picker", title: "Microsoft account picker", actor: "manual" },
+    { image: "/images/article/sharepoint_graph/18.svg", alt: "SharePoint Graph site-access consent review", title: "SharePoint Graph site-access consent review", actor: "manual" },
+    { image: "/images/article/sharepoint_graph/19.svg", alt: "Connected account showing verified Active status", title: "Connected account showing verified Active status", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>SharePoint Graph</strong> so they can work with SharePoint sites, lists, and files through Microsoft Graph. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-your-microsoft-entra-oauth-app"><strong>Part 1: Create your Microsoft Entra OAuth app</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-the-app" title="Step 1: Register the app" actor="agent">
+
+<p><strong>1.</strong> Open Azure portal → <strong>App registrations</strong> → <strong>New registration</strong>. Name your app and choose the organizational accounts you want to support.</p>
+
+<p><strong>2.</strong> Select <strong>Web</strong>, enter this redirect URI and click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/01.svg" alt="App registration with the original Composio callback" walkthroughTitle="App registration with the original Composio callback" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-your-client-id-and-create-a-secret" title="Step 2: Copy your client ID and create a secret" actor="agent">
+
+<p><strong>1.</strong> Copy the <strong>Application (client) ID</strong> from <strong>Overview</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/02.svg" alt="Application overview with private identifiers censored" walkthroughTitle="Application overview with private identifiers censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>Certificates &amp; secrets</strong> → <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/03.svg" alt="New client secret button" walkthroughTitle="New client secret button" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a description, choose an expiry and click <strong>Add</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/04.svg" alt="Client secret description and expiry" walkthroughTitle="Client secret description and expiry" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Copy and securely store the secret <strong>Value</strong>. Use the Value, not the Secret ID. Rotate it before expiry.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/05.svg" alt="Secret Value and identifiers censored" walkthroughTitle="Secret Value and identifiers censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-microsoft-graph-delegated-permissions" title="Step 3: Add Microsoft Graph delegated permissions" actor="agent">
+
+<p><strong>1.</strong> Open <strong>API permissions</strong> → <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/06.svg" alt="API permissions navigation" walkthroughTitle="API permissions navigation" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Select <strong>Microsoft Graph</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/07.svg" alt="Microsoft Graph API selection" walkthroughTitle="Microsoft Graph API selection" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Choose <strong>Delegated permissions</strong>.</p>
+
+<p><strong>Permission reference.</strong> For creating SharePoint list items, the minimum delegated permission is <code>Sites.ReadWrite.All</code>. Read-only site access can use <code>Sites.Read.All</code>. <code>User.Read</code> supports profile access and <code>offline_access</code> continued access. Choose for your own workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/graph/api/listitem-create?view=graph-rest-1.0">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/08.svg" alt="Delegated permissions selection" walkthroughTitle="Delegated permissions selection" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Choose the delegated permissions needed for the operations your integration will use.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/09.svg" alt="Sites.ReadWrite.All selected" walkthroughTitle="Sites.ReadWrite.All selected" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>5.</strong> Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/10.svg" alt="Configured Microsoft Graph site permission" walkthroughTitle="Configured Microsoft Graph site permission" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-sharepoint-graph-in-composio"><strong>Part 2: Connect SharePoint Graph in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-auth-config" title="Step 4: Create an auth config" actor="agent">
+
+<p><strong>1.</strong> In Composio, open <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/11.svg" alt="Create auth configuration" walkthroughTitle="Create auth configuration" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>SharePoint Graph</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/12.svg" alt="SharePoint Graph toolkit selection" walkthroughTitle="SharePoint Graph toolkit selection" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a config name and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/13.svg" alt="SharePoint Graph config name" walkthroughTitle="SharePoint Graph config name" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-enter-your-oauth-credentials" title="Step 5: Enter your OAuth credentials" actor="agent">
+
+<p><strong>1.</strong> Choose <strong>OAuth 2.0</strong>. Enter your app’s <strong>Client id</strong> and client-secret <strong>Value</strong>. This guide uses signed-in-user OAuth.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/14.svg" alt="SharePoint Graph OAuth credential fields" walkthroughTitle="SharePoint Graph OAuth credential fields" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Keep the original redirect URI. Use <code>global</code> for commercial Microsoft 365, or <code>gcc_high</code> for GCC High. Match the app registration to the selected cloud.</p>
+
+<p><strong>3.</strong> Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/15.svg" alt="Cloud setting, original callback and site editing scopes" walkthroughTitle="Cloud setting, original callback and site editing scopes" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-connect-your-sharepoint-account" title="Step 6: Connect your SharePoint account" actor="manual">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/16.svg" alt="SharePoint Graph Connect Account button" walkthroughTitle="SharePoint Graph Connect Account button" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Sign in with a work or school account that can access the SharePoint sites you need. Personal accounts are not supported for these site operations.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/17.svg" alt="Microsoft account picker" walkthroughTitle="Microsoft account picker" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Review the app and requested site access, then click <strong>Accept</strong>. This example permits edits and deletions. Leave organization-wide consent unchecked unless your administrator intends tenant-wide approval.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/18.svg" alt="SharePoint Graph site-access consent review" walkthroughTitle="SharePoint Graph site-access consent review" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-check-the-connection" title="Step 7: Check the connection" actor="agent">
+
+<p><strong>1.</strong> Return to the auth config’s <strong>Accounts</strong> tab and confirm the connected account shows <strong>Active</strong>. Copy the Auth Config ID for your application.</p>
+
+
+
+<GuideImage src="/images/article/sharepoint_graph/19.svg" alt="Connected account showing verified Active status" walkthroughTitle="Connected account showing verified Active status" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

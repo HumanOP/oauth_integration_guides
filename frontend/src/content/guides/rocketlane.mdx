@@ -1,6 +1,451 @@
 ---
-title: "How to connect Rocketlane to Composio with an API key"
+title: How to connect Rocketlane to Composio with an API key
 order: 40
-destination: external
+destination: internal
+authMethods:
+  - api-key
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: api-key
+    label: Use an API key
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "rocketlane-setup-time",
+  "paths": [
+    {
+      "id": "api-key",
+      "label": "Use an API key",
+      "link": {
+        "label": "Use an API key",
+        "href": "#api-key"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Rocketlane account",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/rocketlane"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "2",
+          "title": "Create a Personal API Key",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/rocketlane"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Create the auth config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 16,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/rocketlane"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Test Rocketlane Connection (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/rocketlane"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I will share the process for creating and configuring the auth config for Rocketlane. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Rocketlane to Composio with an API key"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/rocketlane/01.svg", alt: "Create a Personal API Key — screenshot 1", title: "Create a Personal API Key", actor: "agent" },
+    { image: "/images/article/rocketlane/02.svg", alt: "Create a Personal API Key — screenshot 2", title: "Create a Personal API Key", actor: "agent" },
+    { image: "/images/article/rocketlane/03.svg", alt: "Create a Personal API Key — screenshot 3", title: "Create a Personal API Key", actor: "agent" },
+    { image: "/images/article/rocketlane/04.svg", alt: "Create the auth config in Composio — screenshot 1", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/05.svg", alt: "Create the auth config in Composio — screenshot 2", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/06.svg", alt: "Create the auth config in Composio — screenshot 3", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/07.svg", alt: "Create the auth config in Composio — screenshot 4", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/08.svg", alt: "Create the auth config in Composio — screenshot 5", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/09.svg", alt: "Create the auth config in Composio — screenshot 6", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/10.svg", alt: "Create the auth config in Composio — screenshot 7", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/11.svg", alt: "Create the auth config in Composio — screenshot 8", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/rocketlane/12.svg", alt: "Test Rocketlane Connection (Optional) — screenshot 1", title: "Test Rocketlane Connection (Optional)", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-rocketlane"><strong>Setting Up Rocketlane</strong></p>
+
+<p>In this section, we’ll go through the process of setting up Rocketlane and, mainly, creating a personal API key you can use in Composio.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-rocketlane-account" title="Step 1: Create a Rocketlane account" actor="agent">
+
+<p>Visit <a href="https://www.rocketlane.com/login">Rocketlane</a> and create a new account if you don't already have one.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> The API key that we will generate will be tied to this Rocketlane account.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-a-personal-api-key" title="Step 2: Create a Personal API Key" actor="agent">
+
+<p>Once you have a Rocketlane account, you can create a personal API key.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your Rocketlane account.</p>
+
+</li>
+
+<li>
+
+<p>In the bottom-left corner, click your profile icon, then click <strong>Settings</strong>. Scroll down to the <strong>Advanced</strong> section to find the option to manage API keys. Click on the <strong>Create API Key</strong> button.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/01.svg" alt="Create a Personal API Key — screenshot 1" walkthroughTitle="Create a Personal API Key" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Give a nice name to your API key and click <strong>Add</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/02.svg" alt="Create a Personal API Key — screenshot 2" walkthroughTitle="Create a Personal API Key" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+<p>Once you do that, you will receive the API key. Make a note of this, as we will need it when setting up Composio.</p>
+
+
+
+<GuideImage src="/images/article/rocketlane/03.svg" alt="Create a Personal API Key — screenshot 3" walkthroughTitle="Create a Personal API Key" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<blockquote>
+
+<p>💁 <strong>NOTE:</strong> There isn't a way you can specify or limit scopes for a personal API key as you could with Stripe, GitHub, etc. Rocketlane does support role-based permissions (RBAC) at the account/project/customer level, so keys effectively get constrained by whatever the issuing user is allowed to access.</p>
+
+</blockquote>
+
+
+<p>That's it. That’s all you need to set up on the Rocketlane side.</p>
+
+</GuideStep>
+
+<GuideStep id="create-the-auth-config-in-composio" title="Step 3: Create the auth config in Composio" actor="agent">
+
+<p>With your API key ready, navigate to the Composio dashboard for your project to configure the authentication settings for Rocketlane.</p>
+
+
+<ol>
+
+<li>
+
+<p>In the sidebar click on <strong>create auth config</strong>, choose Rocketlane from the toolkit.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/04.svg" alt="Create the auth config in Composio — screenshot 1" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Ensure the authentication is set to <strong>API Key</strong>. There is no support for <strong>OAuth2</strong> with RocketLane.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/05.svg" alt="Create the auth config in Composio — screenshot 2" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+<p>Now, click on <strong>Create Auth Config</strong>, and the auth config should be created successfully. This should get you to your new Auth Config page.</p>
+
+
+<blockquote>
+
+<p>ℹ️ Auth config is what defines how a toolkit authenticates across users (method + scopes + credentials/managed auth) so Composio can create and use connected accounts.</p>
+
+</blockquote>
+
+
+
+<ol>
+
+<li>
+
+<p>Once that's done, click <strong>Connect Account</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/06.svg" alt="Create the auth config in Composio — screenshot 3" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>This should prompt you to add an external User ID, which is a unique way to identify each user. For me, I chose my gmail account; you can add yours or leave it to its default.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/07.svg" alt="Create the auth config in Composio — screenshot 4" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Now, you will be prompted to enter your API key. Paste in your API key you just generated from Rocketlane.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/08.svg" alt="Create the auth config in Composio — screenshot 5" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>If everything goes well, you should see the connection status as <strong>ACTIVE</strong>, which verifies that Composio can successfully access your account.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/09.svg" alt="Create the auth config in Composio — screenshot 6" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+<p>And with that, now Composio is all set up with Rocketlane.</p>
+
+<p>If you want to limit the scopes from the Composio end, that's not possible either. But you can limit just the tools Composio has permission to run.</p>
+
+<p>To get the tool names, head over to the <strong>Tools &amp; Trigger Types</strong> and copy all the tools you want to limit.</p>
+
+
+
+<GuideImage src="/images/article/rocketlane/10.svg" alt="Create the auth config in Composio — screenshot 7" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+<p>For example, if I want to only let Composio add an assignee to a task, I'll copy the <strong>Add Assignee To Task</strong> tool name and paste it in the <strong>Manage Auth Config</strong> tab and click <strong>Save Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/rocketlane/11.svg" alt="Create the auth config in Composio — screenshot 8" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+<p>Unless you specifically need to do it, don't touch it, as it could lead to unnecessary complexity.</p>
+
+<p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<p>Your custom Rocketlane auth config is now ready to go! 🚀</p>
+
+</GuideStep>
+
+<GuideStep id="test-rocketlane-connection-optional" title="Step 4: Test Rocketlane Connection (Optional)" actor="agent">
+
+<p>You can test Rocketlane in the playground to check the connection and how the tools would work with an agent.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your Rocketlane Auth Config.</p>
+
+</li>
+
+<li>
+
+<p>Click on the <strong>Playground</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> Since this is a completely new connection you will set up, you might have to repeat some earlier steps. Make sure you follow them properly, as above.</p>
+
+</blockquote>
+
+
+
+<ol>
+
+<li>
+
+<p>Once everything is done, try asking some related prompts, and if you did everything correctly, Composio should be able to access the details.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/rocketlane/12.svg" alt="Test Rocketlane Connection (Optional) — screenshot 1" walkthroughTitle="Test Rocketlane Connection (Optional)" walkthroughStage="verification" walkthroughPath="api-key" />
+
+
+
+<p>And that's it! You're all set to go with Rocketlane! 🎉</p>
+
+</GuideStep>
+
+</div>
+</section>

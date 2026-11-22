@@ -1,6 +1,213 @@
 ---
-title: "How to connect Microsoft Teams to Composio"
+title: How to connect Microsoft Teams to Composio
 order: 1
-destination: external
+destination: internal
+authMethods: [your-oauth, managed-oauth]
+readTime: 4
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: use-composio-managed-oauth
+    label: Use Composio-managed OAuth
+  - id: use-your-own-oauth-credentials
+    label: Use your own OAuth credentials
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+export const setupPlan = {
+  id: "microsoft-teams-setup-time",
+  paths: [
+    {
+      id: "managed-oauth",
+      label: "Use Composio-managed OAuth",
+      link: { label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth" },
+      requiresProviderSetup: false,
+      steps: [
+        { number: "1", title: "Create an Auth Config and select Microsoft Teams", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Composio project is open and Microsoft Teams is easy to find.", high: "You need to locate the project or confirm the toolkit." }, sources: [] }, dependency: "Access to the Composio project where the Auth Config will live.", parallelizableWith: [] },
+        { number: "2", title: "Name the config and choose Composio Managed", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The config name and required permissions are known.", high: "The scope selection needs review against the integration." }, sources: [] }, dependency: "The Microsoft Teams Auth Config form is open.", parallelizableWith: [] },
+        { number: "3", title: "Start connecting your Microsoft account", kind: "agent", estimate: { low: 1, high: 2, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The auth config is open and ready to connect.", high: "You need to locate the Connect Account control." }, sources: [] }, dependency: "The managed Auth Config is saved.", parallelizableWith: [] },
+        { number: "4", title: "Choose your Microsoft account and sign in", kind: "manual", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account is signed in already.", high: "The person must sign in or complete MFA." }, sources: [] }, dependency: "The Microsoft sign-in page is open.", parallelizableWith: [] },
+        { number: "5", title: "Review and accept permissions", kind: "manual", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The requested permissions are familiar and consent is available.", high: "The person needs to review permissions or request administrator approval." }, sources: [] }, dependency: "The Microsoft account is signed in.", parallelizableWith: [] },
+        { number: "6", title: "Confirm the connected account is active", kind: "agent", estimate: { low: 1, high: 2, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The connected account is visible on the Auth Config.", high: "You need to locate it in the Accounts tab." }, sources: [] }, dependency: "Microsoft account consent is complete.", parallelizableWith: [] },
+      ],
+    },
+    {
+      id: "your-oauth",
+      label: "Use your own OAuth app",
+      link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-credentials" },
+      steps: [
+        { number: "1", title: "Register an app in Microsoft Entra ID", kind: "agent", estimate: { low: 5, high: 12, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Azure portal is open and the account can register an app.", high: "Portal navigation or app registration choices need extra review." }, sources: [] }, dependency: "Access to the Azure portal and permission to register an application.", parallelizableWith: [] },
+        { number: "2", title: "Copy the Client ID and create a client secret", kind: "agent", estimate: { low: 3, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The app overview and secret form are easy to access.", high: "The secret expiry needs review and the one-time value must be stored securely." }, sources: [] }, dependency: "The Entra app registration exists.", parallelizableWith: [] },
+        { number: "3", title: "Add Microsoft Graph permissions", kind: "agent", estimate: { low: 3, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The required delegated permissions are known.", high: "The integration needs permission review before adding scopes." }, sources: [] }, dependency: "The Microsoft Entra app is registered.", parallelizableWith: [] },
+        { number: "4", title: "Create the Auth Config with your own credentials", kind: "agent", estimate: { low: 3, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Client ID and secret are ready and scopes are selected.", high: "You need to cross-check the redirect URI, cloud environment, and permissions." }, sources: [] }, dependency: "The Entra app credentials and delegated permissions are ready.", parallelizableWith: [] },
+        { number: "5", title: "Start connecting your Microsoft account", kind: "agent", estimate: { low: 1, high: 2, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The auth config is open and ready to connect.", high: "You need to locate the Connect Account control." }, sources: [] }, dependency: "The custom Auth Config is saved.", parallelizableWith: [] },
+        { number: "6", title: "Choose your Microsoft account and sign in", kind: "manual", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account is signed in already.", high: "The person must sign in or complete MFA." }, sources: [] }, dependency: "The Microsoft sign-in page is open.", parallelizableWith: [] },
+        { number: "7", title: "Review and accept permissions", kind: "manual", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The requested permissions are familiar and consent is available.", high: "The person needs to review permissions or request administrator approval." }, sources: [] }, dependency: "The Microsoft account is signed in.", parallelizableWith: [] },
+        { number: "8", title: "Confirm the connected account is active", kind: "agent", estimate: { low: 1, high: 2, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The connected account is visible on the Auth Config.", high: "You need to locate it in the Accounts tab." }, sources: [] }, dependency: "Microsoft account consent is complete.", parallelizableWith: [] },
+      ],
+    },
+  ],
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect Microsoft Teams to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Microsoft Teams to Composio"
+  mode="walkthrough"
+  steps={[]}
+  paths={[
+    { id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth", steps: [
+      { image: "/images/article/microsoft_teams/01.svg", alt: "Auth Configs page in the Composio Dashboard with the Create button", title: "Composio: Open Auth Configs", actor: "agent" },
+      { image: "/images/article/microsoft_teams/02.svg", alt: "Create Auth Config dialog with Microsoft Teams selected", title: "Composio: Select Microsoft Teams", actor: "agent" },
+      { image: "/images/article/microsoft_teams/03.svg", alt: "Config Name field for the managed Microsoft Teams auth config", title: "Composio: Name the managed config", actor: "agent" },
+      { image: "/images/article/microsoft_teams/04.svg", alt: "OAuth 2.0 and Composio Managed selected in the auth config form", title: "Composio: Choose managed OAuth", actor: "agent" },
+      { image: "/images/article/microsoft_teams/05.svg", alt: "Scopes list for the managed Microsoft Teams auth config with Chat.ReadWrite, offline_access and User.Read selected", title: "Composio: Select scopes", actor: "agent" },
+      { image: "/images/article/microsoft_teams/06.svg", alt: "Connect Account button on the managed Microsoft Teams auth config", title: "Composio: Start connecting an account", actor: "agent" },
+      { image: "/images/article/microsoft_teams/07.svg", alt: "Microsoft Pick an account page", title: "Microsoft: Choose your account", actor: "manual" },
+      { image: "/images/article/microsoft_teams/08.svg", alt: "Microsoft Permissions requested page for the managed Composio Microsoft Teams app", title: "Microsoft: Review and accept permissions", actor: "manual" },
+      { image: "/images/article/microsoft_teams/09.svg", alt: "Connected Microsoft Teams account showing Active status in Composio", title: "Composio: Confirm the account is active", actor: "agent" },
+    ] },
+    { id: "your-oauth", label: "Use your own OAuth app", href: "#use-your-own-oauth-credentials", steps: [
+      { image: "/images/article/microsoft_teams/10.svg", alt: "App registrations page in the Azure portal", title: "Microsoft Entra: Open App registrations", actor: "agent" },
+      { image: "/images/article/microsoft_teams/11.svg", alt: "Register an application form with name, supported account types and Web redirect URI", title: "Microsoft Entra: Register the app", actor: "agent" },
+      { image: "/images/article/microsoft_teams/12.svg", alt: "App Overview page showing the Application (client) ID", title: "Microsoft Entra: Copy the Client ID", actor: "agent" },
+      { image: "/images/article/microsoft_teams/13.svg", alt: "Certificates and secrets page with the New client secret button", title: "Microsoft Entra: Open Certificates & secrets", actor: "agent" },
+      { image: "/images/article/microsoft_teams/14.svg", alt: "Add a client secret panel with description and expiry", title: "Microsoft Entra: Create a client secret", actor: "agent" },
+      { image: "/images/article/microsoft_teams/15.svg", alt: "Client secrets list showing the Value and Secret ID columns", title: "Microsoft Entra: Copy the secret Value", actor: "agent" },
+      { image: "/images/article/microsoft_teams/16.svg", alt: "API permissions page with the Add a permission button", title: "Microsoft Entra: Add API permissions", actor: "agent" },
+      { image: "/images/article/microsoft_teams/17.svg", alt: "Microsoft Graph selected in Request API permissions", title: "Microsoft Entra: Select Microsoft Graph", actor: "agent" },
+      { image: "/images/article/microsoft_teams/18.svg", alt: "Delegated permissions option in Request API permissions", title: "Microsoft Entra: Choose delegated permissions", actor: "agent" },
+      { image: "/images/article/microsoft_teams/19.svg", alt: "Config Name field for the custom Microsoft Teams auth config", title: "Composio: Name the custom config", actor: "agent" },
+      { image: "/images/article/microsoft_teams/20.svg", alt: "OAuth 2.0 and Your Own Credentials selected in the Microsoft Teams auth config form", title: "Composio: Choose your own credentials", actor: "agent" },
+      { image: "/images/article/microsoft_teams/21.svg", alt: "Credentials fields, Redirect URI and Microsoft cloud environment set to global for the custom Microsoft Teams auth config", title: "Composio: Enter credentials and confirm settings", actor: "agent" },
+      { image: "/images/article/microsoft_teams/22.svg", alt: "Scopes selected for the custom Microsoft Teams auth config", title: "Composio: Select scopes", actor: "agent" },
+      { image: "/images/article/microsoft_teams/23.svg", alt: "Connect Account button on the custom Microsoft Teams auth config", title: "Composio: Start connecting an account", actor: "agent" },
+      { image: "/images/article/microsoft_teams/24.svg", alt: "Microsoft Pick an account page for the custom Microsoft Teams app", title: "Microsoft: Choose your account", actor: "manual" },
+      { image: "/images/article/microsoft_teams/25.svg", alt: "Microsoft Permissions requested page for the unverified custom Composio OAuth Guides app", title: "Microsoft: Review and accept permissions", actor: "manual" },
+      { image: "/images/article/microsoft_teams/26.svg", alt: "Connected account with Active status on the custom Microsoft Teams auth config", title: "Composio: Confirm the account is active", actor: "agent" },
+    ] },
+  ]}
+/>
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<p>Composio connects AI agents to <strong>Microsoft Teams</strong> so they can work with chats, messages, teams, and channels. Access is limited by the permissions you approve and your account’s existing access.</p>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-composio-managed-oauth">
+<h2 id="use-composio-managed-oauth">Use Composio-managed OAuth</h2>
+<div className="guide-step-list">
+<GuideStep id="teams-managed-create" title="Step 1: Create an Auth Config and select Microsoft Teams" actor="agent">
+<p>Go to Auth Configs in the Composio Dashboard and click <strong>Create</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/01.svg" alt="Auth Configs page in the Composio Dashboard with the Create button" walkthroughTitle="Composio: Open Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<p>Search for <strong>Microsoft Teams</strong> and select it from the results.</p>
+<GuideImage src="/images/article/microsoft_teams/02.svg" alt="Create Auth Config dialog with Microsoft Teams selected" walkthroughTitle="Composio: Select Microsoft Teams" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-managed-config" title="Step 2: Name the config and choose Composio Managed" actor="agent">
+<p>Enter a <strong>Config Name</strong> for your auth config (the screenshots use <code>Teams Managed Guide</code>) and click <strong>Next</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/03.svg" alt="Config Name field for the managed Microsoft Teams auth config" walkthroughTitle="Composio: Name the managed config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<p>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>. Under <strong>Credentials</strong>, select <strong>Composio Managed</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/04.svg" alt="OAuth 2.0 and Composio Managed selected in the auth config form" walkthroughTitle="Composio: Choose managed OAuth" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<p>Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+<p><strong>Permission reference.</strong> For updating chat properties, the minimum delegated permission is <code>Chat.ReadWrite</code>. <code>User.Read</code> supports profile access and <code>offline_access</code> continued access. Other Teams operations can require different permissions. Choose for your own workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/graph/api/chat-patch?view=graph-rest-1.0">Microsoft permission reference</a>.</p>
+<GuideImage src="/images/article/microsoft_teams/05.svg" alt="Scopes list for the managed Microsoft Teams auth config with Chat.ReadWrite, offline_access and User.Read selected" walkthroughTitle="Composio: Select scopes" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-managed-start-connect" title="Step 3: Start connecting your Microsoft account" actor="agent">
+<p>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+<GuideImage src="/images/article/microsoft_teams/06.svg" alt="Connect Account button on the managed Microsoft Teams auth config" walkthroughTitle="Composio: Start connecting an account" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-managed-sign-in" title="Step 4: Choose your Microsoft account and sign in" actor="manual">
+<p>Select the work or school Microsoft account you want to connect and sign in. A personal Microsoft account cannot connect to Teams.</p>
+<GuideImage src="/images/article/microsoft_teams/07.svg" alt="Microsoft Pick an account page" walkthroughTitle="Microsoft: Choose your account" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-managed-consent" title="Step 5: Review and accept permissions" actor="manual">
+<p>If Microsoft asks for permissions, review them and click <strong>Accept</strong> only if they are appropriate for this account. You may not see this prompt if the account has already consented to these permissions. If your organization restricts app consent, an administrator may need to approve the request before the connection can complete.</p>
+<GuideImage src="/images/article/microsoft_teams/08.svg" alt="Microsoft Permissions requested page for the managed Composio Microsoft Teams app" walkthroughTitle="Microsoft: Review and accept permissions" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-managed-verify" title="Step 6: Confirm the connected account is active" actor="agent">
+<p>Back in Composio, open the <strong>Accounts</strong> tab on the auth config. The connected account should show an <strong>Active</strong> status. The <strong>Enabled</strong> status at the top of the page refers to the auth config itself, not to a connected account.</p>
+<GuideImage src="/images/article/microsoft_teams/09.svg" alt="Connected Microsoft Teams account showing Active status in Composio" walkthroughTitle="Composio: Confirm the account is active" walkthroughStage="verification" walkthroughPath="managed-oauth" />
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-credentials">
+<h2 id="use-your-own-oauth-credentials">Use your own OAuth credentials</h2>
+<div className="guide-step-list">
+<GuideStep id="teams-own-register" title="Step 1: Register an app in Microsoft Entra ID" actor="agent">
+<p>Sign in to the Azure portal, open <strong>App registrations</strong>, and click <strong>New registration</strong>. Microsoft’s app registration quickstart covers the same steps.</p>
+<GuideImage src="/images/article/microsoft_teams/10.svg" alt="App registrations page in the Azure portal" walkthroughTitle="Microsoft Entra: Open App registrations" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Name the app and select <strong>Any Entra ID Tenant + Personal Microsoft accounts</strong> for this example. Select <strong>Web</strong>, enter the callback below and click <strong>Register</strong>. Teams connections require a work or school account.</p>
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+<GuideImage src="/images/article/microsoft_teams/11.svg" alt="Register an application form with name, supported account types and Web redirect URI" walkthroughTitle="Microsoft Entra: Register the app" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-own-secret" title="Step 2: Copy the Client ID and create a client secret" actor="agent">
+<p>On the app’s <strong>Overview</strong> page, copy the <strong>Application (client) ID</strong>. This is the Client ID you will enter in Composio.</p>
+<GuideImage src="/images/article/microsoft_teams/12.svg" alt="App Overview page showing the Application (client) ID" walkthroughTitle="Microsoft Entra: Copy the Client ID" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/13.svg" alt="Certificates and secrets page with the New client secret button" walkthroughTitle="Microsoft Entra: Open Certificates & secrets" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Add a description and choose an expiry that fits your rotation policy, then click <strong>Add</strong>. The screenshots use the description <code>Composio OAuth Guides</code> and a 180-day expiry. Plan to rotate the secret before it expires.</p>
+<GuideImage src="/images/article/microsoft_teams/14.svg" alt="Add a client secret panel with description and expiry" walkthroughTitle="Microsoft Entra: Create a client secret" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Copy the secret <strong>Value</strong> immediately and store it privately. Use the Value, not the Secret ID. Azure shows the Value only once, so if you leave the page without copying it you will need to create a new secret.</p>
+<GuideImage src="/images/article/microsoft_teams/15.svg" alt="Client secrets list showing the Value and Secret ID columns" walkthroughTitle="Microsoft Entra: Copy the secret Value" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-own-permissions" title="Step 3: Add Microsoft Graph permissions" actor="agent">
+<p>Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/16.svg" alt="API permissions page with the Add a permission button" walkthroughTitle="Microsoft Entra: Add API permissions" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Select <strong>Microsoft Graph</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/17.svg" alt="Microsoft Graph selected in Request API permissions" walkthroughTitle="Microsoft Entra: Select Microsoft Graph" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Choose <strong>Delegated permissions</strong>, so the app acts on behalf of the signed-in user.</p>
+<GuideImage src="/images/article/microsoft_teams/18.svg" alt="Delegated permissions option in Request API permissions" walkthroughTitle="Microsoft Entra: Choose delegated permissions" walkthroughStage="provider-setup" walkthroughPath="your-oauth" />
+<p>Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+</GuideStep>
+
+<GuideStep id="teams-own-config" title="Step 4: Create the Auth Config with your own credentials" actor="agent">
+<p>In the Composio Dashboard, go to Auth Configs, click <strong>Create</strong>, and select <strong>Microsoft Teams</strong>. Enter a <strong>Config Name</strong> (the screenshots use <code>Teams Custom Guide</code>) and click <strong>Next</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/19.svg" alt="Config Name field for the custom Microsoft Teams auth config" walkthroughTitle="Composio: Name the custom config" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+<p>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>. Under <strong>Credentials</strong>, select <strong>Your Own Credentials</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/20.svg" alt="OAuth 2.0 and Your Own Credentials selected in the Microsoft Teams auth config form" walkthroughTitle="Composio: Choose your own credentials" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+<p>Paste the <strong>Client id</strong> and the secret <strong>Value</strong> from your Entra app into <strong>Client secret</strong>. Leave the <strong>Redirect URI</strong> exactly as shown; it must match the redirect URI you registered in Step 1. For <strong>Microsoft cloud environment</strong>, keep <code>global</code> for the commercial Microsoft 365 cloud.</p>
+<GuideImage src="/images/article/microsoft_teams/21.svg" alt="Credentials fields, Redirect URI and Microsoft cloud environment set to global for the custom Microsoft Teams auth config" walkthroughTitle="Composio: Enter credentials and confirm settings" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+<p>Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+<GuideImage src="/images/article/microsoft_teams/22.svg" alt="Scopes selected for the custom Microsoft Teams auth config" walkthroughTitle="Composio: Select scopes" walkthroughStage="composio-configuration" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-own-start-connect" title="Step 5: Start connecting your Microsoft account" actor="agent">
+<p>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+<GuideImage src="/images/article/microsoft_teams/23.svg" alt="Connect Account button on the custom Microsoft Teams auth config" walkthroughTitle="Composio: Start connecting an account" walkthroughStage="connection" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-own-sign-in" title="Step 6: Choose your Microsoft account and sign in" actor="manual">
+<p>Select the work or school Microsoft account you want to connect and sign in.</p>
+<GuideImage src="/images/article/microsoft_teams/24.svg" alt="Microsoft Pick an account page for the custom Microsoft Teams app" walkthroughTitle="Microsoft: Choose your account" walkthroughStage="connection" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-own-consent" title="Step 7: Review and accept permissions" actor="manual">
+<p>Verify your app name, review the permissions and click <strong>Accept</strong> if appropriate. Leave organization-wide consent unchecked unless an administrator intends tenant-wide approval.</p>
+<GuideImage src="/images/article/microsoft_teams/25.svg" alt="Microsoft Permissions requested page for the unverified custom Composio OAuth Guides app" walkthroughTitle="Microsoft: Review and accept permissions" walkthroughStage="connection" walkthroughPath="your-oauth" />
+</GuideStep>
+
+<GuideStep id="teams-own-verify" title="Step 8: Confirm the connected account is active" actor="agent">
+<p>Back in Composio, open the <strong>Accounts</strong> tab on the auth config. The connected account should show an <strong>Active</strong> status. The <strong>Enabled</strong> status at the top of the page refers to the auth config itself and does not mean an account is connected.</p>
+<GuideImage src="/images/article/microsoft_teams/26.svg" alt="Connected account with Active status on the custom Microsoft Teams auth config" walkthroughTitle="Composio: Confirm the account is active" walkthroughStage="verification" walkthroughPath="your-oauth" />
+<p>Your Microsoft Teams auth config is ready. Copy the Auth Config ID (<code>ac_...</code>) and use it in your application code or secret manager.</p>
+</GuideStep>
+</div>
+</section>

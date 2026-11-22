@@ -52,8 +52,8 @@ const desktopLogoRows = [customers.slice(0, 5), customers.slice(5, 10), customer
   <a class="home-hero__trusted" href="https://composio.dev/customers" aria-label="Trusted by Composio customers">
     <span class="home-hero__trusted-label">Trusted by <span aria-hidden="true">→</span></span>
     <ul class="home-hero__customers" aria-label="Customer names">
-      {customers.map(([name, file, width]) => (
-        <li><img style={`--logo-width:${width}px`} src={`https://composio.dev/_next/image?url=%2Fcustomers%2Flogos%2F${file}&w=256&q=75`} alt={name} loading="lazy" /></li>
+      {customers.map(([name]) => (
+        <li>{name}</li>
       ))}
     </ul>
     <div class="home-hero__desktop-logo-loop" aria-hidden="true">
@@ -62,8 +62,8 @@ const desktopLogoRows = [customers.slice(0, 5), customers.slice(5, 10), customer
           <div class:list={['home-hero__logo-track', rowIndex % 2 === 1 && 'home-hero__logo-track--reverse']}>
             {[0, 1].map(() => (
               <div class="home-hero__logo-group">
-                {row.map(([name, file, width]) => (
-                  <img style={`--logo-width:${width}px`} src={`https://composio.dev/_next/image?url=%2Fcustomers%2Flogos%2F${file}&w=256&q=75`} alt="" loading="lazy" />
+                {row.map(([, file, width]) => (
+                  <img style={`--logo-width:${width}px`} src={`/images/customers/${file}`} alt="" />
                 ))}
               </div>
             ))}
@@ -77,8 +77,8 @@ const desktopLogoRows = [customers.slice(0, 5), customers.slice(5, 10), customer
           <div class:list={['home-hero__logo-track', rowIndex === 0 ? 'home-hero__logo-track--right' : 'home-hero__logo-track--left']}>
             {[0, 1].map(() => (
               <div class="home-hero__logo-group">
-                {row.map(([name, file, width]) => (
-                  <img style={`--logo-width:${width}px`} src={`https://composio.dev/_next/image?url=%2Fcustomers%2Flogos%2F${file}&w=256&q=75`} alt="" loading="lazy" />
+                {row.map(([, file, width]) => (
+                  <img style={`--logo-width:${width}px`} src={`/images/customers/${file}`} alt="" />
                 ))}
               </div>
             ))}

@@ -1,6 +1,507 @@
 ---
-title: "How to connect Monday to Composio with your own OAuth app"
+title: How to connect Monday to Composio with your own OAuth app
 order: 43
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: base-url-for-monday
+    label: Base URL for Monday
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "monday-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Monday.com Developer App",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/monday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Register Your OAuth App and Generate Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/monday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Set the Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/monday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Configure OAuth Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/monday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/monday"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I will share the process for customizing the auth config for Monday.com. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Monday to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/monday/01.svg", alt: "Create a Monday.com Developer App — screenshot 1", title: "Create a Monday.com Developer App", actor: "agent" },
+    { image: "/images/article/monday/02.svg", alt: "Create a Monday.com Developer App — screenshot 2", title: "Create a Monday.com Developer App", actor: "agent" },
+    { image: "/images/article/monday/03.svg", alt: "Create a Monday.com Developer App — screenshot 3", title: "Create a Monday.com Developer App", actor: "agent" },
+    { image: "/images/article/monday/04.svg", alt: "Register Your OAuth App and Generate Credentials — screenshot 1", title: "Register Your OAuth App and Generate Credentials", actor: "agent" },
+    { image: "/images/article/monday/05.svg", alt: "Register Your OAuth App and Generate Credentials — screenshot 2", title: "Register Your OAuth App and Generate Credentials", actor: "agent" },
+    { image: "/images/article/monday/06.svg", alt: "Set the Redirect URI — screenshot 1", title: "Set the Redirect URI", actor: "agent" },
+    { image: "/images/article/monday/07.svg", alt: "Configure OAuth Scopes — screenshot 1", title: "Configure OAuth Scopes", actor: "agent" },
+    { image: "/images/article/monday/08.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/monday/09.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/monday/10.svg", alt: "Creating the Auth Config in Composio — screenshot 3", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/monday/11.svg", alt: "Creating the Auth Config in Composio — screenshot 4", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/monday/12.svg", alt: "Creating the Auth Config in Composio — screenshot 5", title: "Creating the Auth Config in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-mondaycom"><strong>Setting up Monday.com</strong></p>
+
+<p>In this section, we'll walk through setting up Monday.com and creating an OAuth application.</p>
+
+
+<blockquote>
+
+<p>NOTE: If you already have a Monday.com OAuth app and access to the Client ID and Client Secret, you can skip this section.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-mondaycom-developer-app" title="Step 1: Create a Monday.com Developer App" actor="agent">
+
+<p>Head over to the <a href="https://monday.com/developers/apps">Monday.com Developers</a> page and create a new app.</p>
+
+
+<ol>
+
+<li>
+
+<p>Log in with your Monday.com account.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/01.svg" alt="Create a Monday.com Developer App — screenshot 1" walkthroughTitle="Create a Monday.com Developer App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create App</strong> in the developer console.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/02.svg" alt="Create a Monday.com Developer App — screenshot 2" walkthroughTitle="Create a Monday.com Developer App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/monday/03.svg" alt="Create a Monday.com Developer App — screenshot 3" walkthroughTitle="Create a Monday.com Developer App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-register-your-oauth-app-and-generate-credentials" title="Step 2: Register Your OAuth App and Generate Credentials" actor="agent">
+
+<p>Once you've created the app, you'll need to configure OAuth settings and generate credentials.</p>
+
+
+<ol>
+
+<li>
+
+<p>Give your app a name (e.g., <code>Composio-Monday</code>).</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/04.svg" alt="Register Your OAuth App and Generate Credentials — screenshot 1" walkthroughTitle="Register Your OAuth App and Generate Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>After creating the app, Monday.com will automatically generate the Client ID, Client Secret, and Signing Secret at the bottom of the page.</p>
+
+</li>
+
+<li>
+
+<p>Copy the Client ID and Client Secret somewhere safe, as you'll need them shortly.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/05.svg" alt="Register Your OAuth App and Generate Credentials — screenshot 2" walkthroughTitle="Register Your OAuth App and Generate Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Now, you'll need the OAuth credentials. After saving, Monday.com will show the <strong>Client ID</strong> and <strong>Client Secret</strong>. Copy them somewhere safe.</p>
+
+</GuideStep>
+
+<GuideStep id="step-3-set-the-redirect-uri" title="Step 3: Set the Redirect URI" actor="agent">
+
+<p>You'll also need to configure the Redirect URI to point to Composio's callback URL.</p>
+
+<p>In the Redirect URLs section of your Monday.com OAuth app, add the following URL:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+<p>Make sure there's no trailing slash, and the protocol is <code>https</code>.</p>
+
+
+
+<GuideImage src="/images/article/monday/06.svg" alt="Set the Redirect URI — screenshot 1" walkthroughTitle="Set the Redirect URI" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-configure-oauth-scopes" title="Step 4: Configure OAuth Scopes" actor="agent">
+
+<p>Monday.com requires you to specify scopes for API access. Common scopes include:</p>
+
+
+<ul>
+
+<li>
+
+<p><code>boards:read</code> → Read board data</p>
+
+</li>
+
+<li>
+
+<p><code>boards:write</code> → Create and modify boards</p>
+
+</li>
+
+<li>
+
+<p><code>workspaces:read</code> → Read workspace information</p>
+
+</li>
+
+<li>
+
+<p><code>users:read</code> → Read user data</p>
+
+</li>
+
+<li>
+
+<p><code>me:read</code> → Read current user information</p>
+
+</li>
+
+</ul>
+
+
+<p><strong>Scopes supported by Composio:</strong></p>
+
+<p>Below are all the scopes that Composio supports for Monday.com. You should add these scopes based on your integration requirements:</p>
+
+
+
+<CodeBlock language="text" code={"account:read,assets:read,boards:read,boards:write,docs:read,docs:write,me:read,notifications:write,tags:read,teams:read,teams:write,updates:read,updates:write,users:read,users:write,webhooks:read,webhooks:write,workspaces:read,workspaces:write"} />
+
+
+
+<p>These scopes define the permissions your app can request during the OAuth authorization process. It's essential to select only the scopes necessary for your application's functionality to adhere to the principle of least privilege.</p>
+
+<p><strong>Note:</strong> The actual scopes you should request depend on your specific integration requirements. For example, if your app needs to read and write board data, you would include <code>boards:read</code> and <code>boards:write</code> in your OAuth configuration.</p>
+
+<p>You can customize these based on your integration needs.</p>
+
+
+
+<GuideImage src="/images/article/monday/07.svg" alt="Configure OAuth Scopes — screenshot 1" walkthroughTitle="Configure OAuth Scopes" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>That's all you need to set up on the Monday.com side.</p>
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth credentials ready, navigate to the <a href="https://platform.composio.dev/">Composio dashboard</a> to configure Monday.com authentication settings.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/08.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>In the sidebar that opens, choose <strong>Monday.com</strong> for the toolkit. Stick with the default settings for now; we'll configure it shortly.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/09.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Ensure the authentication is set to <strong>OAuth2</strong> and not <strong>Bearer Token</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/10.svg" alt="Creating the Auth Config in Composio — screenshot 3" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Also, make sure to check "<strong>Use your own developer authentication</strong>"</p>
+
+</li>
+
+<li>
+
+<p>Then, click <strong>Create Monday Auth Config</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Once you have the auth config for Monday.com set up, go to the <strong>Manage Auth Config</strong> tab to fill in the auth config fields.</p>
+
+</li>
+
+<li>
+
+<p>Paste the Client ID and Client Secret you just copied from Monday.com into their respective fields.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/monday/11.svg" alt="Creating the Auth Config in Composio — screenshot 4" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Instead of manually selecting scopes from Monday.com, use the scopes that <strong>Composio supports</strong> for Monday.com.</p>
+
+
+
+<GuideImage src="/images/article/monday/12.svg" alt="Creating the Auth Config in Composio — screenshot 5" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-monday">
+<h2 id="base-url-for-monday">Base URL for Monday</h2>
+
+<p>All Bitbucket API requests go through:</p>
+
+
+
+<CodeBlock language="text" code={"https://api.monday.com/v2"} />
+
+
+
+<p>This is the endpoint for all Monday.com API calls.</p>
+
+<p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<p>Your custom Monday.com auth config is now ready to go!</p>
+</section>

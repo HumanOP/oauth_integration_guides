@@ -1,6 +1,648 @@
 ---
-title: "How to connect GitLab to Composio with your own OAuth app"
+title: How to connect GitLab to Composio with your own OAuth app
 order: 33
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: base-url-for-gitlab
+    label: Base URL for GitLab
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "gitlab-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Log in to GitLab",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gitlab"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Navigate to Applications",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gitlab"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Create a New OAuth Application",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gitlab"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Save and Copy Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gitlab"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gitlab"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Fill in Your OAuth Details",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gitlab"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Authorise and Connect",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gitlab"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll share the process for creating OAuth2 credentials in <strong>GitLab</strong> and connecting them to <strong>Composio</strong>. Let’s get started</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect GitLab to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/gitlab/01.svg", alt: "Log in to GitLab — screenshot 1", title: "Log in to GitLab", actor: "manual" },
+    { image: "/images/article/gitlab/02.svg", alt: "Navigate to Applications — screenshot 1", title: "Navigate to Applications", actor: "agent" },
+    { image: "/images/article/gitlab/03.svg", alt: "Create a New OAuth Application — screenshot 1", title: "Create a New OAuth Application", actor: "agent" },
+    { image: "/images/article/gitlab/04.svg", alt: "Save and Copy Credentials — screenshot 1", title: "Save and Copy Credentials", actor: "agent" },
+    { image: "/images/article/gitlab/05.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/gitlab/06.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/gitlab/07.svg", alt: "Fill in Your OAuth Details — screenshot 1", title: "Fill in Your OAuth Details", actor: "agent" },
+    { image: "/images/article/gitlab/08.svg", alt: "Fill in Your OAuth Details — screenshot 2", title: "Fill in Your OAuth Details", actor: "agent" },
+    { image: "/images/article/gitlab/09.svg", alt: "Authorise and Connect — screenshot 1", title: "Authorise and Connect", actor: "agent" },
+    { image: "/images/article/gitlab/10.svg", alt: "Authorise and Connect — screenshot 2", title: "Authorise and Connect", actor: "agent" },
+    { image: "/images/article/gitlab/11.svg", alt: "Authorise and Connect — screenshot 3", title: "Authorise and Connect", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-gitlab"><strong>Setting up GitLab</strong></p>
+
+<p>GitLab allows you to create OAuth applications directly from your account settings. These apps give you the <strong>Client ID</strong> and <strong>Client Secret</strong> needed to connect securely.</p>
+
+
+<blockquote>
+
+<p>NOTE: You’ll need a GitLab account. If you don’t have one, sign up for free at <a href="http://gitlab.com/">gitlab.com</a>.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-log-in-to-gitlab" title="Step 1: Log in to GitLab" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>Go to <a href="https://gitlab.com/">GitLab</a> and sign in.</p>
+
+</li>
+
+<li>
+
+<p>In the top-right corner, click on your profile avatar.</p>
+
+</li>
+
+<li>
+
+<p>From the dropdown, select <strong>Edit profile</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gitlab/01.svg" alt="Log in to GitLab — screenshot 1" walkthroughTitle="Log in to GitLab" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-navigate-to-applications" title="Step 2: Navigate to Applications" actor="agent">
+
+<p>In the left-hand sidebar, scroll down and click <strong>Applications</strong>.</p>
+
+<p>(Direct link: <code>https://gitlab.com/-/profile/applications</code>)</p>
+
+
+
+<GuideImage src="/images/article/gitlab/02.svg" alt="Navigate to Applications — screenshot 1" walkthroughTitle="Navigate to Applications" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>This is where you can create and manage your OAuth apps.</p>
+
+</GuideStep>
+
+<GuideStep id="step-3-create-a-new-oauth-application" title="Step 3: Create a New OAuth Application" actor="agent">
+
+<p>Click on <strong>New Application</strong>.</p>
+
+<p>Fill in the fields as follows:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Name</strong> → Example: <code>Composio GitLab Integration</code></p>
+
+</li>
+
+<li>
+
+<p><strong>Redirect URI</strong> → Paste the Composio callback URL:</p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/auth-apps/add"} />
+
+
+
+<p>Make sure it’s exact (no trailing <code>/</code>).</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Scopes</strong> → Select the following (depending on what you want Composio to access):</p>
+<ul>
+
+<li>
+
+<p><code>read_user</code> (to read user profile info)</p>
+
+</li>
+
+<li>
+
+<p><code>api</code> (to access GitLab APIs)</p>
+
+</li>
+
+<li>
+
+<p><code>read_api</code> (if you want limited read-only access)</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/gitlab/03.svg" alt="Create a New OAuth Application — screenshot 1" walkthroughTitle="Create a New OAuth Application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>For testing, you can just tick <code>read_user</code> and <code>api</code>.</p>
+
+<p><strong>Scopes supported by Composio:</strong></p>
+
+<p>Below are all the scopes that <strong>Composio</strong> supports for GitLab. You should add these scopes based on your integration requirements:</p>
+
+
+
+<CodeBlock language="text" code={"api,read_user,read_api,read_repository,write_repository,read_registry,openid,email,profile,read_user,read_api"} />
+
+
+
+<p>These scopes define the permissions your app can request during the OAuth authorization process. It’s essential to select only the scopes necessary for your application's functionality, adhering to the principle of least privilege.</p>
+
+<p><strong>Note:</strong> The actual scopes you should request depend on your specific integration requirements.</p>
+
+<p>For example, if your app needs to read and write repository data, you would include <code>read_repository</code> and <code>write_repository</code> in your OAuth configuration.</p>
+
+<p>You can customize these scopes according to your integration needs.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-save-and-copy-credentials" title="Step 4: Save and Copy Credentials" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Save application</strong>.</p>
+
+</li>
+
+<li>
+
+<p>GitLab will now show you:</p>
+<ul>
+
+<li>
+
+<p><strong>Application ID</strong> → This is your <strong>Client ID</strong>.</p>
+
+</li>
+
+<li>
+
+<p><strong>Secret</strong> → This is your <strong>Client Secret</strong>.</p>
+
+</li>
+
+</ul>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gitlab/04.svg" alt="Save and Copy Credentials — screenshot 1" walkthroughTitle="Save and Copy Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Copy the secret immediately, GitLab only shows it once!</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your GitLab OAuth credentials ready, let’s configure them inside <strong>Composio</strong>.</p>
+
+
+<ol>
+
+<li>
+
+<p>Open the <a href="https://platform.composio.dev/">Composio Dashboard</a>.</p>
+
+</li>
+
+<li>
+
+<p>Click on <strong>Create Auth Config</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gitlab/05.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>From the list of toolkits, select <strong>GitLab</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Choose <strong>OAuth2</strong> as the authentication type.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gitlab/06.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-fill-in-your-oauth-details" title="Step 6: Fill in Your OAuth Details" actor="agent">
+
+<p>In the <strong>Manage Auth Config</strong> section:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Client ID</strong> → Paste your GitLab <strong>Application ID</strong>.</p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong> → Paste your GitLab <strong>Secret</strong>.</p>
+
+</li>
+
+<li>
+
+<p><strong>Redirect URI</strong> → Must match exactly:</p>
+
+</li>
+
+<li>
+
+<p>Base</p>
+
+</li>
+
+</ul>
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/auth-apps/add"} />
+
+
+
+
+<ul>
+
+<li>
+
+<p><strong>Scopes</strong> → Add the same scopes you enabled when creating the app (<code>read_user</code>, <code>api</code>, etc.).</p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/gitlab/07.svg" alt="Fill in Your OAuth Details — screenshot 1" walkthroughTitle="Fill in Your OAuth Details" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/gitlab/08.svg" alt="Fill in Your OAuth Details — screenshot 2" walkthroughTitle="Fill in Your OAuth Details" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>* the redirect URL is v3</p>
+
+<p>Click <strong>Create Gitlab Auth Config</strong>.</p>
+
+</GuideStep>
+
+<GuideStep id="authorise-and-connect" title="Step 7: Authorise and Connect" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Get the External User ID from GitLab in the profile section</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gitlab/09.svg" alt="Authorise and Connect — screenshot 1" walkthroughTitle="Authorise and Connect" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>In Composio, click <strong>Connect Account</strong> in your GitLab Auth Config, then enter the User ID you just copied.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gitlab/10.svg" alt="Authorise and Connect — screenshot 2" walkthroughTitle="Authorise and Connect" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>The GitLab consent screen will open, displaying the requested permissions.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>Authorise</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gitlab/11.svg" alt="Authorise and Connect — screenshot 3" walkthroughTitle="Authorise and Connect" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Composio securely stores the access token upon success.</p>
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-gitlab">
+<h2 id="base-url-for-gitlab">Base URL for GitLab</h2>
+
+<p>By default, use GitLab’s hosted API:</p>
+
+
+
+<CodeBlock language="text" code={"https://gitlab.com/api/v4"} />
+
+
+
+<p>If you are using a <strong>self-hosted GitLab instance</strong>, replace the base URL with your instance’s API endpoint.</p>
+
+<p>That’s it! You’ve now set up OAuth2 credentials for GitLab and connected it with Composio.</p>
+</section>

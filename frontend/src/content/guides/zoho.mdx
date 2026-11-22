@@ -1,6 +1,387 @@
 ---
-title: "How to connect Zoho CRM to Composio with your own OAuth app"
+title: How to connect Zoho CRM to Composio with your own OAuth app
 order: 29
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "zoho-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an Application",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoho"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Fill Out Application Details",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoho"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoho"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "4",
+          "title": "Additional Useful Scopes (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoho"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step",
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoho"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Connect your Zoho account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/zoho"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I'll walk you through setting up Zoho CRM OAuth2 credentials and configuring the authentication setup. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Zoho CRM to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/zoho/01.svg", alt: "Create an Application — screenshot 1", title: "Create an Application", actor: "agent" },
+    { image: "/images/article/zoho/02.svg", alt: "Fill Out Application Details — screenshot 1", title: "Fill Out Application Details", actor: "agent" },
+    { image: "/images/article/zoho/03.svg", alt: "Fill Out Application Details — screenshot 2", title: "Fill Out Application Details", actor: "agent" },
+    { image: "/images/article/zoho/04.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zoho/05.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/zoho/06.svg", alt: "Connect your Zoho account — screenshot 1", title: "Connect your Zoho account", actor: "manual" },
+    { image: "/images/article/zoho/07.svg", alt: "Connect your Zoho account — screenshot 2", title: "Connect your Zoho account", actor: "manual" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-zoho-crm"><strong>Setting up Zoho CRM</strong></p>
+
+<p>In this section, we'll go through the process of creating a Server based Application and setting up Zoho to access the credentials.</p>
+
+
+<blockquote>
+
+<p>Note: If you already have a Server based application in Zoho API Console and can access the Client ID and Client Secret, you can skip to Step 3.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-application" title="Step 1: Create an Application" actor="agent">
+
+<p>Visit the <a href="https://api-console.zoho.com/">Zoho API Console</a> and create a <strong>Server-based Application</strong> (since our redirect URI points to a backend endpoint).</p>
+
+
+
+<GuideImage src="/images/article/zoho/01.svg" alt="Create an Application — screenshot 1" walkthroughTitle="Create an Application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>A Client-based app uses a SPA to perform the application logic directly in the browser, so you will need a JavaScript origin URI to create a <strong>Client App</strong>. You can learn more about the types of Applications in the <a href="https://www.zoho.com/accounts/protocol/oauth-terminology.html">Zoho OAuth 2.0 Glossary</a>.</p>
+
+</GuideStep>
+
+<GuideStep id="step-2-fill-out-application-details" title="Step 2: Fill Out Application Details" actor="agent">
+
+<p>When creating the app, use the following configuration:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Client Name:</strong><code>Test Application</code></p>
+
+</li>
+
+<li>
+
+<p><strong>Homepage URL:</strong><code>https://backend.composio.dev</code></p>
+
+</li>
+
+<li>
+
+<p><strong>Authorized Redirect URIs:</strong><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/zoho/02.svg" alt="Fill Out Application Details — screenshot 1" walkthroughTitle="Fill Out Application Details" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Once you save this configuration, Zoho will generate your <strong>Client ID</strong> and <strong>Client Secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/zoho/03.svg" alt="Fill Out Application Details — screenshot 2" walkthroughTitle="Fill Out Application Details" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-scopes" title="Step 3: Configure Scopes" actor="agent">
+
+<p>Zoho's Developer Console doesn't let you manually add scopes. Instead, Composio provides a <strong>"Manage Scopes"</strong> field to define the access level your integration requires. When creating an Auth Config for Zoho in Composio, scroll down to <strong>Manage Scopes</strong> and add or remove scopes as needed.</p>
+
+<p>You can learn more about OAuth scopes in the <a href="https://www.zoho.com/crm/developer/docs/api/v8/select-api-scopes.html">Zoho API documentation</a>.</p>
+
+<p>By default, Composio pre-enables these scopes for Zoho CRM integrations:</p>
+
+</GuideStep>
+
+<GuideStep id="additional-useful-scopes-optional" title="Step 4: Additional Useful Scopes (Optional)" actor="agent">
+
+<p>If you need to extend access, here are some specific Zoho CRM scopes you can safely use:</p>
+
+
+<blockquote>
+
+<p>Note: Only add what you actually need, unnecessary scopes may cause extra consent prompts</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-4-creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>Once you have your <strong>Client ID</strong> and <strong>Client Secret</strong> from Zoho:</p>
+
+
+<ol>
+
+<li>
+
+<p>Go to your <strong>Composio Dashboard</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong> → select <strong>Zoho CRM</strong> from the list.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zoho/04.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Ensure the authentication type is <strong>OAuth2</strong> (default).</p>
+
+</li>
+
+<li>
+
+<p>Add your scopes under <strong>Manage Scopes</strong>, or use the defaults above.</p>
+
+</li>
+
+<li>
+
+<p>Enable "<strong>Use your own developer credentials</strong>".</p>
+
+</li>
+
+<li>
+
+<p>Paste in the <strong>Client ID</strong> and <strong>Client Secret</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/zoho/05.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Finally, click <strong>Create Zoho Auth Config</strong>.</p>
+
+</GuideStep>
+
+<GuideStep id="step-5-connect-your-zoho-account" title="Step 6: Connect your Zoho account" actor="manual">
+
+<p>Connect to Zoho by clicking on <strong>“Connect Account”</strong>, enter your <strong>Zoho region</strong>, and <strong>accept</strong> the requested permissions. Once authorised, your account will be successfully connected and ready to use.</p>
+
+
+
+<GuideImage src="/images/article/zoho/06.svg" alt="Connect your Zoho account — screenshot 1" walkthroughTitle="Connect your Zoho account" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/zoho/07.svg" alt="Connect your Zoho account — screenshot 2" walkthroughTitle="Connect your Zoho account" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Once created, you can find your <code>auth_config_id</code> (starts with <code>ac_</code>) in the <strong>Manage Auth Configs</strong> tab. Your Zoho CRM OAuth integration is now fully configured and ready to roll. 🚀</p>
+
+</GuideStep>
+
+</div>
+</section>

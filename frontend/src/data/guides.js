@@ -17,6 +17,7 @@ export const authGuides = allGuides.map(({ slug, href, metadata }) => ({
   slug,
   href,
   title: metadata.title,
+  authMethods: metadata.authMethods,
 }));
 
 export const internalGuides = allGuides.filter(({ metadata }) => metadata.destination === 'internal');

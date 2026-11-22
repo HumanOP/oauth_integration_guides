@@ -1,6 +1,797 @@
 ---
-title: "How to connect Ramp to Composio with your own OAuth app"
+title: How to connect Ramp to Composio with your own OAuth app
 order: 57
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 7
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: troubleshooting-common-issues
+    label: Troubleshooting & Common Issues
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "ramp-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Click Your Profile Icon to Open Settings",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Navigate to Company → Developer",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Create a New App",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Complete Email Verification",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Open the Newly Created App",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Add the Composio Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Enable Grant Types and Copy Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Configure OAuth Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "9",
+          "title": "Open Composio and Create a New Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "10",
+          "title": "Fill In the Composio Ramp Auth Config Form",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "11",
+          "title": "Connect a User Account - Enter External User ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "12",
+          "title": "Approve the Ramp OAuth Consent Screen",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "13",
+          "title": "Verify the Active Connection in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/ramp"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide walks you through the complete process of registering a Ramp OAuth app in the Ramp Developer portal and connecting it to Composio using your own credentials. By the end, you will have a registered Ramp OAuth app, a Composio Auth Config backed by those credentials, and a live ACTIVE connected account ready for agents or automations.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Ramp to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/ramp/01.svg", alt: "Click Your Profile Icon to Open Settings — screenshot 1", title: "Click Your Profile Icon to Open Settings", actor: "agent" },
+    { image: "/images/article/ramp/02.svg", alt: "Click Your Profile Icon to Open Settings — screenshot 2", title: "Click Your Profile Icon to Open Settings", actor: "agent" },
+    { image: "/images/article/ramp/03.svg", alt: "Navigate to Company → Developer — screenshot 1", title: "Navigate to Company → Developer", actor: "agent" },
+    { image: "/images/article/ramp/04.svg", alt: "Navigate to Company → Developer — screenshot 2", title: "Navigate to Company → Developer", actor: "agent" },
+    { image: "/images/article/ramp/05.svg", alt: "Create a New App — screenshot 1", title: "Create a New App", actor: "agent" },
+    { image: "/images/article/ramp/06.svg", alt: "Create a New App — screenshot 2", title: "Create a New App", actor: "agent" },
+    { image: "/images/article/ramp/07.svg", alt: "Complete Email Verification — screenshot 1", title: "Complete Email Verification", actor: "manual" },
+    { image: "/images/article/ramp/08.svg", alt: "Open the Newly Created App — screenshot 1", title: "Open the Newly Created App", actor: "agent" },
+    { image: "/images/article/ramp/09.svg", alt: "Add the Composio Redirect URI — screenshot 1", title: "Add the Composio Redirect URI", actor: "agent" },
+    { image: "/images/article/ramp/10.svg", alt: "Add the Composio Redirect URI — screenshot 2", title: "Add the Composio Redirect URI", actor: "agent" },
+    { image: "/images/article/ramp/11.svg", alt: "Enable Grant Types and Copy Credentials — screenshot 1", title: "Enable Grant Types and Copy Credentials", actor: "agent" },
+    { image: "/images/article/ramp/12.svg", alt: "Configure OAuth Scopes — screenshot 1", title: "Configure OAuth Scopes", actor: "agent" },
+    { image: "/images/article/ramp/13.svg", alt: "Configure OAuth Scopes — screenshot 2", title: "Configure OAuth Scopes", actor: "agent" },
+    { image: "/images/article/ramp/14.svg", alt: "Open Composio and Create a New Auth Config — screenshot 1", title: "Open Composio and Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/ramp/15.svg", alt: "Open Composio and Create a New Auth Config — screenshot 2", title: "Open Composio and Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/ramp/16.svg", alt: "Fill In the Composio Ramp Auth Config Form — screenshot 1", title: "Fill In the Composio Ramp Auth Config Form", actor: "agent" },
+    { image: "/images/article/ramp/17.svg", alt: "Fill In the Composio Ramp Auth Config Form — screenshot 2", title: "Fill In the Composio Ramp Auth Config Form", actor: "agent" },
+    { image: "/images/article/ramp/18.svg", alt: "Connect a User Account - Enter External User ID — screenshot 1", title: "Connect a User Account - Enter External User ID", actor: "agent" },
+    { image: "/images/article/ramp/19.svg", alt: "Approve the Ramp OAuth Consent Screen — screenshot 1", title: "Approve the Ramp OAuth Consent Screen", actor: "manual" },
+    { image: "/images/article/ramp/20.svg", alt: "Verify the Active Connection in Composio — screenshot 1", title: "Verify the Active Connection in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="overview"><strong>Overview</strong></p>
+
+<p id="what-you-will-set-up"><strong>What You Will Set Up:</strong></p>
+
+
+<ul>
+
+<li>
+
+<p>Open your Ramp account settings and navigate to Company → Developer.</p>
+
+</li>
+
+<li>
+
+<p>Create a new OAuth app and verify your identity.</p>
+
+</li>
+
+<li>
+
+<p>Add the Composio Redirect URI to the app.</p>
+
+</li>
+
+<li>
+
+<p>Enable the required Grant Types (Authorization code, Client credentials, Refresh token).</p>
+
+</li>
+
+<li>
+
+<p>Configure OAuth scopes.</p>
+
+</li>
+
+<li>
+
+<p>Copy the Client ID and Client Secret.</p>
+
+</li>
+
+<li>
+
+<p>Create a Ramp Auth Config in Composio with OAUTH2.</p>
+
+</li>
+
+<li>
+
+<p>Paste credentials, scopes, Base URL, and Authorization URL into Composio.</p>
+
+</li>
+
+<li>
+
+<p>Connect a user account and approve the Ramp OAuth consent screen.</p>
+
+</li>
+
+<li>
+
+<p>Verify the connection shows ACTIVE in Composio.</p>
+
+</li>
+
+</ul>
+
+
+<p id="prerequisite"><strong>PREREQUISITE</strong></p>
+
+<p>You need an active Ramp account with Owner or Admin access to the Developer section. You also need access to your Composio project. Note whether you are using a Demo account or a Production account - the Base URL and Authorisation URL differ between the two (see Step 9).</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="1-click-your-profile-icon-to-open-settings" title="Step 1: Click Your Profile Icon to Open Settings" actor="agent">
+
+<p>Sign in to your Ramp account. In the top-right corner, click your profile avatar to open the user menu. From the dropdown, click Settings.</p>
+
+
+
+<GuideImage src="/images/article/ramp/01.svg" alt="Click Your Profile Icon to Open Settings — screenshot 1" walkthroughTitle="Click Your Profile Icon to Open Settings" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/ramp/02.svg" alt="Click Your Profile Icon to Open Settings — screenshot 2" walkthroughTitle="Click Your Profile Icon to Open Settings" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Click Settings from the profile dropdown.</p>
+
+</GuideStep>
+
+<GuideStep id="2-navigate-to-company-developer" title="Step 2: Navigate to Company → Developer" actor="agent">
+
+<p>Inside Settings, you land on the Personal profile page. In the left sidebar, click Company to expand the section, then click Developer at the bottom of the Company sub-menu.</p>
+
+
+
+<GuideImage src="/images/article/ramp/03.svg" alt="Navigate to Company → Developer — screenshot 1" walkthroughTitle="Navigate to Company → Developer" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Settings → Personal — click Company in the left sidebar.</p>
+
+
+
+<GuideImage src="/images/article/ramp/04.svg" alt="Navigate to Company → Developer — screenshot 2" walkthroughTitle="Navigate to Company → Developer" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="3-create-a-new-app" title="Step 3: Create a New App" actor="agent">
+
+<p>The Developer page shows a list of your existing apps under My apps. Click Create new app.</p>
+
+
+
+<GuideImage src="/images/article/ramp/05.svg" alt="Create a New App — screenshot 1" walkthroughTitle="Create a New App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>A modal dialog appears. Enter an App name (e.g., composio doc), check the box to agree to Ramp’s Developer Terms of Service, then click Create app.</p>
+
+
+
+<GuideImage src="/images/article/ramp/06.svg" alt="Create a New App — screenshot 2" walkthroughTitle="Create a New App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter the App name, accept the Terms of Service, and click Create app.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="4-complete-email-verification" title="Step 4: Complete Email Verification" actor="manual">
+
+<p>Ramp requires email verification before creating a new app. A dialogue will appear asking you to enter a 6-digit code sent to your registered email address. Check your inbox (and spam folder), enter the code, then click Verify.</p>
+
+
+
+<GuideImage src="/images/article/ramp/07.svg" alt="Complete Email Verification — screenshot 1" walkthroughTitle="Complete Email Verification" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Email verification dialogue - enter the 6-digit code from your email, then click Verify.</p>
+
+
+<blockquote>
+
+<p>💡 NOTE The verification code is valid for 5 minutes. If it expires, click Resend to get a new one. If you do not have access to the registered email, contact your Ramp team admin.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="5-open-the-newly-created-app" title="Step 5: Open the Newly Created App" actor="agent">
+
+<p>After verification, Ramp returns you to the Developer page. Your new app now appears in the My apps list. Click on it to open the app detail page.</p>
+
+
+
+<GuideImage src="/images/article/ramp/08.svg" alt="Open the Newly Created App — screenshot 1" walkthroughTitle="Open the Newly Created App" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="add-the-composio-redirect-uri" title="Step 6: Add the Composio Redirect URI" actor="agent">
+
+<p>Inside the app detail page, you will see the App information section at the top and a Redirect URIs section below it. Click + Add new URI to open the Add new URI dialogue.</p>
+
+
+
+<GuideImage src="/images/article/ramp/09.svg" alt="Add the Composio Redirect URI — screenshot 1" walkthroughTitle="Add the Composio Redirect URI" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>App detail page - the Redirect URIs section with the Composio URI already added.</p>
+
+<p>In the Add new URI dialog, paste the Composio redirect URI and click Add:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/ramp/10.svg" alt="Add the Composio Redirect URI — screenshot 2" walkthroughTitle="Add the Composio Redirect URI" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Paste the Composio Redirect URI and click Add</p>
+
+<p id="important-redirect-uri"><strong>IMPORTANT - Redirect URI</strong></p>
+
+<p>The Redirect URI must match exactly: <a href="https://backend.composio.dev/api/v1/auth-apps/add">https://backend.composio.dev/api/v1/auth-apps/add</a> a single character mismatch will cause a redirect_uri_mismatch error, and the OAuth flow will fail.</p>
+
+</GuideStep>
+
+<GuideStep id="enable-grant-types-and-copy-credentials" title="Step 7: Enable Grant Types and Copy Credentials" actor="agent">
+
+<p>Scroll down on the same app detail page to the Grant types section. Enable all three grant types by toggling them on, then note the Client ID and reveal and copy the Client secret.</p>
+
+
+
+<GuideImage src="/images/article/ramp/11.svg" alt="Enable Grant Types and Copy Credentials — screenshot 1" walkthroughTitle="Enable Grant Types and Copy Credentials" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Grant types, Client ID, and Client secret on the app detail page.</p>
+
+<p id="warning-save-your-client-secret-now"><strong>WARNING - Save Your Client Secret Now</strong></p>
+
+<p>The Client secret is masked on screen. Use the eye icon to reveal it and copy it immediately to a secure location. If you lose it, click ‘Rotate client secret’ to generate a new one - but you will need to update your Composio Auth Config and reconnect all affected accounts.</p>
+
+</GuideStep>
+
+<GuideStep id="configure-oauth-scopes" title="Step 8: Configure OAuth Scopes" actor="agent">
+
+<p>Still on the app detail page, scroll down to the Scopes section. Click Configure allowed scopes to open the Set scopes dialogue. Toggle on all scopes that your integration needs, then click Set.</p>
+
+
+
+<GuideImage src="/images/article/ramp/12.svg" alt="Configure OAuth Scopes — screenshot 1" walkthroughTitle="Configure OAuth Scopes" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Scroll to the Scopes section and click Configure allowed scopes.</p>
+
+
+
+<GuideImage src="/images/article/ramp/13.svg" alt="Configure OAuth Scopes — screenshot 2" walkthroughTitle="Configure OAuth Scopes" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Set scopes dialogue — toggle on the scopes your integration requires, then click Set.</p>
+
+<p id="scope-selection-guidance"><strong>SCOPE SELECTION GUIDANCE</strong></p>
+
+<p>Select only the scopes your use case requires. Common scopes include: <code>accounting:read, bills:read, bills:write, cards:read, cards:write, business:read, users:read, vendors:read, vendors:write, receipts:read, and offline_access.</code> The exact same set of scopes must be added in Composio when you create the Auth Config (Step 10). A mismatch between Ramp and Composio scopes will result in failed or incomplete authorization.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="open-composio-and-create-a-new-auth-config" title="Step 9: Open Composio and Create a New Auth Config" actor="agent">
+
+<p>Switch to your Composio dashboard. Navigate to Auth Configs and click + Create Auth Config. In the search drawer that opens, type ramp and select Ramp with the OAUTH2 badge.</p>
+
+
+
+<GuideImage src="/images/article/ramp/14.svg" alt="Open Composio and Create a New Auth Config — screenshot 1" walkthroughTitle="Open Composio and Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Composio Auth Configs — click + Create Auth Config.</p>
+
+
+
+<GuideImage src="/images/article/ramp/15.svg" alt="Open Composio and Create a New Auth Config — screenshot 2" walkthroughTitle="Open Composio and Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="fill-in-the-composio-ramp-auth-config-form" title="Step 10: Fill In the Composio Ramp Auth Config Form" actor="agent">
+
+<p>The Ramp Auth Config form opens in the right panel. Fill in each field using the credentials you copied from Ramp.</p>
+
+
+
+<GuideImage src="/images/article/ramp/16.svg" alt="Fill In the Composio Ramp Auth Config Form — screenshot 1" walkthroughTitle="Fill In the Composio Ramp Auth Config Form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Composio Ramp Auth Config form - Auth Config Name, OAUTH2, Manage Scopes, Client ID, Client Secret.</p>
+
+
+
+<GuideImage src="/images/article/ramp/17.svg" alt="Fill In the Composio Ramp Auth Config Form — screenshot 2" walkthroughTitle="Fill In the Composio Ramp Auth Config Form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Scroll down to fill in Base URL and Authorization URL.</p>
+
+<p id="demo-vs-production-urls"><strong>DEMO vs PRODUCTION URLS</strong></p>
+
+<p>If you registered your OAuth app on a Ramp Demo account, use the demo URLs shown above. For a live production Ramp account, use the production URLs. Using the wrong URLs will cause token exchange failures. Check your browser address bar when logged into Ramp - demo accounts show demo.ramp.com or demo-api.ramp.com while production shows app.ramp.com.</p>
+
+</GuideStep>
+
+<GuideStep id="connect-a-user-account-enter-external-user-id" title="Step 11: Connect a User Account - Enter External User ID" actor="agent">
+
+<p>After saving the Auth Config, open it in Composio and click Connect Account. A modal dialog appears asking for an External User ID. Enter a stable, unique identifier for the user from your own system, then click Connect Account.</p>
+
+
+
+<GuideImage src="/images/article/ramp/18.svg" alt="Connect a User Account - Enter External User ID — screenshot 1" walkthroughTitle="Connect a User Account - Enter External User ID" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter a stable External User ID, then click Connect Account.</p>
+
+<p id="external-user-id"><strong>EXTERNAL USER ID</strong></p>
+
+<p>Use a consistent, stable ID such as a UUID from your own user database. Composio uses this to associate the Ramp connection with the correct end user when your agents or apps make tool calls. Do not use temporary or session-based IDs.</p>
+
+</GuideStep>
+
+<GuideStep id="approve-the-ramp-oauth-consent-screen" title="Step 12: Approve the Ramp OAuth Consent Screen" actor="manual">
+
+<p>After clicking Connect Account, the Ramp OAuth consent screen opens in the browser. It shows the company name, the requesting entity, and a full list of the permissions being requested. Review them, then click Allow to grant access.</p>
+
+
+
+<GuideImage src="/images/article/ramp/19.svg" alt="Approve the Ramp OAuth Consent Screen — screenshot 1" walkthroughTitle="Approve the Ramp OAuth Consent Screen" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>Ramp OAuth consent screen - review the requested permissions and click Allow.</p>
+
+<p>💡 <strong>NOTE - accounting:write Warning</strong> If your scopes include accounting:write, Ramp will show a warning that you already have an accounting provider connected and that granting this scope may cause conflicts. If you do not need write access to accounting data, remove this scope from both the Ramp app (Step 8) and the Composio Auth Config (Step 10) before connecting.</p>
+
+</GuideStep>
+
+<GuideStep id="verify-the-active-connection-in-composio" title="Step 13: Verify the Active Connection in Composio" actor="agent">
+
+<p>After the OAuth flow completes, Composio returns you to the Auth Config detail page. The Connected Accounts tab now shows your connection with status ACTIVE.</p>
+
+
+
+<GuideImage src="/images/article/ramp/20.svg" alt="Verify the Active Connection in Composio — screenshot 1" walkthroughTitle="Verify the Active Connection in Composio" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Composio Connected Accounts tab showing an ACTIVE Ramp connection.</p>
+
+<p>Confirm the following before using the connection:</p>
+
+
+<ul>
+
+<li>
+
+<p>The Account ID appears in the Connected Accounts list with a status of ACTIVE.</p>
+
+</li>
+
+<li>
+
+<p>The authentication method on the right panel shows OAUTH2.</p>
+
+</li>
+
+<li>
+
+<p>Toolkit Slug shows RAMP.</p>
+
+</li>
+
+<li>
+
+<p>Note the Auth Config ID (e.g., ac_OzFeLma-qcCa) for use in SDK calls or API requests.</p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="troubleshooting-common-issues">
+<h2 id="troubleshooting-common-issues">Troubleshooting &amp; Common Issues</h2>
+
+<p id="redirect-uri-mismatch"><strong>Redirect URI mismatch</strong></p>
+
+<p>Confirm the Redirect URI in Ramp’s app page exactly matches <a href="https://backend.composio.dev/api/v1/auth-apps/add">https://backend.composio.dev/api/v1/auth-apps/add</a> — no trailing slash or extra characters.</p>
+
+<p id="wrong-base-url-or-authorization-url"><strong>Wrong Base URL or Authorization URL</strong></p>
+
+<p>The most common error. Demo accounts must use demo-api.ramp.com / demo.ramp.com. Production accounts must use api.ramp.com / app.ramp.com. Check your Ramp browser URL to confirm which environment you are on.</p>
+
+<p id="the-developer-section-is-not-visible"><strong>The developer section is not visible</strong></p>
+
+<p>The Developer section requires Owner or Admin access. Ask your Ramp workspace owner to grant you the required role.</p>
+
+<p id="lost-client-secret"><strong>Lost Client Secret</strong></p>
+
+<p>Click ‘Rotate client secret’ on the Ramp app detail page to generate a new secret. Update the Client Secret in your Composio Auth Config and reconnect affected accounts.</p>
+
+<p id="scopes-mismatch"><strong>Scopes mismatch</strong></p>
+
+<p>The scopes in your Ramp app (Step 8) must exactly match those in the Composio Auth Config (Step 10). Mismatched scopes cause authorization failures or missing API permissions.</p>
+
+<p id="connection-goes-inactive"><strong>Connection goes inactive</strong></p>
+
+<p>Ensure the refresh token grant type is enabled in the Ramp app (Step 7). Open the Auth Config in Composio, click Connect Account again, and re-authorise.</p>
+
+<p id="email-verification-code-expired"><strong>Email verification code expired</strong></p>
+
+<p>The code is valid for only 5 minutes. Click Resend in the verification dialogue to get a new code.</p>
+</section>

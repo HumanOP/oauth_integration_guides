@@ -50,6 +50,7 @@ interface SetupPlan {
   paths?: {
     id: string;
     label: string;
+    walkthrough?: 'written-only';
     link?: { label: string; href: string };
     steps: {
       id?: string;

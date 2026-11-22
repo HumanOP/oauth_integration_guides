@@ -1,6 +1,463 @@
 ---
-title: "How to connect Microsoft Power BI to Composio with your own OAuth app"
+title: How to connect Microsoft Power BI to Composio with your own OAuth app
 order: 50
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "microsoft-power-bi-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register the app",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_power_bi"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy your client ID and create a secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_power_bi"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add Power BI Service permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_power_bi"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create an auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_power_bi"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Enter your OAuth credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_power_bi"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Connect your Power BI account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_power_bi"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Check the connection",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_power_bi"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect Microsoft Power BI to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Microsoft Power BI to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/microsoft_power_bi/01.svg", alt: "App registration with the original Composio callback", title: "App registration with the original Composio callback", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/02.svg", alt: "Registered Web callback URL", title: "Registered Web callback URL", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/03.svg", alt: "Application overview with private identifiers censored", title: "Application overview with private identifiers censored", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/04.svg", alt: "New client secret button", title: "New client secret button", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/05.svg", alt: "Client secret description and expiry", title: "Client secret description and expiry", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/06.svg", alt: "Secret Value and identifiers censored", title: "Secret Value and identifiers censored", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/07.svg", alt: "API permissions navigation", title: "API permissions navigation", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/08.svg", alt: "Power BI Service in the API picker", title: "Power BI Service in the API picker", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/09.svg", alt: "Power BI delegated permission type", title: "Power BI delegated permission type", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/10.svg", alt: "Workspace.Read.All selected", title: "Workspace.Read.All selected", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/11.svg", alt: "Configured Power BI workspace permission", title: "Configured Power BI workspace permission", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/12.svg", alt: "Create auth config", title: "Create auth config", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/13.svg", alt: "Power BI toolkit selection", title: "Power BI toolkit selection", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/14.svg", alt: "Power BI config name", title: "Power BI config name", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/15.svg", alt: "OAuth client credential fields", title: "OAuth client credential fields", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/16.svg", alt: "Original callback and Power BI workspace scope", title: "Original callback and Power BI workspace scope", actor: "agent" },
+    { image: "/images/article/microsoft_power_bi/17.svg", alt: "Power BI Connect Account button", title: "Power BI Connect Account button", actor: "manual" },
+    { image: "/images/article/microsoft_power_bi/18.svg", alt: "Microsoft account picker", title: "Microsoft account picker", actor: "manual" },
+    { image: "/images/article/microsoft_power_bi/19.svg", alt: "Power BI workspace permission review", title: "Power BI workspace permission review", actor: "manual" },
+    { image: "/images/article/microsoft_power_bi/20.svg", alt: "Connected account showing verified Active status", title: "Connected account showing verified Active status", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Microsoft Power BI</strong> so they can work with workspaces, reports, and datasets. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-your-microsoft-entra-oauth-app"><strong>Part 1: Create your Microsoft Entra OAuth app</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-the-app" title="Step 1: Register the app" actor="agent">
+
+<p><strong>1.</strong> Open Azure portal → <strong>App registrations</strong> → <strong>New registration</strong>. Name your app and choose the organizational accounts you want to support.</p>
+
+<p><strong>2.</strong> Select <strong>Web</strong>, enter this redirect URI and click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/01.svg" alt="App registration with the original Composio callback" walkthroughTitle="App registration with the original Composio callback" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>The callback registered on your app must match the Redirect URI shown in Composio.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/02.svg" alt="Registered Web callback URL" walkthroughTitle="Registered Web callback URL" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-your-client-id-and-create-a-secret" title="Step 2: Copy your client ID and create a secret" actor="agent">
+
+<p><strong>1.</strong> Copy the <strong>Application (client) ID</strong> from <strong>Overview</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/03.svg" alt="Application overview with private identifiers censored" walkthroughTitle="Application overview with private identifiers censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>Certificates &amp; secrets</strong> → <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/04.svg" alt="New client secret button" walkthroughTitle="New client secret button" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a description, choose an expiry and click <strong>Add</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/05.svg" alt="Client secret description and expiry" walkthroughTitle="Client secret description and expiry" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Copy and securely store the secret <strong>Value</strong>. Use the Value, not the Secret ID. Rotate it before expiry.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/06.svg" alt="Secret Value and identifiers censored" walkthroughTitle="Secret Value and identifiers censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-power-bi-service-permissions" title="Step 3: Add Power BI Service permissions" actor="agent">
+
+<p><strong>1.</strong> Open <strong>API permissions</strong> → <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/07.svg" alt="API permissions navigation" walkthroughTitle="API permissions navigation" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Select <strong>Power BI Service</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/08.svg" alt="Power BI Service in the API picker" walkthroughTitle="Power BI Service in the API picker" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Choose <strong>Delegated permissions</strong>.</p>
+
+<p><strong>Permission reference.</strong> For listing workspaces, the minimum scope is <code>Workspace.Read.All</code>, requested as <code>https://analysis.windows.net/powerbi/api/Workspace.Read.All</code>. <code>offline_access</code> supports continued access. Reports, datasets and other operations have separate permissions. Choose for your own workflow; the screenshots are examples. <a href="https://learn.microsoft.com/en-us/rest/api/power-bi/groups/get-groups">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/09.svg" alt="Power BI delegated permission type" walkthroughTitle="Power BI delegated permission type" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Choose the delegated permissions needed for the operations your integration will use. Then click <strong>Add permissions</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/10.svg" alt="Workspace.Read.All selected" walkthroughTitle="Workspace.Read.All selected" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>5.</strong> Review the configured Power BI permission.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/11.svg" alt="Configured Power BI workspace permission" walkthroughTitle="Configured Power BI workspace permission" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-microsoft-power-bi-in-composio"><strong>Part 2: Connect Microsoft Power BI in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-auth-config" title="Step 4: Create an auth config" actor="agent">
+
+<p><strong>1.</strong> In Composio, open <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/12.svg" alt="Create auth config" walkthroughTitle="Create auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>Microsoft Power BI</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/13.svg" alt="Power BI toolkit selection" walkthroughTitle="Power BI toolkit selection" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a config name and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/14.svg" alt="Power BI config name" walkthroughTitle="Power BI config name" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-enter-your-oauth-credentials" title="Step 5: Enter your OAuth credentials" actor="agent">
+
+<p><strong>1.</strong> Choose <strong>OAuth 2.0</strong>. Enter the app’s <strong>Client id</strong> and client-secret <strong>Value</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/15.svg" alt="OAuth client credential fields" walkthroughTitle="OAuth client credential fields" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Keep the <strong>Redirect URI</strong> identical to the registered Web callback. Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/16.svg" alt="Original callback and Power BI workspace scope" walkthroughTitle="Original callback and Power BI workspace scope" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-connect-your-power-bi-account" title="Step 6: Connect your Power BI account" actor="manual">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/17.svg" alt="Power BI Connect Account button" walkthroughTitle="Power BI Connect Account button" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Sign in with the work or school account you use for Power BI. Its existing license and workspace access still apply.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/18.svg" alt="Microsoft account picker" walkthroughTitle="Microsoft account picker" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Review the app and requested workspace access, then click <strong>Accept</strong>. Your tenant may require administrator approval. Leave organization-wide consent unchecked unless your administrator intends tenant-wide approval.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/19.svg" alt="Power BI workspace permission review" walkthroughTitle="Power BI workspace permission review" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-check-the-connection" title="Step 7: Check the connection" actor="agent">
+
+<p><strong>1.</strong> Return to the auth config’s <strong>Accounts</strong> tab and confirm the connected account shows <strong>Active</strong>. Copy the Auth Config ID for your application.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_power_bi/20.svg" alt="Connected account showing verified Active status" walkthroughTitle="Connected account showing verified Active status" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

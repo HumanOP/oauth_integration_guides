@@ -1,6 +1,248 @@
 ---
-title: "How to connect Slack to Composio with Composio-managed auth"
+title: How to connect Slack to Composio with OAuth
 order: 3
-destination: external
+destination: internal
+authMethods: [your-oauth, managed-oauth]
+readTime: 4
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-own-oauth-app
+    label: Use your own OAuth app
+  - id: set-up-slack
+    label: Set up Slack
+  - id: configure-composio
+    label: Configure Composio
+  - id: connect-and-verify
+    label: Connect and verify
+  - id: use-composio-managed-oauth
+    label: Use Composio-managed OAuth
+  - id: base-url-for-the-slack-api
+    label: Base URL for the Slack API
+  - id: revoking-access
+    label: Revoking access
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "slack-setup-time",
+  paths: [{
+    id: "own-oauth",
+    label: "Use your own OAuth app",
+    link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" },
+    steps: [
+      { number: "1", title: "Create a Slack app", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The workspace and name are ready.", high: "You need to identify the correct workspace." }, sources: ["https://docs.composio.dev/toolkits/slack"] }, dependency: "Access to Slack Your Apps and permission to create an app.", parallelizableWith: [] },
+      { number: "2", title: "Set the Slack redirect URL", kind: "agent", estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The callback is ready.", high: "You need to compare an existing callback." }, sources: ["https://docs.composio.dev/toolkits/slack"] }, dependency: "The Slack app exists.", parallelizableWith: [] },
+      { number: "3", title: "Add Slack OAuth scopes", kind: "agent", estimate: { low: 2, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The integration needs only one scope.", high: "Several workflow actions need scope checks." }, sources: ["https://docs.composio.dev/toolkits/slack"] }, dependency: "The workflow's permitted actions are known.", parallelizableWith: [] },
+      { number: "4", title: "Open a Slack Auth Config in Composio", kind: "agent", estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Composio project is open.", high: "You need to find the project and toolkit." }, sources: ["https://docs.composio.dev/toolkits/slack"] }, dependency: "Access to the intended Composio project.", parallelizableWith: [] },
+      { number: "5", title: "Save your Slack credentials in Composio", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The owner has the credential fields open.", high: "The agent needs to reconcile the callback and scope selections." }, sources: ["https://docs.composio.dev/toolkits/slack"] }, dependency: "The Slack app and Composio form are open.", parallelizableWith: [] },
+      { number: "6", title: "Authorize the Slack workspace", kind: "manual", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The user is signed into the target workspace.", high: "The user needs to sign in or review several permissions." }, sources: ["https://docs.composio.dev/toolkits/slack"] }, dependency: "A saved Auth Config and a user allowed to authorize the app.", parallelizableWith: [] },
+      { number: "7", title: "Verify the Slack connection", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Accounts tab is already open.", high: "You need to locate the new account by user ID." }, sources: ["https://docs.composio.dev/toolkits/slack"] }, dependency: "The Slack user has granted consent.", parallelizableWith: [] },
+    ],
+  }, {
+    id: "managed-oauth",
+    label: "Use Composio-managed OAuth",
+    link: { label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth" },
+    requiresProviderSetup: false,
+    steps: [
+      { number: "1", title: "Create a managed Slack Auth Config", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The project is open and the desired managed app is known.", high: "The scopes or managed app options need checking." }, sources: ["https://composio.dev/auth/slack"] }, dependency: "Access to the Composio project.", parallelizableWith: [] },
+      { number: "2", title: "Start the Slack connection", kind: "agent", estimate: { low: 1, high: 2, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config is open.", high: "The Auth Config needs to be located." }, sources: ["https://composio.dev/auth/slack"] }, dependency: "A saved managed Slack Auth Config.", parallelizableWith: [] },
+      { number: "3", title: "Authorize the Slack workspace", kind: "manual", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The user is signed into the intended Slack workspace.", high: "The user needs to sign in or review the permission list." }, sources: ["https://composio.dev/auth/slack"] }, dependency: "A Slack authorization page and permission to connect the workspace.", parallelizableWith: [] },
+      { number: "4", title: "Check that the account is active", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The new row is visible in Accounts.", high: "The intended account must be located in the list." }, sources: ["https://composio.dev/auth/slack"] }, dependency: "Slack authorization is complete.", parallelizableWith: [], screenshotBlocker: "The original guide reused an Active screenshot from the custom Auth Config." },
+    ],
+  }],
+};
+
+<p>This guide walks you through creating your own Slack app, generating OAuth credentials, and using them to set up a custom auth config in Composio. Use this option when you need your own branding, specific scopes, or full control over the Slack app.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Slack to Composio with OAuth"
+  mode="walkthrough"
+  steps={[]}
+  paths={[{ id: "own-oauth", label: "Use your own OAuth app", href: "#use-your-own-oauth-app", steps: [{ image: "/images/article/slack/apps.svg", alt: "Slack Your Apps page with the app creation button", title: "Slack: Open Your Apps", actor: "agent" }, { image: "/images/article/slack/from-scratch.svg", alt: "Slack app creation dialog showing the From scratch option", title: "Slack: Choose From scratch", actor: "agent" }, { image: "/images/article/slack/app-name.svg", alt: "Slack form for the app name and development workspace", title: "Slack: Name the app and choose a workspace", actor: "agent" }, { image: "/images/article/slack/redirect.svg", alt: "Slack OAuth and Permissions page with Redirect URLs and Save URLs", title: "Slack: Register the redirect URL", actor: "agent" }, { image: "/images/article/slack/scopes.svg", alt: "Slack OAuth scope settings shown in the original guide", title: "Slack: Find the OAuth scope settings", actor: "agent" }, { image: "/images/article/slack/auth-configs.svg", alt: "Composio Auth Configs page with the Create button", title: "Composio: Open Auth Configs and click Create", actor: "agent" }, { image: "/images/article/slack/select-slack.svg", alt: "Composio toolkit search results showing Slack and Slackbot", title: "Composio: Select the Slack toolkit", actor: "agent" }, { image: "/images/article/slack/config-name.svg", alt: "Composio Slack Auth Config name field and Next button", title: "Composio: Name the Auth Config", actor: "agent" }, { image: "/images/article/slack/credentials.svg", alt: "Slack App Credentials with sensitive values hidden", title: "Slack: Find the App Credentials", actor: "agent" }, { image: "/images/article/slack/own-credentials.svg", alt: "Composio Slack credentials configuration with Your Own Credentials selected", title: "Composio: Configure your own Slack credentials", actor: "agent" }, { image: "/images/article/slack/verification-token.svg", alt: "Composio verification token and scope controls", title: "Composio: Set scopes and save the Auth Config", actor: "agent" }, { image: "/images/article/slack/consent.svg", alt: "Example Slack consent page showing the workspace picker, permissions, and Allow button", title: "Slack: Choose the workspace and review access", actor: "manual" }, { image: "/images/article/slack/active.svg", alt: "Composio Slack Auth Config with a connected account showing Active", title: "Composio: Confirm the account is active", actor: "agent" }] },
+    { id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth", steps: [{ image: "/images/article/slack/auth-configs.svg", alt: "Composio Auth Configs page with the Create button", title: "Composio: Open Auth Configs and click Create", actor: "agent" }, { image: "/images/article/slack/select-slack.svg", alt: "Composio toolkit search results showing Slack and Slackbot", title: "Composio: Select the Slack toolkit", actor: "agent" }, { image: "/images/article/slack/config-name.svg", alt: "Composio Slack Auth Config name field and Next button", title: "Composio: Name the Auth Config", actor: "agent" }, { image: "/images/article/slack/managed-credentials.svg", alt: "Composio Slack configuration with Composio Managed selected", title: "Composio: Choose managed credentials for Slack", actor: "agent" }, { image: "/images/article/slack/connect.svg", alt: "Managed Slack Auth Config with the Connect Account button", title: "Composio: Start a managed Slack connection", actor: "agent" }, { image: "/images/article/slack/consent.svg", alt: "Example Slack consent page showing the workspace picker, permissions, and Allow button", title: "Slack: Choose the workspace and review access", actor: "manual" }] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>Use a Slack workspace where you can create an app and authorize it. If your workspace restricts app installs, arrange approval with a workspace admin.</li>
+  <li>Open the Composio project where you can create Auth Configs.</li>
+</ul>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own OAuth app</h2>
+
+<h3 id="set-up-slack">Set up Slack</h3>
+<blockquote>
+<p>If you already have a Slack app and access to the Client ID and Client Secret, you can skip app registration.</p>
+</blockquote>
+<div className="guide-step-list">
+<GuideStep id="slack-create-app" title="Step 1: Create a Slack app" actor="agent">
+<p>Go to the <a href="https://api.slack.com/apps">Slack API Dashboard</a> and click <strong>Create New App</strong>.</p>
+<GuideImage src="/images/article/slack/apps.svg" alt="Slack Your Apps page with the app creation button" walkthroughTitle="Slack: Open Your Apps" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<p>Choose <strong>from scratch</strong>.</p>
+<GuideImage src="/images/article/slack/from-scratch.svg" alt="Slack app creation dialog showing the From scratch option" walkthroughTitle="Slack: Choose From scratch" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<p>Enter your <strong>App Name</strong> (e.g., <code>Composio Integration</code>) and select your Slack <strong>workspace</strong>.</p>
+<p>Click <strong>Create App</strong>.</p>
+<GuideImage src="/images/article/slack/app-name.svg" alt="Slack form for the app name and development workspace" walkthroughTitle="Slack: Name the app and choose a workspace" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="slack-set-redirect" title="Step 2: Set the Slack redirect URL" actor="agent">
+<p>Once the app is created, open the <strong>OAuth &amp; Permissions</strong> section from the left sidebar.</p>
+<p>Scroll down to the <strong>Redirect URLs</strong> section and click <strong>Add New Redirect URL</strong>.</p>
+<p>Paste the following Composio callback URL:</p>
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+<p>Click <strong>Add</strong> and then <strong>Save URLs</strong>.</p>
+<GuideImage src="/images/article/slack/redirect.svg" alt="Slack OAuth and Permissions page with Redirect URLs and Save URLs" walkthroughTitle="Slack: Register the redirect URL" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="slack-set-scopes" title="Step 3: Add Slack OAuth scopes" actor="agent">
+<p>Under the same <strong>OAuth &amp; Permissions</strong> section, scroll to <strong>Scopes</strong>.</p>
+<p>Slack scopes define what your app can do or access on behalf of a user.</p>
+<p>You’ll need to select the scopes that match your integration’s functionality. For example:</p>
+<ul>
+<li>
+<p>To read channel messages → <code>channels:history</code></p>
+</li>
+<li>
+<p>To send messages → <code>chat:write</code></p>
+</li>
+<li>
+<p>To read user info → <code>users:read</code></p>
+</li>
+</ul>
+<GuideImage src="/images/article/slack/scopes.svg" alt="Slack OAuth scope settings shown in the original guide" walkthroughTitle="Slack: Find the OAuth scope settings" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<details>
+<summary>Scopes listed in the original guide</summary>
+<p>Below are all the scopes that Composio supports for Slack. You can select these based on your integration needs:</p>
+<p><code>calls:read</code>, <code>calls:write</code>, <code>channels:read</code>, <code>channels:history</code>, <code>channels:write</code>, <code>chat:write</code>, <code>chat:write.public</code>, <code>emoji:read</code>, <code>files:read</code>, <code>files:write</code>, <code>groups:read</code>, <code>groups:history</code>, <code>groups:write</code>, <code>im:read</code>, <code>im:write</code>, <code>im:history</code>, <code>mpim:read</code>, <code>mpim:write</code>, <code>mpim:history</code>, <code>pins:read</code>, <code>pins:write</code>, <code>reactions:read</code>, <code>reactions:write</code>, <code>reminders:read</code>, <code>reminders:write</code>, <code>remote_files:read</code>, <code>remote_files:share</code>, <code>search:read</code>, <code>stars:read</code>, <code>stars:write</code>, <code>team:read</code>, <code>usergroups:read</code>, <code>usergroups:write</code>, <code>users:read</code>, <code>users:read.email</code>, <code>users:write</code>, <code>users.profile:read</code>, <code>users.profile:write</code>, <code>bookmarks:read</code>, <code>bookmarks:write</code>, <code>links:read</code>, <code>links:write</code></p>
+<p>These define what actions your Slack integration can take.</p>
+<p>Always include only the ones necessary for your workflow, for example, if your agent only needs to send messages, <code>chat:write</code> alone might be enough.</p>
+<p><strong>Note:</strong> Slack separates <strong>Bot Token Scopes</strong> (for app-level access) and <strong>User Token Scopes</strong> (for user-level actions). Composio typically uses <strong>Bot Token Scopes</strong>.</p>
+</details>
+</GuideStep>
+</div>
+
+<h3 id="configure-composio">Configure Composio</h3>
+<div className="guide-step-list">
+<GuideStep id="slack-open-config" title="Step 4: Open a Slack Auth Config in Composio" actor="agent">
+<p>Go to <a href="https://dashboard.composio.dev/~/project/auth-configs">Auth Configs</a> in the Composio Dashboard and click <strong>Create</strong>.</p>
+<GuideImage src="/images/article/slack/auth-configs.svg" alt="Composio Auth Configs page with the Create button" walkthroughTitle="Composio: Open Auth Configs and click Create" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Search for <strong>Slack</strong> and select it from the results.</p>
+<GuideImage src="/images/article/slack/select-slack.svg" alt="Composio toolkit search results showing Slack and Slackbot" walkthroughTitle="Composio: Select the Slack toolkit" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Enter a <strong>Config Name</strong> for your auth config and click <strong>Next</strong>.</p>
+<GuideImage src="/images/article/slack/config-name.svg" alt="Composio Slack Auth Config name field and Next button" walkthroughTitle="Composio: Name the Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="slack-save-config" title="Step 5: Save your Slack credentials in Composio" actor="agent">
+<p>Once you’ve created your Slack app, you can find your OAuth credentials in the <strong>Basic Information</strong> section:</p>
+<ol>
+<li>
+<p>In the left sidebar, click <strong>Basic Information</strong></p>
+</li>
+<li>
+<p>Scroll down to the <strong>App Credentials</strong> section</p>
+</li>
+<li>
+<p>You’ll see:</p>
+<ul>
+<li>
+<p><strong>Client ID</strong></p>
+</li>
+<li>
+<p><strong>Client Secret</strong> (click “Show” to reveal it)</p>
+</li>
+<li>
+<p><strong>Verification Token</strong> (click “Show” to reveal it)</p>
+</li>
+</ul>
+</li>
+</ol>
+<p>Copy the <strong>Client ID</strong> and <strong>Client Secret</strong>, as you’ll need them for Composio.</p>
+<GuideImage src="/images/article/slack/credentials.svg" alt="Slack App Credentials with sensitive values hidden" walkthroughTitle="Slack: Find the App Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<p>Under <strong>Credentials</strong>, select <strong>Your Own Credentials</strong>, then paste the <strong>Client ID</strong> and <strong>Client Secret</strong> from your Slack app.</p>
+<GuideImage src="/images/article/slack/own-credentials.svg" alt="Composio Slack credentials configuration with Your Own Credentials selected" walkthroughTitle="Composio: Configure your own Slack credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Make sure the <strong>Redirect URI</strong> matches the one added to your Slack app.</p>
+<p>Enter the <strong>Verification Token</strong> (required for Slack triggers) and choose the <strong>Scopes</strong> your connected accounts need, then click <strong>Create Auth Config</strong>.</p>
+<GuideImage src="/images/article/slack/verification-token.svg" alt="Composio verification token and scope controls" walkthroughTitle="Composio: Set scopes and save the Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+</GuideStep>
+</div>
+
+<h3 id="connect-and-verify">Connect and verify</h3>
+<div className="guide-step-list">
+<GuideStep id="slack-authorize" title="Step 6: Authorize the Slack workspace" actor="manual">
+<p>Open the new auth config and click <strong>Connect Account</strong>.</p>
+<p>On the Slack page, select your workspace, review the permissions, and click <strong>Allow</strong>.</p>
+<GuideImage src="/images/article/slack/consent.svg" alt="Example Slack consent page showing the workspace picker, permissions, and Allow button" walkthroughTitle="Slack: Choose the workspace and review access" walkthroughStage="connection" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="slack-verify" title="Step 7: Verify the Slack connection" actor="agent">
+<p>Your connected account now appears under <strong>Accounts</strong> with an <strong>Active</strong> status.</p>
+<GuideImage src="/images/article/slack/active.svg" alt="Composio Slack Auth Config with a connected account showing Active" walkthroughTitle="Composio: Confirm the account is active" walkthroughStage="verification" walkthroughPath="own-oauth" />
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-composio-managed-oauth">
+<h2 id="use-composio-managed-oauth">Use Composio-managed OAuth</h2>
+<p>With managed auth, Composio provides the Slack OAuth app for you, so there’s no need to create your own app or handle credentials.</p>
+<div className="guide-step-list">
+<GuideStep id="slack-managed-create" title="Step 1: Create a managed Slack Auth Config" actor="agent">
+<p>Go to <a href="https://dashboard.composio.dev/~/project/auth-configs">Auth Configs</a> in the Composio Dashboard and click <strong>Create</strong>.</p>
+<p>Search for <strong>Slack</strong> and select it from the results.</p>
+<p>Give your auth config a name and click <strong>Next</strong>.</p>
+<p>Under <strong>Credentials</strong>, select <strong>Composio Managed</strong>, review the scopes, and click <strong>Create Auth Config</strong>. Composio offers two managed Slack apps, <strong>Legacy</strong> and <strong>Standard</strong>. To choose one, see <a href="https://composio.dev/auth/slack_legacy_vs_standard">How to choose between the Slack Legacy and Standard apps</a>.</p>
+<GuideImage src="/images/article/slack/auth-configs.svg" alt="Composio Auth Configs page with the Create button" walkthroughTitle="Composio: Open Auth Configs and click Create" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<GuideImage src="/images/article/slack/select-slack.svg" alt="Composio toolkit search results showing Slack and Slackbot" walkthroughTitle="Composio: Select the Slack toolkit" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<GuideImage src="/images/article/slack/config-name.svg" alt="Composio Slack Auth Config name field and Next button" walkthroughTitle="Composio: Name the Auth Config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+<GuideImage src="/images/article/slack/managed-credentials.svg" alt="Composio Slack configuration with Composio Managed selected" walkthroughTitle="Composio: Choose managed credentials for Slack" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="slack-managed-connect" title="Step 2: Start the Slack connection" actor="agent">
+<p>Open the new auth config and click <strong>Connect Account</strong> to link your Slack account.</p>
+<GuideImage src="/images/article/slack/connect.svg" alt="Managed Slack Auth Config with the Connect Account button" walkthroughTitle="Composio: Start a managed Slack connection" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="slack-managed-authorize" title="Step 3: Authorize the Slack workspace" actor="manual">
+<p>On the Slack page, select your workspace and click <strong>Allow</strong>.</p>
+<GuideImage src="/images/article/slack/consent.svg" alt="Example Slack consent page showing the workspace picker, permissions, and Allow button" walkthroughTitle="Slack: Choose the workspace and review access" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+</GuideStep>
+
+<GuideStep id="slack-managed-verify" title="Step 4: Check that the account is active" actor="agent">
+<p>Your connected account now appears under <strong>Accounts</strong> with an <strong>Active</strong> status.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-the-slack-api">
+<h2 id="base-url-for-the-slack-api">Base URL for the Slack API</h2>
+<p>All Slack API calls are made via <code>https://slack.com/api/</code>.</p>
+<p>You can now copy the Auth Config ID (<code>ac_...</code>) and use it inside your code or secret manager.</p>
+</section>
+
+<section className="guide-content-section" aria-labelledby="revoking-access">
+<h2 id="revoking-access">Revoking access</h2>
+<p>You can disconnect Slack at any time:</p>
+<ul>
+<li>
+<p><strong>In Composio:</strong> open the auth config under <strong>Auth Configs</strong> and delete the connected account, or disable the auth config.</p>
+</li>
+<li>
+<p><strong>In Slack:</strong> a workspace admin can remove the app from <strong>Settings &amp; administration → Manage apps</strong>, which immediately revokes its tokens.</p>
+</li>
+</ul>
+</section>

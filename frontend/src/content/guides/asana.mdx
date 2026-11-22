@@ -1,6 +1,293 @@
 ---
-title: "How to connect Asana to Composio with your own OAuth app"
+title: How to connect Asana to Composio with your own OAuth app
 order: 8
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "asana-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an API app",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/asana"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Add the redirect URI and get your credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/asana"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Choose permissions and workspace access",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/asana"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create a custom auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/asana"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Authorize the account and confirm it’s Active",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/asana"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        }
+      ]
+    }
+  ]
+};
+
+<p>Use your own Asana OAuth app to choose what your integration can access. This guide shows how to register the app, set up custom OAuth in Composio, and connect an Asana account.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Asana to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/asana/01.svg", alt: "Asana My apps page with the New app button", title: "Asana My apps page with the New app button", actor: "agent" },
+    { image: "/images/article/asana/02.svg", alt: "Asana app creation form with API app selected", title: "Asana app creation form with API app selected", actor: "agent" },
+    { image: "/images/article/asana/03.svg", alt: "Asana OAuth settings with the Add redirect URL button visible and credentials and existing redirect values redacted", title: "Asana OAuth settings with the Add redirect URL button visible and credentials and existing redirect values redacted", actor: "agent" },
+    { image: "/images/article/asana/04.svg", alt: "Asana Manage distribution with Specific workspaces selected and the Add workspace button visible", title: "Asana Manage distribution with Specific workspaces selected and the Add workspace button visible", actor: "agent" },
+    { image: "/images/article/asana/05.svg", alt: "The current Composio Platform dashboard with Auth Configs in the sidebar and Create in the header", title: "The current Composio Platform dashboard with Auth Configs in the sidebar and Create in the header", actor: "agent" },
+    { image: "/images/article/asana/06.svg", alt: "Asana in the Create Auth Config toolkit picker, with the Platform sidebar visible", title: "Asana in the Create Auth Config toolkit picker, with the Platform sidebar visible", actor: "agent" },
+    { image: "/images/article/asana/07.svg", alt: "Asana auth config naming step with an example name and the Next button", title: "Asana auth config naming step with an example name and the Next button", actor: "agent" },
+    { image: "/images/article/asana/08.svg", alt: "Composio Asana setup with OAuth 2.0 and Your Own Credentials selected", title: "Composio Asana setup with OAuth 2.0 and Your Own Credentials selected", actor: "agent" },
+    { image: "/images/article/asana/09.svg", alt: "Composio custom Asana OAuth form with blank credential fields, the production callback, and the tasks:read example", title: "Composio custom Asana OAuth form with blank credential fields, the production callback, and the tasks:read example", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-set-up-asana"><strong>Part 1. Set up Asana</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="create-an-api-app" title="Step 1: Create an API app" actor="agent">
+
+<p>Open the <a href="https://app.asana.com/0/my-apps">Asana developer console</a> and select <strong>New app</strong>.</p>
+
+
+
+<GuideImage src="/images/article/asana/01.svg" alt="Asana My apps page with the New app button" walkthroughTitle="Asana My apps page with the New app button" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter an app name and choose <strong>API app</strong>. Review the Asana API Terms and select <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/asana/02.svg" alt="Asana app creation form with API app selected" walkthroughTitle="Asana app creation form with API app selected" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="add-the-redirect-uri-and-get-your-credentials" title="Step 2: Add the redirect URI and get your credentials" actor="agent">
+
+<p>In your Asana app, open <strong>OAuth → Redirect URLs</strong> and select <strong>Add redirect URL</strong>. Enter the exact <strong>Redirect URI</strong> shown in your Composio auth config form and save. The current dashboard example uses <code>https://backend.composio.dev/api/v1/auth-apps/add</code>.</p>
+
+<p>Copy the <strong>Client ID</strong> and <strong>Client secret</strong> from the OAuth tab. Keep the secret in a secure place.</p>
+
+
+
+<GuideImage src="/images/article/asana/03.svg" alt="Asana OAuth settings with the Add redirect URL button visible and credentials and existing redirect values redacted" walkthroughTitle="Asana OAuth settings with the Add redirect URL button visible and credentials and existing redirect values redacted" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="choose-permissions-and-workspace-access" title="Step 3: Choose permissions and workspace access" actor="agent">
+
+<p>Under <strong>OAuth → Permission scopes</strong>, select the scopes your workflow needs and save. For a read-only check using <strong>Get a task</strong> with a known task ID and standard fields, the endpoint requires <code>tasks:read</code>. Add other scopes for the tools and fields you use. <a href="https://developers.asana.com/reference/gettask">Asana’s Get a task reference</a>.</p>
+
+<p>Open <strong>Manage distribution</strong>. For a test in your own workspace, select <strong>Specific workspaces</strong>, save that setting, and use <strong>Add workspace</strong> to allow the workspace you plan to connect. Choose <strong>Any workspace</strong> only if your app should be installable by users in other workspaces. <a href="https://developers.asana.com/docs/share-your-app">Asana app distribution</a>.</p>
+
+
+
+<GuideImage src="/images/article/asana/04.svg" alt="Asana Manage distribution with Specific workspaces selected and the Add workspace button visible" walkthroughTitle="Asana Manage distribution with Specific workspaces selected and the Add workspace button visible" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-asana-in-composio"><strong>Part 2. Connect Asana in Composio</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="create-a-custom-auth-config" title="Step 4: Create a custom auth config" actor="agent">
+
+<p>In your <a href="https://platform.composio.dev/">Composio project</a>, open <strong>Auth Configs</strong> from the sidebar and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/asana/05.svg" alt="The current Composio Platform dashboard with Auth Configs in the sidebar and Create in the header" walkthroughTitle="The current Composio Platform dashboard with Auth Configs in the sidebar and Create in the header" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Search for <strong>Asana</strong> and select it.</p>
+
+
+
+<GuideImage src="/images/article/asana/06.svg" alt="Asana in the Create Auth Config toolkit picker, with the Platform sidebar visible" walkthroughTitle="Asana in the Create Auth Config toolkit picker, with the Platform sidebar visible" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter a config name and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/asana/07.svg" alt="Asana auth config naming step with an example name and the Next button" walkthroughTitle="Asana auth config naming step with an example name and the Next button" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Keep <strong>OAuth 2.0</strong> selected and choose <strong>Your Own Credentials</strong>.</p>
+
+
+
+<GuideImage src="/images/article/asana/08.svg" alt="Composio Asana setup with OAuth 2.0 and Your Own Credentials selected" walkthroughTitle="Composio Asana setup with OAuth 2.0 and Your Own Credentials selected" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter the Asana client ID and secret. Verify the <strong>Redirect URI</strong> matches Asana exactly. In <strong>Scopes</strong>, select the permissions your workflow needs from the scopes you registered in Asana. If a scope is missing from the list, type it and select <strong>Add scope</strong>. Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/asana/09.svg" alt="Composio custom Asana OAuth form with blank credential fields, the production callback, and the tasks:read example" walkthroughTitle="Composio custom Asana OAuth form with blank credential fields, the production callback, and the tasks:read example" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="authorize-the-account-and-confirm-its-active" title="Step 5: Authorize the account and confirm it’s Active" actor="manual">
+
+<p>Open the auth config and click <strong>Connect Account</strong>. Sign in to Asana with an account that belongs to an allowed workspace. Review the requested permissions and click <strong>Allow</strong>. Return to Composio and check that the connected account shows <strong>Active</strong>.</p>
+
+<p>If Asana shows <code>forbidden_scopes</code>, check <strong>OAuth → Permission scopes</strong> in Asana and the scopes requested in Composio. Asana expects explicit scopes for an app with granular permissions. A blank scope request uses <code>default</code> only when Asana’s <strong>Full permissions</strong> is enabled. After correcting the configuration, start a new connection. <a href="https://developers.asana.com/docs/oauth#troubleshooting">Asana OAuth troubleshooting</a>.</p>
+
+</GuideStep>
+
+</div>
+</section>

@@ -1,6 +1,444 @@
 ---
-title: "How to connect Bitbucket to Composio with your own OAuth app"
+title: How to connect Bitbucket to Composio with your own OAuth app
 order: 34
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "bitbucket-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Open your workspace settings",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Create the OAuth client",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Choose scopes for your integration",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Store the client credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create an auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Use your OAuth client credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Connect your Bitbucket account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Confirm the connection is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/bitbucket"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to create a Bitbucket OAuth client and connect it to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Bitbucket to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/bitbucket/01.svg", alt: "Bitbucket workspace settings", title: "Bitbucket workspace settings", actor: "agent" },
+    { image: "/images/article/bitbucket/02.svg", alt: "Navigation to OAuth clients", title: "Navigation to OAuth clients", actor: "agent" },
+    { image: "/images/article/bitbucket/03.svg", alt: "Create OAuth client button", title: "Create OAuth client button", actor: "agent" },
+    { image: "/images/article/bitbucket/04.svg", alt: "OAuth client details", title: "OAuth client details", actor: "agent" },
+    { image: "/images/article/bitbucket/05.svg", alt: "Authorization-code grant and Composio callback URL", title: "Authorization-code grant and Composio callback URL", actor: "agent" },
+    { image: "/images/article/bitbucket/06.svg", alt: "Scope selection for the reader’s own integration", title: "Scope selection for the reader’s own integration", actor: "agent" },
+    { image: "/images/article/bitbucket/07.svg", alt: "OAuth credentials censored", title: "OAuth credentials censored", actor: "agent" },
+    { image: "/images/article/bitbucket/08.svg", alt: "Composio Auth Configs", title: "Composio Auth Configs", actor: "agent" },
+    { image: "/images/article/bitbucket/09.svg", alt: "Bitbucket toolkit picker", title: "Bitbucket toolkit picker", actor: "agent" },
+    { image: "/images/article/bitbucket/10.svg", alt: "Bitbucket auth config name", title: "Bitbucket auth config name", actor: "agent" },
+    { image: "/images/article/bitbucket/11.svg", alt: "Custom Bitbucket OAuth credential fields", title: "Custom Bitbucket OAuth credential fields", actor: "agent" },
+    { image: "/images/article/bitbucket/12.svg", alt: "Matching callback and user-selected scopes", title: "Matching callback and user-selected scopes", actor: "agent" },
+    { image: "/images/article/bitbucket/13.svg", alt: "Bitbucket Connect Account button", title: "Bitbucket Connect Account button", actor: "manual" },
+    { image: "/images/article/bitbucket/14.svg", alt: "Bitbucket authorization review", title: "Bitbucket authorization review", actor: "manual" },
+    { image: "/images/article/bitbucket/15.svg", alt: "Bitbucket connected account showing Active", title: "Bitbucket connected account showing Active", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Bitbucket</strong> so they can work with repositories and pull requests. Access follows the permissions granted to your OAuth client and account.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-a-bitbucket-oauth-client"><strong>Part 1: Create a Bitbucket OAuth client</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-open-your-workspace-settings" title="Step 1: Open your workspace settings" actor="agent">
+
+<p><strong>1.</strong> Sign in to <a href="https://bitbucket.org/">Bitbucket Cloud</a> and open the workspace you want to use. From the settings menu, select <strong>Workspace settings</strong>.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/01.svg" alt="Bitbucket workspace settings" walkthroughTitle="Bitbucket workspace settings" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Expand <strong>Apps and features</strong> and select <strong>OAuth clients</strong>. Older Bitbucket screens call these OAuth consumers.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/02.svg" alt="Navigation to OAuth clients" walkthroughTitle="Navigation to OAuth clients" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-the-oauth-client" title="Step 2: Create the OAuth client" actor="agent">
+
+<p><strong>1.</strong> Click <strong>Create OAuth client</strong>.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/03.svg" alt="Create OAuth client button" walkthroughTitle="Create OAuth client button" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> On <strong>Details</strong>, enter a name and description. Fill in the optional application URLs if required for your deployment.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/04.svg" alt="OAuth client details" walkthroughTitle="OAuth client details" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Open <strong>Authorisation</strong> and enable <strong>Authorisation code</strong>. Bitbucket also enables refresh tokens. Register the callback URL below:</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/bitbucket/05.svg" alt="Authorization-code grant and Composio callback URL" walkthroughTitle="Authorization-code grant and Composio callback URL" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-choose-scopes-for-your-integration" title="Step 3: Choose scopes for your integration" actor="agent">
+
+<p><strong>1.</strong> Open <strong>Scopes</strong> and choose the permissions your integration needs. Then click <strong>Save</strong>.</p>
+
+<p>For reference, <code>account</code> covers account/profile access, <code>repository</code> covers repository reads, and <code>pullrequest</code> covers pull-request reads. Write, admin and delete operations require their corresponding permissions. Choose scopes for the operations your integration uses.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/06.svg" alt="Scope selection for the reader’s own integration" walkthroughTitle="Scope selection for the reader’s own integration" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-store-the-client-credentials" title="Step 4: Store the client credentials" actor="agent">
+
+<p><strong>1.</strong> Copy the generated <strong>Client ID</strong> and <strong>Client secret</strong> and store them securely. Keep the secret out of screenshots and frontend code.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/07.svg" alt="OAuth credentials censored" walkthroughTitle="OAuth credentials censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-bitbucket-in-composio"><strong>Part 2: Connect Bitbucket in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-auth-config" title="Step 5: Create an auth config" actor="agent">
+
+<p><strong>1.</strong> In <a href="https://platform.composio.dev/">Composio</a>, open <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/08.svg" alt="Composio Auth Configs" walkthroughTitle="Composio Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>Bitbucket</strong>.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/09.svg" alt="Bitbucket toolkit picker" walkthroughTitle="Bitbucket toolkit picker" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a config name and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/10.svg" alt="Bitbucket auth config name" walkthroughTitle="Bitbucket auth config name" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-use-your-oauth-client-credentials" title="Step 6: Use your OAuth client credentials" actor="agent">
+
+<p><strong>1.</strong> Choose <strong>OAuth 2.0</strong> and <strong>Your Own Credentials</strong>. Enter the Bitbucket <strong>Client ID</strong> and <strong>Client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/11.svg" alt="Custom Bitbucket OAuth credential fields" walkthroughTitle="Custom Bitbucket OAuth credential fields" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Keep the redirect URI that matches the callback registered in Bitbucket. Choose scopes that your OAuth client permits, then click <strong>Create Auth Config</strong>.</p>
+
+<p><a href="https://support.atlassian.com/bitbucket-cloud/docs/use-oauth-on-bitbucket-cloud/">Bitbucket assigns permissions on the OAuth client</a>. Requesting fewer scopes in Composio does not reduce the token’s permissions; change the client’s scopes when you need less access.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/12.svg" alt="Matching callback and user-selected scopes" walkthroughTitle="Matching callback and user-selected scopes" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-connect-your-bitbucket-account" title="Step 7: Connect your Bitbucket account" actor="manual">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/13.svg" alt="Bitbucket Connect Account button" walkthroughTitle="Bitbucket Connect Account button" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Sign in if prompted. Review the application name and requested permissions, then approve access.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/14.svg" alt="Bitbucket authorization review" walkthroughTitle="Bitbucket authorization review" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-confirm-the-connection-is-active" title="Step 8: Confirm the connection is Active" actor="agent">
+
+<p><strong>1.</strong> Return to the auth config’s <strong>Connected Accounts</strong> tab and confirm the account shows <strong>Active</strong>. Copy the Auth Config ID for your application.</p>
+
+
+
+<GuideImage src="/images/article/bitbucket/15.svg" alt="Bitbucket connected account showing Active" walkthroughTitle="Bitbucket connected account showing Active" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

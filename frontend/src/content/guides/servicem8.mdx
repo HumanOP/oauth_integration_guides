@@ -1,6 +1,450 @@
 ---
-title: "How to connect ServiceM8 to Composio with your own OAuth app"
+title: How to connect ServiceM8 to Composio with your own OAuth app
 order: 49
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "servicem8-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Open the Developer page",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Create an add-on",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Copy your OAuth credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Configure the external integration",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create an auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Add your credentials and permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Authorize your ServiceM8 account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Confirm the connection is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/servicem8"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>You can use Composio-managed OAuth, or follow this guide to connect through your own ServiceM8 OAuth app.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect ServiceM8 to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/servicem8/01.svg", alt: "Open Developer and select Add Item", title: "Open Developer and select Add Item", actor: "agent" },
+    { image: "/images/article/servicem8/02.svg", alt: "Enter an add-on name and description; keep Price set to Free", title: "Enter an add-on name and description; keep Price set to Free", actor: "agent" },
+    { image: "/images/article/servicem8/03.svg", alt: "Save the add-on and copy App Id and App Secret", title: "Save the add-on and copy App Id and App Secret", actor: "agent" },
+    { image: "/images/article/servicem8/04.svg", alt: "Select External Integration and configure the Composio callback host", title: "Select External Integration and configure the Composio callback host", actor: "agent" },
+    { image: "/images/article/servicem8/05.svg", alt: "In Composio, open Auth Configs and select Create", title: "In Composio, open Auth Configs and select Create", actor: "agent" },
+    { image: "/images/article/servicem8/06.svg", alt: "Search for ServiceM8 and select the toolkit", title: "Search for ServiceM8 and select the toolkit", actor: "agent" },
+    { image: "/images/article/servicem8/07.svg", alt: "Name the ServiceM8 auth config", title: "Name the ServiceM8 auth config", actor: "agent" },
+    { image: "/images/article/servicem8/08.svg", alt: "Choose OAuth 2.0 and Your Own Credentials", title: "Choose OAuth 2.0 and Your Own Credentials", actor: "agent" },
+    { image: "/images/article/servicem8/09.svg", alt: "After saving, verify the custom credentials, callback and selected scopes", title: "After saving, verify the custom credentials, callback and selected scopes", actor: "agent" },
+    { image: "/images/article/servicem8/10.svg", alt: "A new draft add-on can show an unverified warning", title: "A new draft add-on can show an unverified warning", actor: "manual" },
+    { image: "/images/article/servicem8/11.svg", alt: "Review the app name and the requested read-only job permission", title: "Review the app name and the requested read-only job permission", actor: "manual" },
+    { image: "/images/article/servicem8/12.svg", alt: "Composio confirms the OAuth connection succeeded", title: "Composio confirms the OAuth connection succeeded", actor: "agent" },
+    { image: "/images/article/servicem8/13.svg", alt: "Confirm the connected account shows Active in Accounts", title: "Confirm the connected account shows Active in Accounts", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>ServiceM8</strong> so they can work with jobs, clients, and other data their account can access.</p>
+
+</blockquote>
+
+
+<p>Before you start, you need a <a href="https://developer.servicem8.com/">ServiceM8 developer account</a> and access to your <a href="https://platform.composio.dev/">Composio project</a>.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-your-servicem8-oauth-app"><strong>Part 1: Create your ServiceM8 OAuth app</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-open-the-developer-page" title="Step 1: Open the Developer page" actor="agent">
+
+<p><strong>1.</strong> Sign in to ServiceM8 and open <strong>Developer</strong> from the main menu. On the <strong>Store Items</strong> page, select <strong>Add Item</strong>.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/01.svg" alt="Open Developer and select Add Item" walkthroughTitle="Open Developer and select Add Item" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-an-add-on" title="Step 2: Create an add-on" actor="agent">
+
+<p><strong>1.</strong> Enter a <strong>Name</strong> and <strong>Description</strong> for your app. Keep <strong>Category</strong> set to <strong>Add-on</strong>. The example uses <strong>Free</strong> for the price.</p>
+
+<p><strong>2.</strong> Select <strong>Save</strong>. ServiceM8 opens the saved add-on's settings.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/02.svg" alt="Enter an add-on name and description; keep Price set to Free" walkthroughTitle="Enter an add-on name and description; keep Price set to Free" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-copy-your-oauth-credentials" title="Step 3: Copy your OAuth credentials" actor="agent">
+
+<p><strong>1.</strong> Scroll to <strong>Addon OAuth Credentials</strong>. Copy the <strong>App Id</strong> and <strong>App Secret</strong> and store the secret privately.</p>
+
+<p>In Composio, use <strong>App Id</strong> as the <strong>Client id</strong> and <strong>App Secret</strong> as the <strong>Client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/03.svg" alt="Save the add-on and copy App Id and App Secret" walkthroughTitle="Save the add-on and copy App Id and App Secret" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-4-configure-the-external-integration" title="Step 4: Configure the external integration" actor="agent">
+
+<p><strong>1.</strong> Under <strong>Addon SDK</strong>, set <strong>Addon Type</strong> to <strong>External Integration</strong>.</p>
+
+<p><strong>2.</strong> For this connection started in Composio, enter the following callback in <strong>Addon Activation URL</strong>, then select <strong>Save</strong>.</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/servicem8/04.svg" alt="Select External Integration and configure the Composio callback host" walkthroughTitle="Select External Integration and configure the Composio callback host" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>ServiceM8 validates the OAuth redirect host against the URL configured on the add-on. Keep the <strong>Redirect URI</strong> in Composio unchanged. See <a href="https://developer.servicem8.com/docs/authentication">ServiceM8's authentication documentation</a> and its <a href="https://community.servicem8.com/t/setting-up-an-external-integration/1140">External Integration URL guidance</a>.</p>
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-servicem8-in-composio"><strong>Part 2: Connect ServiceM8 in Composio</strong></p>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-auth-config" title="Step 5: Create an auth config" actor="agent">
+
+<p><strong>1.</strong> In the Composio dashboard, open <strong>Auth Configs</strong> and select <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/05.svg" alt="In Composio, open Auth Configs and select Create" walkthroughTitle="In Composio, open Auth Configs and select Create" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for <strong>ServiceM8</strong> and select the toolkit.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/06.svg" alt="Search for ServiceM8 and select the toolkit" walkthroughTitle="Search for ServiceM8 and select the toolkit" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a <strong>Config Name</strong> and select <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/07.svg" alt="Name the ServiceM8 auth config" walkthroughTitle="Name the ServiceM8 auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-add-your-credentials-and-permissions" title="Step 6: Add your credentials and permissions" actor="agent">
+
+<p><strong>1.</strong> Choose <strong>OAuth 2.0</strong> and <strong>Your Own Credentials</strong>.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/08.svg" alt="Choose OAuth 2.0 and Your Own Credentials" walkthroughTitle="Choose OAuth 2.0 and Your Own Credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Enter your ServiceM8 <strong>App Id</strong> in <strong>Client id</strong> and <strong>App Secret</strong> in <strong>Client secret</strong>. Keep the original <strong>Redirect URI</strong>.</p>
+
+<p><strong>3.</strong> Under <strong>Scopes</strong>, choose the permissions your integration needs. Select <strong>Create Auth Config</strong>.</p>
+
+<p><strong>Permission reference.</strong> The read-only jobs example uses <code>read_jobs</code>. Other operations need their own permissions; this is not a scope set for every ServiceM8 tool. Choose for your workflow using <a href="https://developer.servicem8.com/docs/authentication">ServiceM8's scope descriptions</a>.</p>
+
+<p><strong>4.</strong> Open the saved auth config's settings to check its credentials, callback and selected scopes.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/09.svg" alt="After saving, verify the custom credentials, callback and selected scopes" walkthroughTitle="After saving, verify the custom credentials, callback and selected scopes" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-authorize-your-servicem8-account" title="Step 7: Authorize your ServiceM8 account" actor="manual">
+
+<p><strong>1.</strong> Open the auth config and select <strong>Connect Account</strong>. Sign in to the ServiceM8 account you want to connect if prompted.</p>
+
+<p><strong>2.</strong> A new draft add-on can show <strong>This Addon isn't verified</strong>. Confirm that it is the app you created before selecting <strong>Proceed</strong>. ServiceM8's warning explains how to submit an app for review to remove this screen.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/10.svg" alt="A new draft add-on can show an unverified warning" walkthroughTitle="A new draft add-on can show an unverified warning" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Check the app name and requested permissions. Select <strong>Allow</strong> only if they match the access you intend to grant. The screenshot shows the read-only jobs example.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/11.svg" alt="Review the app name and the requested read-only job permission" walkthroughTitle="Review the app name and the requested read-only job permission" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-confirm-the-connection-is-active" title="Step 8: Confirm the connection is Active" actor="agent">
+
+<p><strong>1.</strong> Wait for Composio's connection confirmation.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/12.svg" alt="Composio confirms the OAuth connection succeeded" walkthroughTitle="Composio confirms the OAuth connection succeeded" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Return to the auth config and open <strong>Accounts</strong>. Confirm that the connected account shows <strong>Active</strong>. The config's separate <strong>Enabled</strong> label does not confirm that an account is connected.</p>
+
+
+
+<GuideImage src="/images/article/servicem8/13.svg" alt="Confirm the connected account shows Active in Accounts" walkthroughTitle="Confirm the connected account shows Active in Accounts" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Your ServiceM8 account is connected. Use this auth config in your application. The example add-on remains a draft; publishing a ServiceM8 directory listing is a separate process.</p>
+
+</GuideStep>
+
+</div>
+</section>

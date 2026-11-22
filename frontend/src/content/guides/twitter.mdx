@@ -1,6 +1,448 @@
 ---
-title: "How to connect X (Twitter) to Composio with your own OAuth app"
+title: How to connect X (Twitter) to Composio with your own OAuth app
 order: 28
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: connection-troubleshooting
+    label: Connection troubleshooting
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "twitter-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an app in the X Developer Console",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Enable OAuth 2.0 user authentication",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Register the Composio callback",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Get the OAuth 2.0 Client ID and Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create a custom auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Choose scopes for your workflow",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "7",
+          "title": "Authorize your X account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Confirm the connection is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/twitter"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows how to create an X OAuth app and connect it to Composio. <a href="https://docs.composio.dev/toolkits/twitter">Composio-managed OAuth is unavailable for this toolkit</a>, so you need your own X developer credentials. X API usage follows <a href="https://docs.x.com/x-api/getting-started/pricing">X’s access and billing requirements</a>.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect X (Twitter) to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/twitter/01.svg", alt: "Open Apps in the X Developer Console.", title: "Open Apps in the X Developer Console.", actor: "agent" },
+    { image: "/images/article/twitter/02.svg", alt: "Enter the app name and link an existing project before creating the app.", title: "Enter the app name and link an existing project before creating the app.", actor: "agent" },
+    { image: "/images/article/twitter/03.svg", alt: "Select a confidential web or automated app; choose permissions for your workflow.", title: "Select a confidential web or automated app; choose permissions for your workflow.", actor: "agent" },
+    { image: "/images/article/twitter/04.svg", alt: "The Composio production callback registered in the X app.", title: "The Composio production callback registered in the X app.", actor: "agent" },
+    { image: "/images/article/twitter/05.svg", alt: "OAuth 2.0 Client ID and Client Secret are separate from the app-only Bearer Token.", title: "OAuth 2.0 Client ID and Client Secret are separate from the app-only Bearer Token.", actor: "agent" },
+    { image: "/images/article/twitter/06.svg", alt: "Open Platform, create an auth config and select Twitter.", title: "Open Platform, create an auth config and select Twitter.", actor: "agent" },
+    { image: "/images/article/twitter/07.svg", alt: "Name the X OAuth auth config.", title: "Name the X OAuth auth config.", actor: "agent" },
+    { image: "/images/article/twitter/08.svg", alt: "Application Bearer Token, production callback and the three scopes for the read-only example.", title: "Application Bearer Token, production callback and the three scopes for the read-only example.", actor: "agent" },
+    { image: "/images/article/twitter/09.svg", alt: "X consent for reading posts and profiles, with continued access.", title: "X consent for reading posts and profiles, with continued access.", actor: "manual" },
+    { image: "/images/article/twitter/10.svg", alt: "An existing custom X QA connection is marked Active in Composio.", title: "An existing custom X QA connection is marked Active in Composio.", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>X (Twitter)</strong> so they can work with posts, profiles and other account features using the permissions you approve.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-create-your-x-oauth-app"><strong>Part 1: Create your X OAuth app</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="create-an-app-in-the-x-developer-console" title="Step 1: Create an app in the X Developer Console" actor="agent">
+
+<p>Sign in to the <a href="https://console.x.com/">X Developer Console</a>. Open <strong>Apps → Create App</strong>. Enter your <strong>Application Name</strong> and select at least one existing project under <strong>Project Access</strong>. Select the appropriate environment and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/twitter/01.svg" alt="Open Apps in the X Developer Console." walkthroughTitle="Open Apps in the X Developer Console." walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/twitter/02.svg" alt="Enter the app name and link an existing project before creating the app." walkthroughTitle="Enter the app name and link an existing project before creating the app." walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="enable-oauth-2-0-user-authentication" title="Step 2: Enable OAuth 2.0 user authentication" actor="agent">
+
+<p>Open the app and select <strong>Settings</strong> to reach <strong>User authentication settings</strong>. In the older console, select <strong>Set up</strong> or <strong>Edit</strong> under that heading.</p>
+
+<p>Under <strong>App permissions</strong>, choose the access your workflow needs. Select the OAuth 2.0 scopes later in Composio.</p>
+
+<p>For <strong>Type of App</strong>, select <strong>Web App, Automated App or Bot</strong>. This confidential client type enables the OAuth 2.0 credentials after you save the user authentication settings.</p>
+
+
+
+<GuideImage src="/images/article/twitter/03.svg" alt="Select a confidential web or automated app; choose permissions for your workflow." walkthroughTitle="Select a confidential web or automated app; choose permissions for your workflow." walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="register-the-composio-callback" title="Step 3: Register the Composio callback" actor="agent">
+
+<p>Under <strong>App info</strong>, add this exact <strong>Callback URI / Redirect URL</strong>:</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+<p>Enter your application’s public <strong>Website URL</strong>. Complete any other fields X marks as required, then select <strong>Save Changes</strong>. The callback must match the Composio Redirect URI exactly, including its path and trailing slash.</p>
+
+
+
+<GuideImage src="/images/article/twitter/04.svg" alt="The Composio production callback registered in the X app." walkthroughTitle="The Composio production callback registered in the X app." walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="get-the-oauth-2-0-client-id-and-client-secret" title="Step 4: Get the OAuth 2.0 Client ID and Client Secret" actor="agent">
+
+<p>After saving the user authentication settings, open <strong>Keys &amp; Tokens</strong>. Save the <strong>Client ID</strong> and <strong>Client Secret</strong> from <strong>OAuth 2.0 Keys</strong>. Also save the <strong>Bearer Token</strong> from <strong>App-Only Authentication</strong> for the same app. Keep these values private when they are issued.</p>
+
+
+
+<GuideImage src="/images/article/twitter/05.svg" alt="OAuth 2.0 Client ID and Client Secret are separate from the app-only Bearer Token." walkthroughTitle="OAuth 2.0 Client ID and Client Secret are separate from the app-only Bearer Token." walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>The <strong>API Key / API Key Secret</strong> shown at app creation are not the <strong>OAuth 2.0 Client ID / Client Secret</strong>. This guide uses OAuth 2.0 only.</p>
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-x-in-composio"><strong>Part 2: Connect X in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="create-a-custom-auth-config" title="Step 5: Create a custom auth config" actor="agent">
+
+<p>Use the product switcher to open Platform. In your <a href="https://platform.composio.dev/">Composio developer project</a>, open <strong>Auth Configs → Create</strong>. Search for <strong>Twitter</strong>, select the toolkit and enter a config name.</p>
+
+
+
+<GuideImage src="/images/article/twitter/06.svg" alt="Open Platform, create an auth config and select Twitter." walkthroughTitle="Open Platform, create an auth config and select Twitter." walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/twitter/07.svg" alt="Name the X OAuth auth config." walkthroughTitle="Name the X OAuth auth config." walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Use <strong>OAuth 2.0</strong>. Enter your app’s <strong>Client id</strong> and <strong>Client secret</strong>. Enter its app-only Bearer Token in <strong>Application Bearer Token</strong>. All three values must come from the same X app.</p>
+
+
+
+<GuideImage src="/images/article/twitter/08.svg" alt="Application Bearer Token, production callback and the three scopes for the read-only example." walkthroughTitle="Application Bearer Token, production callback and the three scopes for the read-only example." walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Keep <strong>Redirect URI</strong> identical to the callback registered in X.</p>
+
+</GuideStep>
+
+<GuideStep id="choose-scopes-for-your-workflow" title="Step 6: Choose scopes for your workflow" actor="agent">
+
+<p>Choose only the scopes needed by the tools you plan to use. The minimum scopes for the read-only profile and post example are <code>tweet.read</code> and <code>users.read</code>. Add <code>offline.access</code> if you need Composio to refresh access without another sign-in. Posting also needs <code>tweet.write</code>. Use <a href="https://docs.x.com/fundamentals/authentication/guides/v2-authentication-mapping">X’s endpoint-to-scope reference</a> for additional permissions required by your workflow.</p>
+
+<p>Remove preselected scopes you do not need, then select <strong>Create Auth Config</strong>. Changing a saved scope list does not update permissions on an existing connection; reconnect and review the new consent when your requirements change.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="authorize-your-x-account" title="Step 7: Authorize your X account" actor="manual">
+
+<p>Open the saved auth config and select <strong>Connect Account</strong>. Sign in to the X account you want to connect. Review the app name and requested permissions, then select <strong>Authorize app</strong> if they match your intended workflow.</p>
+
+
+
+<GuideImage src="/images/article/twitter/09.svg" alt="X consent for reading posts and profiles, with continued access." walkthroughTitle="X consent for reading posts and profiles, with continued access." walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="confirm-the-connection-is-active" title="Step 8: Confirm the connection is Active" actor="agent">
+
+<p>Return to the auth config and open <strong>Accounts</strong>. Confirm that the connected account shows <strong>Active</strong>. The auth config’s <strong>Enabled</strong> label alone does not confirm a connection.</p>
+
+
+
+<GuideImage src="/images/article/twitter/10.svg" alt="An existing custom X QA connection is marked Active in Composio." walkthroughTitle="An existing custom X QA connection is marked Active in Composio." walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="connection-troubleshooting">
+<h2 id="connection-troubleshooting">Connection troubleshooting</h2>
+
+
+<ul>
+
+<li>
+
+<p><strong>Invalid client:</strong> use the OAuth 2.0 Client ID and Client Secret from a confidential Web App or Automated App.</p>
+
+</li>
+
+<li>
+
+<p><strong>Callback mismatch:</strong> compare the complete production callback in X and Composio.</p>
+
+</li>
+
+<li>
+
+<p><strong>Missing refresh token:</strong> include <code>offline.access</code> and reconnect to grant it.</p>
+
+</li>
+
+<li>
+
+<p><strong>403 or client-not-enrolled:</strong> check the app’s project access and the endpoint’s access requirements in X. Successful OAuth does not guarantee access to every endpoint.</p>
+
+</li>
+
+<li>
+
+<p><strong>Credits or usage-limit error:</strong> review the account’s X usage and billing status. OAuth scopes do not replace API access or usage credits.</p>
+
+</li>
+
+</ul>
+
+</section>

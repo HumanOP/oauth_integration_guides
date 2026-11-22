@@ -13,7 +13,7 @@ const categories = [
 ];
 
 const popularSlugs = new Set([
-  'slack', 'slack_custom', 'notion', 'stripe', 'linear', 'hubspot', 'canva', 'github', 'outlook', 'microsoft_teams',
+  'slack', 'notion', 'stripe', 'linear', 'hubspot', 'canva', 'github', 'outlook', 'microsoft_teams',
 ]);
 
 const slugsByCategory = {
@@ -22,7 +22,7 @@ const slugsByCategory = {
     'monday', 'notion', 'one_drive', 'onenote', 'outlook', 'powerpoint', 'ticktick', 'trello', 'word', 'workday',
   ]),
   Communication: new Set([
-    'facebook', 'fathomai', 'gong', 'gorgias', 'linkedin', 'microsoft_teams', 'outlook', 'slack', 'slack_custom',
+    'facebook', 'fathomai', 'gong', 'gorgias', 'linkedin', 'microsoft_teams', 'outlook', 'slack',
     'telegram', 'twitter', 'youtube', 'zoom',
   ]),
   Creativity: new Set(['canva', 'facebook', 'twitter', 'youtube']),
@@ -34,7 +34,6 @@ const slugsByCategory = {
 
 const logoSlugOverrides = {
   fathomai: 'fathom',
-  slack_custom: 'slack',
 };
 
 // Some Composio logo API slugs resolve to the service's generic fallback.
@@ -46,10 +45,11 @@ const explicitLogoUrls = {
 };
 
 const methodDefinitions = [
-  { key: 'your-oauth', label: 'Your OAuth', accessibleLabel: 'Customer-owned OAuth', pattern: /your own OAuth app/i },
-  { key: 'managed-oauth', label: 'Managed OAuth', accessibleLabel: 'Composio-managed OAuth', pattern: /Composio-managed auth/i },
-  { key: 'api-key', label: 'API key', accessibleLabel: 'API key', pattern: /API key/i },
-  { key: 'bot-token', label: 'Bot token', accessibleLabel: 'Bot token', pattern: /bot token/i },
+  { key: 'your-oauth', label: 'Own app', description: 'Your own OAuth app', pattern: /your own OAuth app/i },
+  { key: 'managed-oauth', label: 'Managed', description: 'Composio managed OAuth app', pattern: /Composio[- ]managed (?:OAuth|auth)/i },
+  { key: 'api-key', label: 'API key', description: 'API key', pattern: /API key/i },
+  { key: 'bot-token', label: 'Bot token', description: 'Bot token', pattern: /bot token/i },
+  { key: 'personal-access-token', label: 'Personal token', description: 'Personal access token', pattern: /personal access token/i },
 ];
 
 function getProvider(title) {
@@ -62,61 +62,35 @@ function getInitials(name) {
   return name.replace(/[()]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 }
 
-function getMethodEntries(providerGuides) {
-  const methods = [];
-
-  for (const guide of providerGuides) {
-    const guideMethods = methodDefinitions.filter(({ pattern }) => pattern.test(guide.title));
-    const entries = guideMethods.length
-      ? guideMethods
-      : [{ key: 'setup-guide', label: 'Setup guide', accessibleLabel: 'Connection setup guide' }];
-
-    for (const method of entries) {
-      const entry = { ...method, href: guide.href };
-      if (!methods.some((item) => item.key === entry.key && item.href === entry.href)) methods.push(entry);
-    }
-  }
-
-  return methods;
-}
-
-const providerGroups = new Map();
-for (const guide of guides) {
-  const provider = getProvider(guide.title);
-  const key = provider.toLowerCase();
-  const group = providerGroups.get(key) || { provider, guides: [] };
-  group.guides.push(guide);
-  providerGroups.set(key, group);
-}
-
-const apps = [...providerGroups.values()].map((group) => {
-  const slugs = group.guides.map(({ slug }) => slug);
+const apps = guides.map((guide) => {
+  const { slug, title, authMethods } = guide;
+  const provider = getProvider(title);
   const appCategories = [];
 
-  if (slugs.some((slug) => popularSlugs.has(slug))) appCategories.push('Popular');
+  if (popularSlugs.has(slug)) appCategories.push('Popular');
   for (const category of categories) {
-    if (category === 'Popular' || category === 'All apps') continue;
-    if (slugs.some((slug) => slugsByCategory[category].has(slug))) appCategories.push(category);
+    if (slugsByCategory[category]?.has(slug)) appCategories.push(category);
   }
 
-  const primarySlug = slugs[0];
   return {
-    ...group,
-    slugs,
+    ...guide,
+    provider,
     categories: appCategories,
-    methods: getMethodEntries(group.guides),
-    logoUrl: getAuthLogo(group.provider)
-      || explicitLogoUrls[group.provider]
-      || `https://logos.composio.dev/api/${logoSlugOverrides[primarySlug] || primarySlug}`,
-    logoVariant: getAuthLogoVariant(group.provider),
+    methods: methodDefinitions.filter(({ key, pattern }) =>
+      authMethods ? authMethods.includes(key) : pattern.test(title),
+    ),
+    logoUrl: getAuthLogo(provider)
+      || explicitLogoUrls[provider]
+      || `https://logos.composio.dev/api/${logoSlugOverrides[slug] || slug}`,
+    logoVariant: getAuthLogoVariant(provider),
   };
 });
 
 const popularOrder = ['slack', 'notion', 'stripe', 'linear', 'hubspot', 'canva', 'linkedin', 'twitter', 'facebook', 'github'];
 const orderByProvider = new Map(popularOrder.map((slug, index) => [slug, index]));
 apps.sort((a, b) => {
-  const aOrder = Math.min(...a.slugs.map((slug) => orderByProvider.get(slug) ?? Number.MAX_SAFE_INTEGER));
-  const bOrder = Math.min(...b.slugs.map((slug) => orderByProvider.get(slug) ?? Number.MAX_SAFE_INTEGER));
+  const aOrder = orderByProvider.get(a.slug) ?? Number.MAX_SAFE_INTEGER;
+  const bOrder = orderByProvider.get(b.slug) ?? Number.MAX_SAFE_INTEGER;
   if (aOrder !== bOrder) return aOrder - bOrder;
   return a.provider.localeCompare(b.provider);
 });
@@ -138,38 +112,58 @@ const popularApps = new Set(apps.filter((app) => app.categories.includes('Popula
     ))}
   </nav>
 
+  <dl class="auth-guide-method-key" aria-label="OAuth method labels">
+    {methodDefinitions.filter(({ key }) => key === 'your-oauth' || key === 'managed-oauth')
+      .map(({ label, description }) => (
+        <div class="auth-guide-method-key__entry">
+          <dt class="auth-app-method">{label}</dt>
+          <dd>{description}</dd>
+        </div>
+      ))}
+  </dl>
+
   <div class="auth-app-grid" data-guide-list role="list" aria-label="Available app setup guides">
     {apps.map((app) => (
       <article
         class="auth-app-card"
         role="listitem"
         data-guide-row
-        data-guide-title={app.guides.map(({ title }) => title).join(' | ')}
-        data-guide-targets={JSON.stringify(app.guides.map(({ title, href }) => ({ title, href })))}
+        data-guide-title={app.title}
+        data-guide-targets={JSON.stringify([{ title: app.title, href: app.href }])}
         data-guide-provider={app.provider}
-        data-guide-slugs={JSON.stringify(app.slugs)}
+        data-guide-slugs={JSON.stringify([app.slug])}
         data-guide-categories={JSON.stringify(app.categories)}
         hidden={!popularApps.has(app)}
       >
-        <span class:list={['auth-logo-tile', app.logoVariant && `auth-logo-tile--${app.logoVariant}`, 'auth-app-card__icon']} aria-hidden="true">
-          <img data-app-logo src={app.logoUrl} alt="" loading="lazy" />
-          <span data-app-logo-fallback hidden>{getInitials(app.provider)}</span>
-        </span>
-        <span class="auth-app-card__content">
-          <span class="auth-app-card__name">{app.provider}</span>
-          <span class="auth-app-card__methods" aria-label={`Available connection methods for ${app.provider}`}>
-            {app.methods.map((method) => (
-              <a
-                class="auth-app-method"
-                href={method.href}
-                aria-label={`Open ${method.accessibleLabel} guide for ${app.provider}`}
-                title={method.accessibleLabel}
-              >
-                {method.label}
-              </a>
-            ))}
+        <a
+          class="auth-app-card__link"
+          href={app.href}
+          aria-labelledby={`app-name-${app.slug}`}
+          aria-describedby={app.methods.length ? `app-methods-${app.slug}` : undefined}
+        >
+          <span class:list={['auth-logo-tile', app.logoVariant && `auth-logo-tile--${app.logoVariant}`, 'auth-app-card__icon']} aria-hidden="true">
+            <img data-app-logo src={app.logoUrl} alt="" loading="lazy" />
+            <span data-app-logo-fallback hidden>{getInitials(app.provider)}</span>
           </span>
-        </span>
+          <span class="auth-app-card__content">
+            <span class="auth-app-card__name" id={`app-name-${app.slug}`}>{app.provider}</span>
+            {app.methods.length > 0 && (
+              <span class="auth-app-card__methods">
+                <span class="auth-app-card__description" id={`app-methods-${app.slug}`}>
+                  Guide covers {app.methods.map(({ description }) => description).join(', ')}
+                </span>
+                {app.methods.slice(0, 2).map(({ label }, index) => (
+                  <span class="auth-app-card__method-row" aria-hidden="true">
+                    <span class="auth-app-method">{label}</span>
+                    {index === 1 && app.methods.length > 2 && (
+                      <span class="auth-app-method">+{app.methods.length - 2}</span>
+                    )}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+        </a>
       </article>
     ))}
     <p class="auth-app-grid__empty" data-no-guide-results role="status" aria-live="polite" hidden>No matching apps found.</p>

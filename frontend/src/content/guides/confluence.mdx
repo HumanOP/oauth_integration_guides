@@ -1,6 +1,534 @@
 ---
-title: "How to connect Confluence to Composio with your own OAuth app"
+title: How to connect Confluence to Composio with your own OAuth app
 order: 11
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 5
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "confluence-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an Atlassian Developer Account",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/confluence"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "2",
+          "title": "Create an Atlassian Application",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/confluence"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure Authorization with Callback URL",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/confluence"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Configure Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/confluence"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Copy the OAuth Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/confluence"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Create the auth config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 13,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/confluence"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Test Confluence Connection (Optional)",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/confluence"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "appliesWhen": "Optional step"
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I will share the process for customising the Confluence auth config. So, let's begin.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Confluence to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/confluence/01.svg", alt: "Create an Atlassian Application — screenshot 1", title: "Create an Atlassian Application", actor: "agent" },
+    { image: "/images/article/confluence/02.svg", alt: "Create an Atlassian Application — screenshot 2", title: "Create an Atlassian Application", actor: "agent" },
+    { image: "/images/article/confluence/03.svg", alt: "Configure Authorization with Callback URL — screenshot 1", title: "Configure Authorization with Callback URL", actor: "agent" },
+    { image: "/images/article/confluence/04.svg", alt: "Configure Authorization with Callback URL — screenshot 2", title: "Configure Authorization with Callback URL", actor: "agent" },
+    { image: "/images/article/confluence/05.svg", alt: "Configure Scopes — screenshot 1", title: "Configure Scopes", actor: "agent" },
+    { image: "/images/article/confluence/06.svg", alt: "Configure Scopes — screenshot 2", title: "Configure Scopes", actor: "agent" },
+    { image: "/images/article/confluence/07.svg", alt: "Copy the OAuth Credentials — screenshot 1", title: "Copy the OAuth Credentials", actor: "agent" },
+    { image: "/images/article/confluence/08.svg", alt: "Create the auth config in Composio — screenshot 1", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/confluence/09.svg", alt: "Create the auth config in Composio — screenshot 2", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/confluence/10.svg", alt: "Create the auth config in Composio — screenshot 3", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/confluence/11.svg", alt: "Create the auth config in Composio — screenshot 4", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/confluence/12.svg", alt: "Create the auth config in Composio — screenshot 5", title: "Create the auth config in Composio", actor: "agent" },
+    { image: "/images/article/confluence/13.svg", alt: "Test Confluence Connection (Optional) — screenshot 1", title: "Test Confluence Connection (Optional)", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-confluence"><strong>Setting Up Confluence</strong></p>
+
+<p>In this section, we’ll walk through setting up Confluence and creating a developer account.</p>
+
+
+<blockquote>
+
+<p>💁 <strong>NOTE:</strong> If you already have a developer account and access to the Client ID and Client Secret, you can skip this section.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-atlassian-developer-account" title="Step 1: Create an Atlassian Developer Account" actor="agent">
+
+<p>Visit the <a href="https://developer.atlassian.com/console">Atlassian developer portal</a> and create a new developer account.</p>
+
+<p>A developer account is required because you’ll need to create a new app, which must be linked to a developer account in order to work with the Confluence API.</p>
+
+
+<blockquote>
+
+<p>💁 <strong>NOTE:</strong> If you don't plan to use your own custom developer credentials, you can skip this entire section.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-an-atlassian-application" title="Step 2: Create an Atlassian Application" actor="agent">
+
+<p>Now, head over to the <a href="https://developer.atlassian.com/console/myapps">Atlassian Apps Console</a> and create an application of the <strong>OAuth 2.0 Integration</strong> type.</p>
+
+
+
+<GuideImage src="/images/article/confluence/01.svg" alt="Create an Atlassian Application — screenshot 1" walkthroughTitle="Create an Atlassian Application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>In the next section, name your application as you want and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/confluence/02.svg" alt="Create an Atlassian Application — screenshot 2" walkthroughTitle="Create an Atlassian Application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-authorization-with-callback-url" title="Step 3: Configure Authorization with Callback URL" actor="agent">
+
+<p>Next, go to the <strong>Authorization</strong> tab in the left sidebar and click <strong>Configure</strong>. This will allow us to set up the Callback URL, which, in our case, will be Composio's.</p>
+
+
+
+<GuideImage src="/images/article/confluence/03.svg" alt="Configure Authorization with Callback URL — screenshot 1" walkthroughTitle="Configure Authorization with Callback URL" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>There, you'll see an input field to add Composio's Callback URL. Enter the following URL and click on ”<strong>save changes</strong>”:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/confluence/04.svg" alt="Configure Authorization with Callback URL — screenshot 2" walkthroughTitle="Configure Authorization with Callback URL" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>That's all the setup needed for the <strong>Authorization</strong> tab. Now, we just need to configure the application's scopes.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-configure-scopes" title="Step 4: Configure Scopes" actor="agent">
+
+<p>Configuring scopes in Confluence can be a bit tricky. To identify the exact names of the scopes you'll be working with, I suggest this method to make it easier to select each one.</p>
+
+<p>Here are all the default scopes Composio supports for Confluence:</p>
+
+
+
+<CodeBlock language="text" code={"read:content:confluence, read:content-details:confluence, write:content:confluence, delete:content:confluence, read:space-details:confluence, read:analytics.content:confluence, read:audit-log:confluence, write:audit-log:confluence, read:configuration:confluence, write:configuration:confluence, read:page:confluence, write:page:confluence, delete:page:confluence, read:blogpost:confluence, write:blogpost:confluence, delete:blogpost:confluence, read:whiteboard:confluence, write:whiteboard:confluence, delete:whiteboard:confluence, read:database:confluence, write:database:confluence, delete:database:confluence, read:embed:confluence, write:embed:confluence, delete:embed:confluence, read:folder:confluence, write:folder:confluence, delete:folder:confluence, read:custom-content:confluence, write:custom-content:confluence, delete:custom-content:confluence, read:attachment:confluence, write:attachment:confluence, delete:attachment:confluence, read:comment:confluence, write:comment:confluence, delete:comment:confluence, read:template:confluence, write:template:confluence, read:label:confluence, write:label:confluence, read:content.permission:confluence, read:content.property:confluence, write:content.property:confluence, read:content.restriction:confluence, write:content.restriction:confluence, read:content.metadata:confluence, read:watcher:confluence, write:watcher:confluence, read:group:confluence, write:group:confluence, read:inlinetask:confluence, write:inlinetask:confluence, read:relation:confluence, write:relation:confluence, read:space:confluence, write:space:confluence, delete:space:confluence, read:space.permission:confluence, write:space.permission:confluence, read:space.property:confluence, write:space.property:confluence, read:user.property:confluence, write:user.property:confluence, read:space.setting:confluence, write:space.setting:confluence, read:user:confluence, read:task:confluence, write:task:confluence, offline_access"} />
+
+
+
+
+<blockquote>
+
+<p>This is a lot to look at in one line. I suggest you check out the scopes properly in the <strong>Manage Auth Config</strong> tab once we set up the auth config for Confluence inside Composio in the next section.</p>
+
+</blockquote>
+
+
+<p>Identify all the scopes you'll need in your workflow and keep a note of them.</p>
+
+<p>Now, head back to the <a href="https://developer.atlassian.com/console/myapps">Atlassian Apps Console</a> and click on the <strong>Permissions</strong> tab in the left sidebar.</p>
+
+<p>Then you will see a page listing all the Atlassian APIs, as shown in the image below. From there, click the <strong>“Add”</strong> button next to the <strong>Confluence API</strong>, and then proceed to configure the required scopes.</p>
+
+
+
+<GuideImage src="/images/article/confluence/05.svg" alt="Configure Scopes — screenshot 1" walkthroughTitle="Configure Scopes" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/confluence/06.svg" alt="Configure Scopes — screenshot 2" walkthroughTitle="Configure Scopes" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>You'll mostly be configuring these scopes inside the <strong>User Identity API</strong> and the <strong>Confluence API</strong>. Click configure and tick the Classic or the Granular scopes that you plan on using from above.</p>
+
+<p>Check the ones you need and click <strong>Save</strong>.</p>
+
+</GuideStep>
+
+<GuideStep id="step-5-copy-the-oauth-credentials" title="Step 5: Copy the OAuth Credentials" actor="agent">
+
+<p>Finally, head over to the <strong>Settings</strong> tab, and just a little below, you'll find the Client ID and Client Secret in the <strong>Authentication Details</strong> section.</p>
+
+<p>Copy these as we will need them when setting up Composio (with custom developer credentials).</p>
+
+
+
+<GuideImage src="/images/article/confluence/07.svg" alt="Copy the OAuth Credentials — screenshot 1" walkthroughTitle="Copy the OAuth Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="create-the-auth-config-in-composio" title="Step 6: Create the auth config in Composio" actor="agent">
+
+<p>With your OAuth2 credentials ready, navigate to the <a href="https://platform.composio.dev">Composio dashboard</a> for your project to configure Confluence authentication settings.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available. </p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/confluence/08.svg" alt="Create the auth config in Composio — screenshot 1" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>In the sidebar that opens, choose <strong>Confluence</strong> for the toolkit. Ensure that the authentication method is set to <strong>OAuth2</strong>, as Confluence also supports another authentication method (API Key).</p>
+
+
+<ol>
+
+<li>
+
+<p>Here we are interested in setting up our own custom developer credentials with our defined scopes, so to do that, enable <strong>Use your own developer credentials</strong>.</p>
+
+</li>
+
+</ol>
+
+
+<p>Now, in the respective fields, paste in the credentials you just copied from the Atlassian dashboard.</p>
+
+
+
+<GuideImage src="/images/article/confluence/09.svg" alt="Create the auth config in Composio — screenshot 2" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p>💁 <strong>NOTE:</strong> If you don't care about setting up your own credentials and are fine with the defaults, just continue auth config creation without turning on <strong>Use your own developer credentials</strong>.</p>
+
+</blockquote>
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Confluence Auth Config,</strong> and the auth config should be created successfully.</p>
+
+</li>
+
+<li>
+
+<p>Once that's done, click <strong>Connect Account,</strong> and it will prompt you for your Confluence subdomain.</p>
+
+</li>
+
+</ol>
+
+
+<p>For this, visit your Confluence profile, and the URL should look something like this:</p>
+
+
+
+<CodeBlock language="text" code={"https://<subdomain>.atlassian.net"} />
+
+
+
+<p>The subdomain is what you'll need to enter here.</p>
+
+
+
+<GuideImage src="/images/article/confluence/10.svg" alt="Create the auth config in Composio — screenshot 3" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>If you chose to use custom credentials but didn't specify the relevant scopes, you will encounter this <strong>Something went wrong</strong> error.</p>
+
+
+
+<GuideImage src="/images/article/confluence/11.svg" alt="Create the auth config in Composio — screenshot 4" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>If everything goes well, Composio can access your Confluence account and the configurations you've set up in the Confluence scopes.</p>
+
+<p>If you want to limit the scopes from the Composio end, you can do so by heading over to the <strong>Manage Auth Config</strong> tab and removing all the scopes that you don't need.</p>
+
+
+
+<GuideImage src="/images/article/confluence/12.svg" alt="Create the auth config in Composio — screenshot 5" walkthroughTitle="Create the auth config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<p>Your custom Confluence auth config is now ready to go! 🚀</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="test-confluence-connection-optional" title="Step 7: Test Confluence Connection (Optional)" actor="agent">
+
+<p>Composio recently added support for Playground, where you can test the connection and how the tools would work with an agent.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your Confluence Auth Config.</p>
+
+</li>
+
+<li>
+
+<p>Click on the <strong>Playground</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Once you're there, try asking some related prompts, and if you did everything correctly, Composio should be able to access the details.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/confluence/13.svg" alt="Test Confluence Connection (Optional) — screenshot 1" walkthroughTitle="Test Confluence Connection (Optional)" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>And that's it! You're all set to go with Confluence! 🎉</p>
+
+</GuideStep>
+
+</div>
+</section>

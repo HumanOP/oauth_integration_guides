@@ -1,6 +1,927 @@
 ---
-title: "How to connect DocuSign to Composio with your own OAuth app"
+title: How to connect DocuSign to Composio with your own OAuth app
 order: 51
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 9
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: setup-complete
+    label: SETUP COMPLETE
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "docusign-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Open the DocuSign Home Dashboard",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Open the DocuSign Admin Panel",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Navigate to Apps and Keys",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "View Account Information and Add an Integration Key",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Name Your App and Create It",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Copy the Integration Key and Set Integration Type",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Configure Authentication - User Application",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Generate and Copy the Secret Key",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "9",
+          "title": "Add the Composio Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "10",
+          "title": "Configure CORS and Save the App",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "11",
+          "title": "Confirm the App is Listed and Ready",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "12",
+          "title": "Create the DocuSign Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "13",
+          "title": "Fill In the Composio Auth Config Form",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "14",
+          "title": "Set the Correct Authorisation URL",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "15",
+          "title": "Connect a User Account",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "16",
+          "title": "Review Permissions and Allow Access",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "17",
+          "title": "Verify the Active Connection in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/docusign"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>A complete step-by-step walkthrough for creating a DocuSign Integration Key, configuring OAuth 2.0 authentication, and connecting it to Composio with your own developer credentials. </p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect DocuSign to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/docusign/01.svg", alt: "Open the DocuSign Home Dashboard — screenshot 1", title: "Open the DocuSign Home Dashboard", actor: "agent" },
+    { image: "/images/article/docusign/02.svg", alt: "Open the DocuSign Admin Panel — screenshot 1", title: "Open the DocuSign Admin Panel", actor: "agent" },
+    { image: "/images/article/docusign/03.svg", alt: "Navigate to Apps and Keys — screenshot 1", title: "Navigate to Apps and Keys", actor: "agent" },
+    { image: "/images/article/docusign/04.svg", alt: "View Account Information and Add an Integration Key — screenshot 1", title: "View Account Information and Add an Integration Key", actor: "agent" },
+    { image: "/images/article/docusign/05.svg", alt: "Name Your App and Create It — screenshot 1", title: "Name Your App and Create It", actor: "agent" },
+    { image: "/images/article/docusign/06.svg", alt: "Copy the Integration Key and Set Integration Type — screenshot 1", title: "Copy the Integration Key and Set Integration Type", actor: "agent" },
+    { image: "/images/article/docusign/07.svg", alt: "Configure Authentication - User Application — screenshot 1", title: "Configure Authentication - User Application", actor: "agent" },
+    { image: "/images/article/docusign/08.svg", alt: "Generate and Copy the Secret Key — screenshot 1", title: "Generate and Copy the Secret Key", actor: "agent" },
+    { image: "/images/article/docusign/09.svg", alt: "Add the Composio Redirect URI — screenshot 1", title: "Add the Composio Redirect URI", actor: "agent" },
+    { image: "/images/article/docusign/10.svg", alt: "Configure CORS and Save the App — screenshot 1", title: "Configure CORS and Save the App", actor: "agent" },
+    { image: "/images/article/docusign/11.svg", alt: "Confirm the App is Listed and Ready — screenshot 1", title: "Confirm the App is Listed and Ready", actor: "agent" },
+    { image: "/images/article/docusign/12.svg", alt: "Create the DocuSign Auth Config in Composio — screenshot 1", title: "Create the DocuSign Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/docusign/13.svg", alt: "Create the DocuSign Auth Config in Composio — screenshot 2", title: "Create the DocuSign Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/docusign/14.svg", alt: "Fill In the Composio Auth Config Form — screenshot 1", title: "Fill In the Composio Auth Config Form", actor: "agent" },
+    { image: "/images/article/docusign/15.svg", alt: "Set the Correct Authorisation URL — screenshot 1", title: "Set the Correct Authorisation URL", actor: "agent" },
+    { image: "/images/article/docusign/16.svg", alt: "Connect a User Account — screenshot 1", title: "Connect a User Account", actor: "agent" },
+    { image: "/images/article/docusign/17.svg", alt: "Review Permissions and Allow Access — screenshot 1", title: "Review Permissions and Allow Access", actor: "agent" },
+    { image: "/images/article/docusign/18.svg", alt: "Verify the Active Connection in Composio — screenshot 1", title: "Verify the Active Connection in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="overview"><strong>Overview</strong></p>
+
+<p>This guide walks you through the complete process of creating a DocuSign Integration Key (OAuth 2.0 app) in the DocuSign Developer Console and wiring it into Composio using your own developer credentials. By the end, you will have a registered DocuSign app, a Composio Auth Config backed by that Integration Key, and a live connected account ready for agents or automations.</p>
+
+<p id="what-you-will-set-up"><strong>What You Will Set Up</strong></p>
+
+
+<ul>
+
+<li>
+
+<p>Navigate to the DocuSign Admin panel and open Apps and Keys.</p>
+
+</li>
+
+<li>
+
+<p>Create a new Integration Key (OAuth app) named after the app.</p>
+
+</li>
+
+<li>
+
+<p>Configure the Integration Type as Public integration.</p>
+
+</li>
+
+<li>
+
+<p>Set up User Application authentication with a Secret Key.</p>
+
+</li>
+
+<li>
+
+<p>Add the Composio Redirect URI in Additional Settings.</p>
+
+</li>
+
+<li>
+
+<p>Copy the Integration Key (Client ID) and Secret Key.</p>
+
+</li>
+
+<li>
+
+<p>Create a DocuSign Auth Config in Composio using OAuth2.</p>
+
+</li>
+
+<li>
+
+<p>Connect a user account and approve the DocuSign consent screen.</p>
+
+</li>
+
+</ul>
+
+
+
+<blockquote>
+
+<p><strong>TERMINOLOGY</strong> DocuSign uses the term Integration Key for what other platforms call a Client ID. Throughout this guide, Integration Key and Client ID are used interchangeably - they refer to the same value you will paste into Composio as the Client ID.</p>
+
+</blockquote>
+
+
+
+<blockquote>
+
+<p><strong>PREREQUISITES</strong> Before you start: Make sure you have a DocuSign developer account (free at developers.docusign.com), access to your Composio project, and a browser available to complete the OAuth consent flow. The DocuSign Developer environment uses account-d.docusign.com - this is separate from production (account.docusign.com).</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="1-open-the-docusign-home-dashboard" title="Step 1: Open the DocuSign Home Dashboard" actor="agent">
+
+<p>Sign in to your DocuSign account at app.docusign.com. You will land on the Home dashboard showing your agreement activity summary. From here, navigate to the <strong>Admin</strong> section using the top navigation bar.</p>
+
+
+
+<GuideImage src="/images/article/docusign/01.svg" alt="Open the DocuSign Home Dashboard — screenshot 1" walkthroughTitle="Open the DocuSign Home Dashboard" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Sign or get signatures</p>
+
+<p>The DocuSign Home dashboard - click Admin in the top navigation bar.</p>
+
+
+<blockquote>
+
+<p>PERMISSION NOTE The Admin menu item is only visible to users with Administrator privileges on the DocuSign account. If you do not see it, contact your DocuSign account owner to grant you the Admin role before proceeding.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="2-open-the-docusign-admin-panel" title="Step 2: Open the DocuSign Admin Panel" actor="agent">
+
+<p>Clicking <strong>Admin</strong> opens the DocuSign Admin panel. The left sidebar shows all account management sections, including Account, Users and Groups, Integrations, Agreement Actions, and Auditing. You can see the account name and Account ID at the top of the sidebar.</p>
+
+
+
+<GuideImage src="/images/article/docusign/02.svg" alt="Open the DocuSign Admin Panel — screenshot 1" walkthroughTitle="Open the DocuSign Admin Panel" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>The Admin panel also shows useful prompts, such as setting user permissions and enabling DocuSign Admin for your organisation. For the OAuth app setup, you need the <strong>Integrations</strong> section in the sidebar.</p>
+
+</GuideStep>
+
+<GuideStep id="3-navigate-to-apps-and-keys" title="Step 3: Navigate to Apps and Keys" actor="agent">
+
+<p>In the left sidebar, scroll down to the <strong>INTEGRATIONS</strong> section. You will see App Center, Connect, <strong>Apps and Keys</strong>, API Usage Center, CORS, and Payments. Click <strong>Apps and Keys</strong> - this is where DocuSign Integration Keys (OAuth apps) are created and managed.</p>
+
+
+
+<GuideImage src="/images/article/docusign/03.svg" alt="Navigate to Apps and Keys — screenshot 1" walkthroughTitle="Navigate to Apps and Keys" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Scroll the Admin sidebar to INTEGRATIONS and click Apps and Keys.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE</strong> Do not confuse Apps and Keys with the App Center. The App Center lists third-party apps available for your DocuSign account, while Apps and Keys is where you create your own integration credentials for the DocuSign API.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="4-view-account-information-and-add-an-integration-key" title="Step 4: View Account Information and Add an Integration Key" actor="agent">
+
+<p>The <strong>Apps and Keys</strong> page shows your account’s API credentials at the top: User ID, API Account ID, and Account Base URI. These are useful reference values if you need to make direct API calls. Below that, the <strong>Apps and Integration Keys</strong> section lists all your registered apps. Since this is a fresh setup, it will show ‘No Integration Keys found’. Click <strong>Add App and Integration Key</strong> to begin.</p>
+
+
+
+<GuideImage src="/images/article/docusign/04.svg" alt="View Account Information and Add an Integration Key — screenshot 1" walkthroughTitle="View Account Information and Add an Integration Key" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="5-name-your-app-and-create-it" title="Step 5: Name Your App and Create It" actor="agent">
+
+<p>A modal dialogue appears asking for the <strong>App Name</strong>. Enter a clear, descriptive name that identifies this as your Composio connector. The example uses <strong>composio-docusign-connector</strong>. Then click <strong>Create App.</strong></p>
+
+
+
+<GuideImage src="/images/article/docusign/05.svg" alt="Name Your App and Create It — screenshot 1" walkthroughTitle="Name Your App and Create It" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Enter the app name in the Add Integration Key modal and click Create App.</p>
+
+
+<blockquote>
+
+<p>NAMING TIP: Choose a name that clearly identifies the purpose of the integration. This name is shown to users on the OAuth consent screen when they authorize access, so it should be recognizable and professional. You can change it later from the app settings.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="6-copy-the-integration-key-and-set-integration-type" title="Step 6: Copy the Integration Key and Set Integration Type" actor="agent">
+
+<p>After creating the app, DocuSign opens the app configuration page. At the top under General Info, you will see the <strong>Integration Key</strong> - a UUID that acts as your Client ID. Copy this value now and keep it safe; you will need it for Composio.</p>
+
+
+
+<GuideImage src="/images/article/docusign/06.svg" alt="Copy the Integration Key and Set Integration Type — screenshot 1" walkthroughTitle="Copy the Integration Key and Set Integration Type" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p id="integration-type"><strong>Integration Type</strong></p>
+
+</GuideStep>
+
+<GuideStep id="7-configure-authentication-user-application" title="Step 7: Configure Authentication - User Application" actor="agent">
+
+<p>Scroll down to the <strong>Authentication</strong> section. Under <strong>User Application</strong>, DocuSign asks: Is your application able to securely store a client secret? Select Yes. This tells DocuSign your app is a confidential client that can safely store credentials server-side, which enables the <strong>Authorisation Code Grant</strong> flow - the standard OAuth 2.0 flow used by Composio.</p>
+
+
+
+<GuideImage src="/images/article/docusign/07.svg" alt="Configure Authentication - User Application — screenshot 1" walkthroughTitle="Configure Authentication - User Application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>After selecting Yes, DocuSign confirms the <strong>Authentication Method for your App is Authorization Code Gran</strong>t. You will also see an option to enable <strong>the Require Proof Key for Code Exchange (PKCE) setting</strong>, which DocuSign recommends for additional security. For the standard Composio flow, PKCE can be left unchecked unless your Composio setup explicitly requires it.</p>
+
+
+<blockquote>
+
+<p>AUTH FLOW: Authorization Code Grant is the OAuth 2.0 flow where each user logs in individually and gives one-time consent for the app to use their account. This is the correct flow for Composio’s user-level connection model.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="8-generate-and-copy-the-secret-key" title="Step 8: Generate and Copy the Secret Key" actor="agent">
+
+<p>Under <strong>Secret Keys</strong>, click <strong>+ Add Secret Key</strong>. DocuSign generates a client secret and displays it immediately. Copy this secret key right away - DocuSign will mask it after you navigate away.</p>
+
+
+
+<GuideImage src="/images/article/docusign/08.svg" alt="Generate and Copy the Secret Key — screenshot 1" walkthroughTitle="Generate and Copy the Secret Key" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p>CRITICAL SECURITY NOTE Security: The Secret Key is shown only once in plain text. After you navigate away from this page, DocuSign masks the secret permanently. Copy it now and store it in a secure location - a password manager, secrets vault, or encrypted environment variable. If you lose it, you must generate a new secret key and update your Composio Auth Config.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="9-add-the-composio-redirect-uri" title="Step 9: Add the Composio Redirect URI" actor="agent">
+
+<p>Scroll further down to <strong>Additional Settings</strong>. Under <strong>Redirect URIs</strong>, click <strong>+ Add URI</strong> and enter the Composio OAuth callback URL. DocuSign will only redirect users to URLs saved here after they authorize the app.</p>
+
+
+
+<GuideImage src="/images/article/docusign/09.svg" alt="Add the Composio Redirect URI — screenshot 1" walkthroughTitle="Add the Composio Redirect URI" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p id="composio-redirect-uri"><strong>Composio Redirect URI:</strong></p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+<blockquote>
+
+<p>IMPORTANT - URL VERSION Always verify the redirect URI displayed in your current Composio Auth Config form - it may differ from older documentation. Copy the exact value from your Composio dashboard and paste it here. The URI in DocuSign must match character-for-character with what Composio sends during the OAuth flow.</p>
+
+</blockquote>
+
+
+<p>You can also optionally add your Privacy Policy and Terms of Use URLs in the corresponding fields; these are shown to users on the consent screen.</p>
+
+</GuideStep>
+
+<GuideStep id="10-configure-cors-and-save-the-app" title="Step 10: Configure CORS and Save the App" actor="agent">
+
+<p>Continue scrolling to the CORS Configuration section. CORS settings control which origin URLs are permitted to make API calls from the browser. For a standard Composio server-side integration, you do not need to add origin URLs unless you are building a browser-based frontend. The Allowed HTTP Methods section shows GET, POST, PUT, DELETE, and HEAD - leave these at their defaults. Click Save to finalise the app.</p>
+
+
+
+<GuideImage src="/images/article/docusign/10.svg" alt="Configure CORS and Save the App — screenshot 1" walkthroughTitle="Configure CORS and Save the App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<blockquote>
+
+<p>ENVIRONMENT NOTE After saving, your app will show Environment: Development and Go Live Status: Ready to Submit. For Composio integration with the DocuSign developer/demo environment, the Development environment is sufficient. You only need to promote to production when you are ready to use real DocuSign accounts.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="11-confirm-the-app-is-listed-and-ready" title="Step 11: Confirm the App is Listed and Ready" actor="agent">
+
+<p>After saving, DocuSign returns you to the Apps and Keys page. Your new app <strong>composio-docusign-connector</strong> now appears in the list with its Integration Key, Environment (Development), and Go Live Status. The status <strong>Ready to Submit</strong> means the app is fully configured and ready to use.</p>
+
+
+
+<GuideImage src="/images/article/docusign/11.svg" alt="Confirm the App is Listed and Ready — screenshot 1" walkthroughTitle="Confirm the App is Listed and Ready" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="12-create-the-docusign-auth-config-in-composio" title="Step 12: Create the DocuSign Auth Config in Composio" actor="agent">
+
+<p>Switch to your Composio dashboard. Navigate to <strong>Auth Configs</strong> and click <strong>+ Create Auth Config</strong>. In the search drawer, type docusign and select** DocuSign** with the OAUTH2 badge.</p>
+
+
+
+<GuideImage src="/images/article/docusign/12.svg" alt="Create the DocuSign Auth Config in Composio — screenshot 1" walkthroughTitle="Create the DocuSign Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>The Composio Auth Configs page - click Create Auth Config.</p>
+
+
+
+<GuideImage src="/images/article/docusign/13.svg" alt="Create the DocuSign Auth Config in Composio — screenshot 2" walkthroughTitle="Create the DocuSign Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Search for ‘docus’ and select DocuSign (OAUTH2) from the drawer.</p>
+
+</GuideStep>
+
+<GuideStep id="13-fill-in-the-composio-auth-config-form" title="Step 13: Fill In the Composio Auth Config Form" actor="agent">
+
+<p>The DocuSign Auth Config form opens in a side panel. Fill in each field using the credentials you collected from DocuSign.</p>
+
+
+
+<GuideImage src="/images/article/docusign/14.svg" alt="Fill In the Composio Auth Config Form — screenshot 1" walkthroughTitle="Fill In the Composio Auth Config Form" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>The Composio DocuSign Auth Config form — enter your Integration Key and Secret Key.</p>
+
+</GuideStep>
+
+<GuideStep id="14-set-the-correct-authorisation-url" title="Step 14: Set the Correct Authorisation URL" actor="agent">
+
+<p>One field unique to the DocuSign Auth Config is the Authorisation URL. DocuSign has separate development and production environments, each with its own OAuth endpoint. You must enter the URL that matches the environment in which your DocuSign app is registered.</p>
+
+
+
+<GuideImage src="/images/article/docusign/15.svg" alt="Set the Correct Authorisation URL — screenshot 1" walkthroughTitle="Set the Correct Authorisation URL" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>The Authorization URL field - use account-d.docusign.com for the developer environment.</p>
+
+
+<blockquote>
+
+<p>DEV vs PRODUCTION: The screenshots in this guide use account-d.docusign.com (developer environment). When you are ready to go live with real users and real documents, create a separate Composio Auth Config pointing to account.docusign.com with your production Integration Key.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="15-connect-a-user-account" title="Step 15: Connect a User Account" actor="agent">
+
+<p>After saving the Auth Config, open it in Composio and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/docusign/16.svg" alt="Connect a User Account — screenshot 1" walkthroughTitle="Connect a User Account" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="16-review-permissions-and-allow-access" title="Step 16: Review Permissions and Allow Access" actor="agent">
+
+<p>Composio redirects the user to DocuSign’s OAuth consent screen. This screen displays your app name (composio-docusign-connector) and the permissions being requested:</p>
+
+
+<ul>
+
+<li>
+
+<p>This application will be permitted to request access to your account without your presence.</p>
+
+</li>
+
+<li>
+
+<p>Create and send envelopes. Obtain links for starting signing sessions.</p>
+
+</li>
+
+</ul>
+
+
+<p>Review the permissions carefully, then click <strong>Allow Access</strong> to complete the connection.</p>
+
+
+
+<GuideImage src="/images/article/docusign/17.svg" alt="Review Permissions and Allow Access — screenshot 1" walkthroughTitle="Review Permissions and Allow Access" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>The DocuSign consent screen - click Allow Access to authorize the connection.</p>
+
+
+<blockquote>
+
+<p>CONSENT SCREEN NOTE: The consent screen note states: The application you are connecting to is not provided by Docusign, Inc. This is expected - it means the app is a third-party integration (your Composio connector), not a DocuSign first-party app. This is normal and safe to accept.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="17-verify-the-active-connection-in-composio" title="Step 17: Verify the Active Connection in Composio" actor="agent">
+
+<p>After clicking Allow Access, DocuSign redirects back through the Composio callback URL and the connection is established. In Composio, the Auth Config’s <strong>Connected Accounts</strong> tab now shows your connection with status <strong>ACTIVE.</strong></p>
+
+
+
+<GuideImage src="/images/article/docusign/18.svg" alt="Verify the Active Connection in Composio — screenshot 1" walkthroughTitle="Verify the Active Connection in Composio" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p>Confirm the following before using the connection:</p>
+
+
+<ul>
+
+<li>
+
+<p>The Account ID appears in the Connected Accounts list with status ACTIVE.</p>
+
+</li>
+
+<li>
+
+<p>The Authentication Method on the right panel shows OAUTH2.</p>
+
+</li>
+
+<li>
+
+<p>The Toolkit Slug shows DOCUSIGN.</p>
+
+</li>
+
+<li>
+
+<p>Note the Auth Config ID (e.g., ac_DzodcWdwEhKU) for use in SDK code or API calls.</p>
+
+</li>
+
+</ul>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="setup-complete">
+<h2 id="setup-complete">SETUP COMPLETE</h2>
+
+<p>Your DocuSign Integration Key is now fully connected to Composio. If you ever rotate credentials, change scopes, or promote to production, update both DocuSign and Composio together and reconnect any affected user accounts.</p>
+</section>

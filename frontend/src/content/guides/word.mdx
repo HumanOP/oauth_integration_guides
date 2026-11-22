@@ -1,6 +1,578 @@
 ---
-title: "How to connect Microsoft Word to Composio with your own OAuth app"
+title: How to connect Microsoft Word to Composio with your own OAuth app
 order: 53
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
+  - id: base-url-for-the-word-api
+    label: Base URL for the Word API
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "word-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create an App Registration",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/word"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Create a Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/word"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Confirm the Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/word"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Add Word API Permissions",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 12,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/word"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create a Microsoft Word Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/word"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Enter Your Own Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/word"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Connect Your Word Account",
+          "kind": "manual",
+          "estimate": {
+            "low": 2,
+            "high": 8,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/word"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide walks you through registering your own app in Microsoft Entra ID (Azure), generating OAuth credentials, and using them to set up a custom auth config for the <strong>Microsoft Word</strong> toolkit in Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Microsoft Word to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/word/01.svg", alt: "App registrations page in Azure", title: "App registrations page in Azure", actor: "agent" },
+    { image: "/images/article/word/02.svg", alt: "Register an application form", title: "Register an application form", actor: "agent" },
+    { image: "/images/article/word/03.svg", alt: "Register an application form filled in with name, account type and redirect URI", title: "Register an application form filled in with name, account type and redirect URI", actor: "agent" },
+    { image: "/images/article/word/04.svg", alt: "App Overview page showing the Application (client) ID", title: "App Overview page showing the Application (client) ID", actor: "agent" },
+    { image: "/images/article/word/05.svg", alt: "Certificates and secrets page", title: "Certificates and secrets page", actor: "agent" },
+    { image: "/images/article/word/06.svg", alt: "Add a client secret panel", title: "Add a client secret panel", actor: "agent" },
+    { image: "/images/article/word/07.svg", alt: "Client secret Value shown once", title: "Client secret Value shown once", actor: "agent" },
+    { image: "/images/article/word/08.svg", alt: "Authentication page showing the Composio redirect URI under Web", title: "Authentication page showing the Composio redirect URI under Web", actor: "agent" },
+    { image: "/images/article/word/09.svg", alt: "API permissions page", title: "API permissions page", actor: "agent" },
+    { image: "/images/article/word/10.svg", alt: "Microsoft Graph selected in Request API permissions", title: "Microsoft Graph selected in Request API permissions", actor: "agent" },
+    { image: "/images/article/word/11.svg", alt: "Delegated permissions option", title: "Delegated permissions option", actor: "agent" },
+    { image: "/images/article/word/12.svg", alt: "Files.ReadWrite.All permission selected", title: "Files.ReadWrite.All permission selected", actor: "agent" },
+    { image: "/images/article/word/13.svg", alt: "Sites.Read.All permission selected", title: "Sites.Read.All permission selected", actor: "agent" },
+    { image: "/images/article/word/14.svg", alt: "offline_access permission selected", title: "offline_access permission selected", actor: "agent" },
+    { image: "/images/article/word/15.svg", alt: "Configured permissions list", title: "Configured permissions list", actor: "agent" },
+    { image: "/images/article/word/16.svg", alt: "Auth Configs page with the Create button", title: "Auth Configs page with the Create button", actor: "agent" },
+    { image: "/images/article/word/17.svg", alt: "Search for Microsoft Word in Create Auth Config", title: "Search for Microsoft Word in Create Auth Config", actor: "agent" },
+    { image: "/images/article/word/18.svg", alt: "Config Name field", title: "Config Name field", actor: "agent" },
+    { image: "/images/article/word/19.svg", alt: "OAuth 2.0 authentication method selected", title: "OAuth 2.0 authentication method selected", actor: "agent" },
+    { image: "/images/article/word/20.svg", alt: "Scopes selected in the Composio auth config", title: "Scopes selected in the Composio auth config", actor: "agent" },
+    { image: "/images/article/word/21.svg", alt: "Credentials and scopes entered before creating the auth config", title: "Credentials and scopes entered before creating the auth config", actor: "agent" },
+    { image: "/images/article/word/22.svg", alt: "Connect Account on the auth config", title: "Connect Account on the auth config", actor: "manual" },
+    { image: "/images/article/word/23.svg", alt: "Microsoft Pick an account page", title: "Microsoft Pick an account page", actor: "manual" },
+    { image: "/images/article/word/24.svg", alt: "Microsoft Permissions requested page", title: "Microsoft Permissions requested page", actor: "manual" },
+    { image: "/images/article/word/25.svg", alt: "Active connected account in Composio", title: "Active connected account in Composio", actor: "manual" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Microsoft Word</strong>, helping teams turn documents into action. With Composio, developers can build agents that create, read, and update Word documents stored in OneDrive and SharePoint as part of automated workflows.</p><p>Access is always limited to the permissions approved during sign-in, so users stay in full control of what each agent can see and do.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-register-your-app-in-microsoft-azure"><strong>Part 1: Register your app in Microsoft Azure</strong></p>
+
+<p>In this section, we’ll register an application in the Azure portal and get the credentials Composio needs.</p>
+
+
+<blockquote>
+
+<p><strong>NOTE: </strong>If you already have an Azure app registration with the permissions below and access to its Client ID and Client Secret, you can skip this section.</p>
+
+</blockquote>
+
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-app-registration" title="Step 1: Create an App Registration" actor="agent">
+
+<p><strong>1. </strong>Sign in to the <a href="https://portal.azure.com/">Azure portal</a>. From the home page, open <strong>Microsoft Entra ID</strong> or search for <strong>App registrations</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/01.svg" alt="App registrations page in Azure" walkthroughTitle="App registrations page in Azure" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Click <strong>New registration</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/02.svg" alt="Register an application form" walkthroughTitle="Register an application form" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Enter a <strong>Name</strong> for your app (e.g., <code>Composio Word Guide</code>), choose <strong>Any Entra ID Tenant + Personal Microsoft accounts</strong> under Supported account types, select <strong>Web</strong> as the Redirect URI platform, paste Composio’s callback URL, and click <strong>Register</strong>.</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/word/03.svg" alt="Register an application form filled in with name, account type and redirect URI" walkthroughTitle="Register an application form filled in with name, account type and redirect URI" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Your app is created. On the <strong>Overview</strong> page, copy the <strong>Application (client) ID</strong>. This is your Client ID.</p>
+
+
+
+<GuideImage src="/images/article/word/04.svg" alt="App Overview page showing the Application (client) ID" walkthroughTitle="App Overview page showing the Application (client) ID" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-create-a-client-secret" title="Step 2: Create a Client Secret" actor="agent">
+
+<p><strong>1. </strong>Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/05.svg" alt="Certificates and secrets page" walkthroughTitle="Certificates and secrets page" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Add a description, choose an expiry, and click <strong>Add</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/06.svg" alt="Add a client secret panel" walkthroughTitle="Add a client secret panel" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Copy the secret <strong>Value</strong> right away. This is your Client Secret, and Azure only shows it once.</p>
+
+
+
+<GuideImage src="/images/article/word/07.svg" alt="Client secret Value shown once" walkthroughTitle="Client secret Value shown once" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-confirm-the-redirect-uri" title="Step 3: Confirm the Redirect URI" actor="agent">
+
+<p>Open <strong>Authentication</strong> in the left sidebar and make sure a <strong>Web</strong> redirect URI is added with Composio’s callback URL. It must match the Redirect URI shown in your Composio auth config exactly:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+
+
+<GuideImage src="/images/article/word/08.svg" alt="Authentication page showing the Composio redirect URI under Web" walkthroughTitle="Authentication page showing the Composio redirect URI under Web" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-add-word-api-permissions" title="Step 4: Add Word API Permissions" actor="agent">
+
+<p><strong>1. </strong>Open <strong>API permissions</strong> and click <strong>Add a permission</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/09.svg" alt="API permissions page" walkthroughTitle="API permissions page" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Select <strong>Microsoft Graph</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/10.svg" alt="Microsoft Graph selected in Request API permissions" walkthroughTitle="Microsoft Graph selected in Request API permissions" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Choose <strong>Delegated permissions</strong>, so the app acts on behalf of the signed-in user.</p>
+
+
+
+<GuideImage src="/images/article/word/11.svg" alt="Delegated permissions option" walkthroughTitle="Delegated permissions option" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Search for and select <code>Files.ReadWrite.All</code> so the app can create, read, and edit Word documents.</p>
+
+
+
+<GuideImage src="/images/article/word/12.svg" alt="Files.ReadWrite.All permission selected" walkthroughTitle="Files.ReadWrite.All permission selected" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>5. </strong>Search for and select <code>Sites.Read.All</code> so the app can read documents stored in SharePoint sites.</p>
+
+
+
+<GuideImage src="/images/article/word/13.svg" alt="Sites.Read.All permission selected" walkthroughTitle="Sites.Read.All permission selected" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>6. </strong>Also select <code>offline_access</code> so Composio can refresh tokens, then click <strong>Add permissions</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/14.svg" alt="offline_access permission selected" walkthroughTitle="offline_access permission selected" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>7. </strong>Your configured permissions should now include Files.ReadWrite.All, Sites.Read.All, offline_access, and User.Read.</p>
+
+
+
+<GuideImage src="/images/article/word/15.svg" alt="Configured permissions list" walkthroughTitle="Configured permissions list" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p>Always include only the permissions your workflow needs. Users must approve every permission when they connect their account.</p>
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-create-the-auth-config-in-composio"><strong>Part 2: Create the auth config in Composio</strong></p>
+
+<p>With your Word credentials ready, navigate to the <a href="https://dashboard.composio.dev/">Composio Dashboard</a>.</p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-5-create-a-microsoft-word-auth-config" title="Step 5: Create a Microsoft Word Auth Config" actor="agent">
+
+<p><strong>1. </strong>Go to <a href="https://dashboard.composio.dev/~/project/auth-configs">Auth Configs</a> in the Composio Dashboard and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/16.svg" alt="Auth Configs page with the Create button" walkthroughTitle="Auth Configs page with the Create button" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Search for <strong>Microsoft Word</strong> and select it from the results.</p>
+
+
+
+<GuideImage src="/images/article/word/17.svg" alt="Search for Microsoft Word in Create Auth Config" walkthroughTitle="Search for Microsoft Word in Create Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Enter a <strong>Config Name</strong> for your auth config and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/18.svg" alt="Config Name field" walkthroughTitle="Config Name field" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-enter-your-own-credentials" title="Step 6: Enter Your Own Credentials" actor="agent">
+
+<p><strong>1. </strong>Under <strong>Authentication Method</strong>, select <strong>OAuth 2.0</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/19.svg" alt="OAuth 2.0 authentication method selected" walkthroughTitle="OAuth 2.0 authentication method selected" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Paste the <strong>Client ID</strong> and <strong>Client Secret</strong> from your Azure app. Make sure the <strong>Redirect URI</strong> matches the one added in Azure:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+<p><strong>3. </strong>Under <strong>Scopes</strong>, select <code>offline_access</code>, <code>User.Read</code>, <code>Files.ReadWrite.All</code>, and <code>Sites.Read.All</code>. These must match the permissions you added in Azure.</p>
+
+
+
+<GuideImage src="/images/article/word/20.svg" alt="Scopes selected in the Composio auth config" walkthroughTitle="Scopes selected in the Composio auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Click <strong>Create Auth Config</strong>.</p>
+
+
+
+<GuideImage src="/images/article/word/21.svg" alt="Credentials and scopes entered before creating the auth config" walkthroughTitle="Credentials and scopes entered before creating the auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-7-connect-your-word-account" title="Step 7: Connect Your Word Account" actor="manual">
+
+<p><strong>1. </strong>Open the auth config and click <strong>Connect Account</strong>. Then open the generated link.</p>
+
+
+
+<GuideImage src="/images/article/word/22.svg" alt="Connect Account on the auth config" walkthroughTitle="Connect Account on the auth config" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2. </strong>Choose the Microsoft account you want to connect and sign in.</p>
+
+
+
+<GuideImage src="/images/article/word/23.svg" alt="Microsoft Pick an account page" walkthroughTitle="Microsoft Pick an account page" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3. </strong>Review the requested permissions and click <strong>Accept</strong>. You may see an “unverified” label on a new app; that’s normal.</p>
+
+
+
+<GuideImage src="/images/article/word/24.svg" alt="Microsoft Permissions requested page" walkthroughTitle="Microsoft Permissions requested page" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4. </strong>Your connected account now appears under <strong>Accounts</strong> with an <strong>Active</strong> status.</p>
+
+
+
+<GuideImage src="/images/article/word/25.svg" alt="Active connected account in Composio" walkthroughTitle="Active connected account in Composio" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-the-word-api">
+<h2 id="base-url-for-the-word-api">Base URL for the Word API</h2>
+
+<p>All Word API calls are made via Microsoft Graph:</p>
+
+
+
+<CodeBlock language="text" code={"https://graph.microsoft.com/v1.0/"} />
+
+
+
+<p>That’s it! Your <strong>Microsoft Word + Composio OAuth integration</strong> is ready.</p>
+
+<p>You can now copy the Auth Config ID (<code>ac_...</code>) and use it inside your code or secret manager.</p>
+
+<p id="revoking-access"><strong>Revoking Access</strong></p>
+
+<p>You can disconnect Word at any time:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>In Composio:</strong> open the auth config under <strong>Auth Configs</strong> and delete the connected account, or disable the auth config.</p>
+
+</li>
+
+<li>
+
+<p><strong>In Microsoft:</strong> go to <a href="https://myapps.microsoft.com/">myapps.microsoft.com</a> (work or school accounts) or <a href="https://account.microsoft.com/privacy/app-access">account.microsoft.com/privacy</a> (personal accounts) and remove the app, which immediately revokes its access.</p>
+
+</li>
+
+</ul>
+
+
+<p><strong>Disclaimer: </strong><em>Composio uses AI and may make mistakes, so please review important outputs and confirm sensitive actions.</em></p>
+</section>

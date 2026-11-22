@@ -1,6 +1,459 @@
 ---
-title: "How to connect Microsoft Advertising to Composio with your own OAuth app"
+title: How to connect Microsoft Advertising to Composio with your own OAuth app
 order: 58
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: own-oauth-connect-and-verify-your-account
+    label: Connect and verify your account
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "microsoft-advertising-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Register an App in Microsoft Entra ID",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Copy the Client ID and Create a Client Secret",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 9,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Copy the Existing Production Developer Token",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Create an Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Enter the App Credentials and Review Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Supply the Developer Token",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Select the Advertising Identity and Review Consent",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Confirm the Connected Account Is Active",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/microsoft_advertising"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>This guide shows you how to set up OAuth credentials and connect Microsoft Advertising to Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Microsoft Advertising to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/microsoft_advertising/01.svg", alt: "App registration with the supported account audience, Web and original Composio redirect", title: "App registration with the supported account audience, Web and original Composio redirect", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/02.svg", alt: "Application Overview with identifiers censored", title: "Application Overview with identifiers censored", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/03.svg", alt: "Certificates and secrets with New client secret", title: "Certificates and secrets with New client secret", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/04.svg", alt: "Client-secret description and expiry", title: "Client-secret description and expiry", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/05.svg", alt: "Client-secret Value and Secret ID censored", title: "Client-secret Value and Secret ID censored", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/06.svg", alt: "Microsoft Advertising Developer settings with the entire Developer token censored", title: "Microsoft Advertising Developer settings with the entire Developer token censored", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/07.svg", alt: "Composio Auth Configs with Create", title: "Composio Auth Configs with Create", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/08.svg", alt: "Microsoft Advertising in the toolkit picker", title: "Microsoft Advertising in the toolkit picker", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/09.svg", alt: "Name the Microsoft Advertising auth config", title: "Name the Microsoft Advertising auth config", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/10.svg", alt: "Microsoft Advertising OAuth 2.0 credential inputs", title: "Microsoft Advertising OAuth 2.0 credential inputs", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/11.svg", alt: "Original v1 callback and Microsoft Advertising OAuth scopes", title: "Original v1 callback and Microsoft Advertising OAuth scopes", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/12.svg", alt: "Connect Account on the Microsoft Advertising config", title: "Connect Account on the Microsoft Advertising config", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/13.svg", alt: "Blank Developer Token field in the Advertising connection form", title: "Blank Developer Token field in the Advertising connection form", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/14.svg", alt: "Microsoft account picker for the Advertising user", title: "Microsoft account picker for the Advertising user", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/15.svg", alt: "Microsoft Advertising authorization review for the custom app", title: "Microsoft Advertising authorization review for the custom app", actor: "agent" },
+    { image: "/images/article/microsoft_advertising/16.svg", alt: "Connected account showing verified Active status", title: "Connected account showing verified Active status", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+<blockquote>
+
+<p>Composio connects AI agents to <strong>Microsoft Advertising</strong> so they can work with advertising account, campaign, and reporting data. Access is limited by the permissions you approve and your account’s existing access.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="part-1-get-your-oauth-credentials-and-developer-token"><strong>Part 1: Get Your OAuth Credentials and Developer Token</strong></p>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-register-an-app-in-microsoft-entra-id" title="Step 1: Register an App in Microsoft Entra ID" actor="agent">
+
+<p><strong>1.</strong> In the Azure portal, open <strong>App registrations</strong> and choose <strong>New registration</strong>. Enter a descriptive app name. Microsoft’s Advertising registration guide specifies <strong>Any Entra ID Tenant + Personal Microsoft accounts</strong> for supported account types.</p>
+
+<p><strong>2.</strong> Select the <strong>Web</strong> platform and register Composio’s original callback exactly, then click <strong>Register</strong>.</p>
+
+<p><code>https://backend.composio.dev/api/v1/auth-apps/add</code></p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/01.svg" alt="App registration with the supported account audience, Web and original Composio redirect" walkthroughTitle="App registration with the supported account audience, Web and original Composio redirect" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-client-id-and-create-a-client-secret" title="Step 2: Copy the Client ID and Create a Client Secret" actor="agent">
+
+<p><strong>1.</strong> On <strong>Overview</strong>, copy the <strong>Application (client) ID</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/02.svg" alt="Application Overview with identifiers censored" walkthroughTitle="Application Overview with identifiers censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Open <strong>Certificates &amp; secrets</strong> and click <strong>New client secret</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/03.svg" alt="Certificates and secrets with New client secret" walkthroughTitle="Certificates and secrets with New client secret" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Add a description, choose an expiry matching your rotation policy and click <strong>Add</strong>. The example uses 180 days. Rotate the secret before expiry.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/04.svg" alt="Client-secret description and expiry" walkthroughTitle="Client-secret description and expiry" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>4.</strong> Copy the secret <strong>Value</strong> immediately and store it privately. Use the Value, not the Secret ID. Azure does not reveal the full Value on later visits. Keep public client flows disabled for this confidential Web client.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/05.svg" alt="Client-secret Value and Secret ID censored" walkthroughTitle="Client-secret Value and Secret ID censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-copy-the-existing-production-developer-token" title="Step 3: Copy the Existing Production Developer Token" actor="agent">
+
+<p><strong>1.</strong> Sign in to Microsoft Advertising Developer settings with an account permitted to view the token. The toolkit’s setup instructions specify a <strong>Super Admin</strong> account for requesting or copying the production universal token.</p>
+
+<p><strong>2.</strong> Copy the existing <strong>Developer token</strong> and store it privately. It is different from the Entra client secret. Use a production token for this production toolkit; a sandbox token will not work. If you need a token, have the authorized account administrator obtain one. Do not regenerate a working token just for another connection.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/06.svg" alt="Microsoft Advertising Developer settings with the entire Developer token censored" walkthroughTitle="Microsoft Advertising Developer settings with the entire Developer token censored" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<p id="part-2-connect-microsoft-advertising-in-composio"><strong>Part 2: Connect Microsoft Advertising in Composio</strong></p>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-an-auth-config" title="Step 4: Create an Auth Config" actor="agent">
+
+<p><strong>1.</strong> Open the Composio platform, go to <strong>Auth Configs</strong> and click <strong>Create</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/07.svg" alt="Composio Auth Configs with Create" walkthroughTitle="Composio Auth Configs with Create" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Search for and select <strong>Microsoft Advertising</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/08.svg" alt="Microsoft Advertising in the toolkit picker" walkthroughTitle="Microsoft Advertising in the toolkit picker" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>3.</strong> Enter a <strong>Config Name</strong>, such as <code>Microsoft Advertising Guide</code>, and click <strong>Next</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/09.svg" alt="Name the Microsoft Advertising auth config" walkthroughTitle="Name the Microsoft Advertising auth config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-enter-the-app-credentials-and-review-scopes" title="Step 5: Enter the App Credentials and Review Scopes" actor="agent">
+
+<p><strong>1.</strong> Select <strong>OAuth 2.0</strong> and enter the app’s <strong>Client id</strong> and client-secret <strong>Value</strong>. The screenshot leaves credential inputs empty for privacy.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/10.svg" alt="Microsoft Advertising OAuth 2.0 credential inputs" walkthroughTitle="Microsoft Advertising OAuth 2.0 credential inputs" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Keep the <strong>Redirect URI</strong> identical to the registered Web callback. Under <strong>Scopes</strong>, choose permissions required by your integration and supported by your app registration. Click <strong>Create Auth Config</strong>.</p>
+
+<p><strong>Permission reference.</strong> Microsoft Advertising API access uses <code>https://ads.microsoft.com/msads.manage</code>; <code>offline_access</code> provides continued access. A production developer token and access to the advertising account are also required. Review permissions for your integration; the screenshot shows an example. <a href="https://learn.microsoft.com/en-us/advertising/guides/authentication-oauth-consent?view=bingads-13">Microsoft permission reference</a>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/11.svg" alt="Original v1 callback and Microsoft Advertising OAuth scopes" walkthroughTitle="Original v1 callback and Microsoft Advertising OAuth scopes" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-connect-and-verify-your-account">Connect and verify your account</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-supply-the-developer-token" title="Step 6: Supply the Developer Token" actor="agent">
+
+<p><strong>1.</strong> Open the auth config and click <strong>Connect Account</strong>.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/12.svg" alt="Connect Account on the Microsoft Advertising config" walkthroughTitle="Connect Account on the Microsoft Advertising config" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Enter the existing production <strong>Developer Token</strong>, then click <strong>Connect Account</strong>. Do not paste the Entra client secret into this field. The screenshot leaves the token empty for privacy.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/13.svg" alt="Blank Developer Token field in the Advertising connection form" walkthroughTitle="Blank Developer Token field in the Advertising connection form" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-select-the-advertising-identity-and-review-consent" title="Step 7: Select the Advertising Identity and Review Consent" actor="agent">
+
+<p><strong>1.</strong> Select the Microsoft identity that is already a user of the advertising account. Work/school and personal Microsoft identities are supported by the provider. Use the existing Advertising identity rather than assuming an unrelated Microsoft tenant has ad-account access. Complete any required Microsoft verification or MFA.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/14.svg" alt="Microsoft account picker for the Advertising user" walkthroughTitle="Microsoft account picker for the Advertising user" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p><strong>2.</strong> Confirm that the app name matches your Entra registration and review the requested access before accepting. The request includes continued access and <strong>programmatic access to view and update Microsoft Advertising info</strong>. Approve only when that access matches the intended integration.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/15.svg" alt="Microsoft Advertising authorization review for the custom app" walkthroughTitle="Microsoft Advertising authorization review for the custom app" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>For an organizational identity, Microsoft can require tenant-administrator setup before Advertising authorization works. If Microsoft returns <code>AADSTS650052</code>, ask the tenant administrator to review the <strong>Application behavior</strong> section of Microsoft’s registration guide. Keep any tenant-admin changes separate from campaign or payment setup.</p>
+
+</GuideStep>
+
+<GuideStep id="step-5-confirm-the-connected-account-is-active" title="Step 8: Confirm the Connected Account Is Active" actor="agent">
+
+<p><strong>1.</strong> After approval, return to the auth config’s <strong>Connected Accounts</strong> tab and check <strong>Active</strong> on the account row. The auth config’s <strong>Enabled</strong> state is separate. Advertising account roles continue to govern what the connected identity can access or change.</p>
+
+<p>Copy the Auth Config ID from Composio and use it in your application’s integration setup.</p>
+
+
+
+<GuideImage src="/images/article/microsoft_advertising/16.svg" alt="Connected account showing verified Active status" walkthroughTitle="Connected account showing verified Active status" walkthroughStage="verification" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+</div>
+</section>

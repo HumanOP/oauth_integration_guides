@@ -1,6 +1,880 @@
 ---
-title: "How to connect Gorgias to Composio"
+title: How to connect Gorgias to Composio
 order: 45
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - managed-oauth
 draft: false
+readTime: 4
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: managed-oauth
+    label: Use Composio-managed OAuth
+  - id: complete-setup-in-composio
+    label: Complete setup in Composio
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: base-url-for-gorgias-api
+    label: Base URL for Gorgias API
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "gorgias-setup-time",
+  "paths": [
+    {
+      "id": "managed-oauth",
+      "label": "Use Composio-managed OAuth",
+      "link": {
+        "label": "Use Composio-managed OAuth",
+        "href": "#managed-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Open the Gorgias App Store",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Authorize Composio",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Open the Toolkits page",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Add Gorgias to your project",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create a Gorgias auth config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Connect your Gorgias account",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Authorize and confirm the connection",
+          "kind": "manual",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ],
+      "requiresProviderSetup": false
+    },
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Gorgias App",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Configure the Redirect URL",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Add OAuth Scopes",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "4",
+          "title": "Get Your OAuth Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Create the Auth Config with your own app",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/gorgias"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        }
+      ]
+    }
+  ]
+};
+
+<p>Use this guide to connect your Gorgias account to Composio. The connection starts in Gorgias and is completed in Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Gorgias to Composio"
+  mode="preview"
+  steps={[]}
+  paths={[{ id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#managed-oauth", steps: [{ image: "/images/article/gorgias/01.svg", alt: "Open the Gorgias App Store — screenshot 1", title: "Open the Gorgias App Store", actor: "agent" }, { image: "/images/article/gorgias/02.svg", alt: "Open the Gorgias App Store — screenshot 2", title: "Open the Gorgias App Store", actor: "agent" }, { image: "/images/article/gorgias/03.svg", alt: "Gorgias App Store Composio setup with Authorize", title: "Gorgias App Store Composio setup with Authorize", actor: "manual" }, { image: "/images/article/gorgias/04.svg", alt: "Open the Toolkits page — screenshot 1", title: "Open the Toolkits page", actor: "agent" }, { image: "/images/article/gorgias/05.svg", alt: "Add Gorgias to your project — screenshot 1", title: "Add Gorgias to your project", actor: "agent" }, { image: "/images/article/gorgias/06.svg", alt: "Create a Gorgias auth config — screenshot 1", title: "Create a Gorgias auth config", actor: "agent" }, { image: "/images/article/gorgias/07.svg", alt: "Create a Gorgias auth config — screenshot 2", title: "Create a Gorgias auth config", actor: "agent" }, { image: "/images/article/gorgias/08.svg", alt: "Connect your Gorgias account — screenshot 1", title: "Connect your Gorgias account", actor: "manual" }, { image: "/images/article/gorgias/09.svg", alt: "Connect your Gorgias account — screenshot 2", title: "Connect your Gorgias account", actor: "manual" }, { image: "/images/article/gorgias/10.svg", alt: "Authorize and confirm the connection — screenshot 1", title: "Authorize and confirm the connection", actor: "manual" }, { image: "/images/article/gorgias/11.svg", alt: "Authorize and confirm the connection — screenshot 2", title: "Authorize and confirm the connection", actor: "manual" }] },
+    { id: "own-oauth", label: "Use your own OAuth app", href: "#own-oauth", steps: [{ image: "/images/article/gorgias/19.svg", alt: "Gorgias Partner Portal - My Apps, Create New App", title: "Gorgias Partner Portal - My Apps, Create New App", actor: "agent" }, { image: "/images/article/gorgias/20.svg", alt: "Gorgias Create New App form with Redirect URL", title: "Gorgias Create New App form with Redirect URL", actor: "agent" }, { image: "/images/article/gorgias/21.svg", alt: "Gorgias OAuth2 Client ID and Client Secret (redacted)", title: "Gorgias OAuth2 Client ID and Client Secret (redacted)", actor: "agent" }] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="managed-oauth">
+<h2 id="managed-oauth">Use Composio-managed OAuth</h2>
+
+<p id="connect-gorgias-with-composio-managed-oauth"><strong>Connect Gorgias with Composio-managed OAuth</strong></p>
+
+<p>Use this path to connect your Gorgias account without creating your own Gorgias OAuth app.</p>
+
+
+<blockquote>
+
+<p>NOTE: Gorgias starts the authorization flow. You do not need a Gorgias Partner Portal app or your own OAuth client credentials for this path.</p>
+
+</blockquote>
+
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-open-the-gorgias-app-store" title="Step 1: Open the Gorgias App Store" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>In Gorgias, go to Settings → App Store → All Apps.</p>
+
+</li>
+
+<li>
+
+<p>Search for Composio, then click Composio.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/01.svg" alt="Open the Gorgias App Store — screenshot 1" walkthroughTitle="Open the Gorgias App Store" walkthroughStage="provider-setup" walkthroughPath="managed-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/02.svg" alt="Open the Gorgias App Store — screenshot 2" walkthroughTitle="Open the Gorgias App Store" walkthroughStage="provider-setup" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-authorize-composio" title="Step 2: Authorize Composio" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>Click Authorize.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/03.svg" alt="Gorgias App Store Composio setup with Authorize" walkthroughTitle="Gorgias App Store Composio setup with Authorize" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-open-the-toolkits-page" title="Step 3: Open the Toolkits page" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Open the <a href="https://dashboard.composio.dev/">Composio Dashboard</a>.</p>
+
+</li>
+
+<li>
+
+<p>Select Platform, choose the project you want to use, then open Toolkits from the sidebar.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/04.svg" alt="Open the Toolkits page — screenshot 1" walkthroughTitle="Open the Toolkits page" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-4-add-gorgias-to-your-project" title="Step 4: Add Gorgias to your project" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Search for Gorgias, then click Add to Project.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/05.svg" alt="Add Gorgias to your project — screenshot 1" walkthroughTitle="Add Gorgias to your project" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-create-a-gorgias-auth-config" title="Step 5: Create a Gorgias auth config" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Enter a name for the auth config, then click Next.</p>
+
+</li>
+
+<li>
+
+<p>Choose OAuth 2.0, then select Composio Managed.</p>
+
+</li>
+
+<li>
+
+<p>Click Create Gorgias Auth Config.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/06.svg" alt="Create a Gorgias auth config — screenshot 1" walkthroughTitle="Create a Gorgias auth config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/07.svg" alt="Create a Gorgias auth config — screenshot 2" walkthroughTitle="Create a Gorgias auth config" walkthroughStage="composio-configuration" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-6-connect-your-gorgias-account" title="Step 6: Connect your Gorgias account" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>Open the new auth config and click Connect Account.</p>
+
+</li>
+
+<li>
+
+<p>Enter your Gorgias subdomain. For acme.gorgias.com, enter acme.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/08.svg" alt="Connect your Gorgias account — screenshot 1" walkthroughTitle="Connect your Gorgias account" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/09.svg" alt="Connect your Gorgias account — screenshot 2" walkthroughTitle="Connect your Gorgias account" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-7-authorize-and-confirm-the-connection" title="Step 7: Authorize and confirm the connection" actor="manual">
+
+
+<ol>
+
+<li>
+
+<p>Review the Gorgias permission screen and click Authorize.</p>
+
+</li>
+
+<li>
+
+<p>Return to Composio and confirm the connection is Active.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/10.svg" alt="Authorize and confirm the connection — screenshot 1" walkthroughTitle="Authorize and confirm the connection" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/11.svg" alt="Authorize and confirm the connection — screenshot 2" walkthroughTitle="Authorize and confirm the connection" walkthroughStage="connection" walkthroughPath="managed-oauth" />
+
+
+
+
+<blockquote>
+
+<p>NOTE: Use the Advanced section below only if your organization must use its own Gorgias OAuth client credentials.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="complete-setup-in-composio">
+<h2 id="complete-setup-in-composio">Complete setup in Composio</h2>
+
+<p>After authorizing the Composio app in Gorgias, finish the connection in Composio.</p>
+
+<p id="step-1-add-gorgias-to-your-project"><strong>Step 1: Add Gorgias to your project</strong></p>
+
+
+<ol>
+
+<li>
+
+<p>Open the <a href="https://dashboard.composio.dev/">Composio Dashboard</a>.</p>
+
+</li>
+
+<li>
+
+<p>Select Platform, choose the project you want to use, then open Toolkits from the sidebar.</p>
+
+</li>
+
+<li>
+
+<p>Search for Gorgias, then click Add to Project.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/12.svg" alt="Gorgias toolkit with Add to Project" walkthroughTitle="Gorgias toolkit with Add to Project" walkthroughStage="navigation" />
+
+
+
+<p id="step-2-create-the-managed-auth-config"><strong>Step 2: Create the managed auth config</strong></p>
+
+
+<ol>
+
+<li>
+
+<p>Enter a name for the auth config, then click Next.</p>
+
+</li>
+
+<li>
+
+<p>Choose OAuth 2.0, select Composio Managed, then click Create Gorgias Auth Config.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/13.svg" alt="Name a Gorgias auth config" walkthroughTitle="Name a Gorgias auth config" walkthroughStage="navigation" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/14.svg" alt="Select OAuth 2.0 and Composio Managed" walkthroughTitle="Select OAuth 2.0 and Composio Managed" walkthroughStage="navigation" />
+
+
+
+<p id="step-3-connect-and-authorize-gorgias"><strong>Step 3: Connect and authorize Gorgias</strong></p>
+
+
+<ol>
+
+<li>
+
+<p>Open the new auth config and click Connect Account.</p>
+
+</li>
+
+<li>
+
+<p>Enter your Gorgias subdomain, then complete the authorization.</p>
+
+</li>
+
+<li>
+
+<p>Return to Composio and confirm the connection is Active.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/15.svg" alt="Gorgias auth config with Connect Account" walkthroughTitle="Gorgias auth config with Connect Account" walkthroughStage="navigation" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/16.svg" alt="Enter the Gorgias subdomain" walkthroughTitle="Enter the Gorgias subdomain" walkthroughStage="navigation" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/17.svg" alt="Gorgias authorization permissions" walkthroughTitle="Gorgias authorization permissions" walkthroughStage="navigation" />
+
+
+
+
+
+<GuideImage src="/images/article/gorgias/18.svg" alt="Active Gorgias connected account" walkthroughTitle="Active Gorgias connected account" walkthroughStage="navigation" />
+
+
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<p id="advanced-use-your-own-gorgias-oauth-app"><strong>Advanced: use your own Gorgias OAuth app</strong></p>
+
+<p>Use this path only if you need to connect with your own OAuth client credentials instead of Composio-managed auth.</p>
+
+
+<blockquote>
+
+<p>NOTE: This requires a <strong>Gorgias Partner Portal</strong> account at <a href="https://partners.gorgias.com/login">partners.gorgias.com</a> — which is separate from your normal Gorgias helpdesk login. Creating an app also requires uploading an <strong>app icon</strong>. If you already have a Gorgias app with a Client ID and Client Secret, skip ahead to “Step 5”.</p>
+
+</blockquote>
+
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-gorgias-app" title="Step 1: Create a Gorgias App" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Go to the <a href="https://partners.gorgias.com/login">Gorgias Partner Portal</a> and click <strong>Create New App</strong>.</p>
+
+</li>
+
+<li>
+
+<p>Enter your <strong>App name</strong> (e.g., <code>Composio Integration</code>), an <strong>App tagline</strong>, an <strong>App icon</strong> (required), and your <strong>App URL</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/gorgias/19.svg" alt="Gorgias Partner Portal - My Apps, Create New App" walkthroughTitle="Gorgias Partner Portal - My Apps, Create New App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-configure-the-redirect-url" title="Step 2: Configure the Redirect URL" actor="agent">
+
+<p>On the create app form, find the <strong>Redirect URLs</strong> field and paste Composio’s callback URL:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v1/auth-apps/add"} />
+
+
+
+<p>Click <strong>Create</strong> to save your app.</p>
+
+
+
+<GuideImage src="/images/article/gorgias/20.svg" alt="Gorgias Create New App form with Redirect URL" walkthroughTitle="Gorgias Create New App form with Redirect URL" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-add-oauth-scopes" title="Step 3: Add OAuth Scopes" actor="agent">
+
+<p>Select the scopes shown in the Gorgias and Composio custom-auth forms that match your use case.</p>
+
+</GuideStep>
+
+<GuideStep id="step-4-get-your-oauth-credentials" title="Step 4: Get Your OAuth Credentials" actor="agent">
+
+<p>Once you’ve created your Gorgias app, you can find your OAuth credentials on the app’s page:</p>
+
+
+<ol>
+
+<li>
+
+<p>Open your app in the Partner Portal.</p>
+
+</li>
+
+<li>
+
+<p>Locate the <strong>Client ID</strong> and <strong>Client Secret</strong>.</p>
+
+</li>
+
+</ol>
+
+
+<p>Copy the <strong>Client ID</strong> and <strong>Client Secret</strong>, as you’ll need them for Composio.</p>
+
+
+
+<GuideImage src="/images/article/gorgias/21.svg" alt="Gorgias OAuth2 Client ID and Client Secret (redacted)" walkthroughTitle="Gorgias OAuth2 Client ID and Client Secret (redacted)" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-5-create-the-auth-config-with-your-own-app" title="Step 5: Create the Auth Config with your own app" actor="agent">
+
+<p>In the <a href="https://platform.composio.dev/">Composio Dashboard</a>, click <strong>Create Auth Config</strong> and select <strong>Gorgias</strong>, then fill in:</p>
+
+
+<ul>
+
+<li>
+
+<p>Authentication type → <strong>OAuth2</strong></p>
+
+</li>
+
+<li>
+
+<p>Check <strong>“Use your own developer authentication”</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Client ID</strong> → from your Gorgias app</p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong> → from your Gorgias app</p>
+
+</li>
+
+<li>
+
+<p><strong>Scopes</strong> → select the scopes shown in the Gorgias and Composio custom-auth forms that match your use case.</p>
+
+</li>
+
+</ul>
+
+
+
+<blockquote>
+
+<p>NOTE: Composio shows a redirect URL in this form — it must match the one you added to your Gorgias app in Step 2 (<code>https://backend.composio.dev/api/v1/auth-apps/add</code>). This is the callback Composio uses to receive the OAuth response.</p>
+
+</blockquote>
+
+
+<p>Click <strong>Create Gorgias Auth Config</strong>, then click <strong>“Connect Account”</strong> and enter your Gorgias <strong>subdomain</strong> (as shown above) to authorize.</p>
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-gorgias-api">
+<h2 id="base-url-for-gorgias-api">Base URL for Gorgias API</h2>
+
+<p>All Gorgias API calls are made via:</p>
+
+
+
+<CodeBlock language="text" code={"https://{subdomain}.gorgias.com/api/"} />
+
+
+
+<p>That’s it! Your <strong>Gorgias + Composio OAuth integration</strong> is ready.</p>
+
+<p>Copy the Auth Config ID only if your Composio SDK or API integration requires it.</p>
+</section>

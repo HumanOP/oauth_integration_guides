@@ -1,6 +1,630 @@
 ---
-title: "How to connect Instantly to Composio with an API key"
+title: How to connect Instantly to Composio with an API key
 order: 20
-destination: external
+destination: internal
+authMethods:
+  - api-key
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: api-key
+    label: Use an API key
+  - id: base-url-for-instantly
+    label: Base URL for Instantly
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "instantly-setup-time",
+  "paths": [
+    {
+      "id": "api-key",
+      "label": "Use an API key",
+      "link": {
+        "label": "Use an API key",
+        "href": "#api-key"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Generate an API Key in Instantly",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 10,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/instantly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/instantly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "3",
+          "title": "Create a New Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 2,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/instantly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Configure Authentication Type",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/instantly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, we’ll walk through how to configure authentication for <strong>Instantly</strong> using <strong>API Token–based authentication</strong> with Composio.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Instantly to Composio with an API key"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/instantly/01.svg", alt: "Generate an API Key in Instantly — screenshot 1", title: "Generate an API Key in Instantly", actor: "agent" },
+    { image: "/images/article/instantly/02.svg", alt: "Generate an API Key in Instantly — screenshot 2", title: "Generate an API Key in Instantly", actor: "agent" },
+    { image: "/images/article/instantly/03.svg", alt: "Generate an API Key in Instantly — screenshot 3", title: "Generate an API Key in Instantly", actor: "agent" },
+    { image: "/images/article/instantly/04.svg", alt: "Create a New Auth Config — screenshot 1", title: "Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/instantly/05.svg", alt: "Create a New Auth Config — screenshot 2", title: "Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/instantly/06.svg", alt: "Create a New Auth Config — screenshot 3", title: "Create a New Auth Config", actor: "agent" },
+    { image: "/images/article/instantly/07.svg", alt: "Configure Authentication Type — screenshot 1", title: "Configure Authentication Type", actor: "agent" },
+    { image: "/images/article/instantly/08.svg", alt: "Configure Authentication Type — screenshot 2", title: "Configure Authentication Type", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p>Instantly does <strong>not</strong> support OAuth or public app registration. Instead, it uses <strong>API keys (Bearer tokens)</strong> for authentication.</p>
+
+<p id="setting-up-instantly"><strong>Setting Up Instantly</strong></p>
+
+<p>In this section, we’ll generate an API key from Instantly that will be used to authenticate requests via Composio.</p>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="api-key">
+<h2 id="api-key">Use an API key</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-generate-an-api-key-in-instantly" title="Step 1: Generate an API Key in Instantly" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Log in to your <strong>Instantly Dashboard</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/01.svg" alt="Generate an API Key in Instantly — screenshot 1" walkthroughTitle="Generate an API Key in Instantly" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Navigate to <strong>Settings</strong></p>
+
+</li>
+
+<li>
+
+<p>Open the <strong>Integrations</strong> or <strong>API</strong> section (label may vary by account)</p>
+
+</li>
+
+<li>
+
+<p>Click <strong>Generate API Key</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/02.svg" alt="Generate an API Key in Instantly — screenshot 2" walkthroughTitle="Generate an API Key in Instantly" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Copy the generated API key and store it securely</p>
+
+</li>
+
+</ol>
+
+
+<p id="api-key-scopes-in-instantly"><strong>API Key Scopes in Instantly</strong></p>
+
+<p>Instantly controls API access using <strong>scoped API keys</strong>.</p>
+
+<p>When generating an API key in Instantly, you must explicitly select the scopes that determine which resources and actions the key can access.</p>
+
+<p>Important</p>
+
+
+<ul>
+
+<li>
+
+<p>Scopes are <strong>fixed at the time of creation</strong></p>
+
+</li>
+
+<li>
+
+<p>Scopes <strong>cannot be modified later</strong></p>
+
+</li>
+
+<li>
+
+<p>To change permissions, you must <strong>create a new API key</strong></p>
+
+</li>
+
+</ul>
+
+
+<p id="full-access-scope"><strong>Full-Access Scope</strong></p>
+
+<p>Instantly provides a single full-permission scope:</p>
+
+
+
+<CodeBlock language="text" code={"all:all"} />
+
+
+
+
+<ul>
+
+<li>
+
+<p>Grants unrestricted access to <strong>all Instantly API endpoints</strong></p>
+
+</li>
+
+<li>
+
+<p>Includes read, create, update, and delete permissions across all resources</p>
+
+</li>
+
+<li>
+
+<p><strong>Not recommended</strong> unless your integration genuinely requires full access</p>
+
+</li>
+
+</ul>
+
+
+<p>Use this scope with caution.</p>
+
+<p id="all-available-instantly-api-scopes"><strong>All Available Instantly API Scopes</strong></p>
+
+<p>Below is the <strong>list of API scopes available in Instantly</strong>, as selectable when creating an API key:</p>
+
+
+
+<CodeBlock language="text" code={"all:all | all:create | all:read | all:update | all:delete\n\n<p>ai_agents:all | ai_agents:create | ai_agents:read | ai_agents:update | ai_agents:delete</p>\n<p>campaigns:all | campaigns:create | campaigns:read | campaigns:update | campaigns:delete</p>\n<p>leads:all | leads:create | leads:read | leads:update | leads:delete</p>\n<p>lead_lists:all | lead_lists:create | lead_lists:read | lead_lists:update | lead_lists:delete</p>\n<p>analytics:read</p>\n<p>accounts:all | accounts:create | accounts:read | accounts:update | accounts:delete</p>\n<p>inbox_tests:all | inbox_tests:create | inbox_tests:read | inbox_tests:update | inbox_tests:delete</p>\n<p>webhooks:all | webhooks:create | webhooks:read | webhooks:update | webhooks:delete</p>\n<p>api_keys:all | api_keys:create | api_keys:read | api_keys:update | api_keys:delete</p>"} />
+
+
+
+<p id="best-practices-for-scopes"><strong>Best Practices for Scopes</strong></p>
+
+
+<ul>
+
+<li>
+
+<p>Select <strong>only the scopes required</strong> for your integration</p>
+
+</li>
+
+<li>
+
+<p>Prefer <strong>resource-level scopes</strong> over global scopes</p>
+
+</li>
+
+<li>
+
+<p>Avoid using <code>all:all</code> unless absolutely necessary</p>
+
+</li>
+
+<li>
+
+<p>Treat scoped API keys as <strong>sensitive credentials</strong></p>
+
+</li>
+
+<li>
+
+<p>Store API keys securely using a secret manager</p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/instantly/03.svg" alt="Generate an API Key in Instantly — screenshot 3" walkthroughTitle="Generate an API Key in Instantly" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+
+
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 2: Creating the Auth Config in Composio" actor="agent">
+
+<p>Once you have your Instantly API key, you can configure authentication in Composio.</p>
+
+</GuideStep>
+
+<GuideStep id="step-2-create-a-new-auth-config" title="Step 3: Create a New Auth Config" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Go to the <strong>Composio Dashboard</strong></p>
+
+</li>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/04.svg" alt="Create a New Auth Config — screenshot 1" walkthroughTitle="Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Search for and select <strong>instantly</strong> from the list of toolkits</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/05.svg" alt="Create a New Auth Config — screenshot 2" walkthroughTitle="Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Ensure the authentication is API KEY.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/06.svg" alt="Create a New Auth Config — screenshot 3" walkthroughTitle="Create a New Auth Config" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-configure-authentication-type" title="Step 4: Configure Authentication Type" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Click on the Connect Account and</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/07.svg" alt="Configure Authentication Type — screenshot 1" walkthroughTitle="Configure Authentication Type" walkthroughStage="verification" walkthroughPath="api-key" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Set <strong>Authentication Type</strong> to <strong>Bearer Token</strong></p>
+
+</li>
+
+<li>
+
+<p>Paste your <strong>Instantly API Key</strong> into the token field</p>
+
+</li>
+
+<li>
+
+<p>Leave all other fields as default</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/08.svg" alt="Configure Authentication Type — screenshot 2" walkthroughTitle="Configure Authentication Type" walkthroughStage="connection" walkthroughPath="api-key" />
+
+
+
+<p>Instantly does not require:</p>
+
+
+<ul>
+
+<li>
+
+<p>Client ID</p>
+
+</li>
+
+<li>
+
+<p>Client Secret</p>
+
+</li>
+
+<li>
+
+<p>Redirect URLs</p>
+
+</li>
+
+<li>
+
+<p>OAuth scopes</p>
+
+</li>
+
+</ul>
+
+
+<p id="scopes-supported-by-composio-for-instantly"><strong>Scopes Supported by Composio for Instantly</strong></p>
+
+<p>Instantly uses a <strong>single API key</strong> with account-level permissions.</p>
+
+<p>There are <strong>no configurable OAuth scopes</strong>.</p>
+
+<p>When using Composio:</p>
+
+
+<ul>
+
+<li>
+
+<p>Permission control is handled entirely by Instantly</p>
+
+</li>
+
+<li>
+
+<p>Composio forwards the API key as a Bearer token in requests</p>
+
+</li>
+
+</ul>
+
+
+<p>Example Authorization header:</p>
+
+
+
+<CodeBlock language="text" code={"Authorization: Bearer <YOUR_INSTANTLY_API_KEY"} />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-instantly">
+<h2 id="base-url-for-instantly">Base URL for Instantly</h2>
+
+<p>All Instantly API requests are sent to:</p>
+
+
+
+<CodeBlock language="text" code={"<a href=\"https://api.instantly.ai\">https://api.instantly.ai</a>"} />
+
+
+
+<p id="how-authentication-works"><strong>How Authentication Works</strong></p>
+
+<p>When using Instantly with Composio:</p>
+
+
+<ul>
+
+<li>
+
+<p>The API key is stored securely in the <strong>Auth Config</strong></p>
+
+</li>
+
+<li>
+
+<p>Composio injects the key as a <strong>Bearer token</strong></p>
+
+</li>
+
+<li>
+
+<p>No OAuth consent screen is involved</p>
+
+</li>
+
+<li>
+
+<p>No redirect flow is required</p>
+
+</li>
+
+</ul>
+
+
+<p>This makes Instantly one of the <strong>simplest integrations</strong> to set up.</p>
+
+<p id="final-step"><strong>Final Step</strong></p>
+
+<p>Once the Auth Config is created:</p>
+
+
+<ol>
+
+<li>
+
+<p>Copy the <strong>Auth Config ID</strong> (starts with <code>ac_</code>)</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/instantly/09.svg" alt="Setup — screenshot 9" walkthroughTitle="Setup — screenshot 9" walkthroughStage="navigation" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Store it securely using your secret manager</p>
+
+</li>
+
+<li>
+
+<p>Use it in your application code to authenticate Instantly via Composio</p>
+
+</li>
+
+</ol>
+
+</section>

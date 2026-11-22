@@ -1,6 +1,430 @@
 ---
-title: "How to connect Facebook to Composio with your own OAuth app"
+title: How to connect Facebook to Composio with your own OAuth app
 order: 5
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 3
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "facebook-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Facebook developer account",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/facebook"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "2",
+          "title": "Create an application",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/facebook"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Copy the OAuth Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/facebook"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "Set the Authorized Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/facebook"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 4,
+            "high": 11,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/facebook"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "6",
+          "title": "Extending to Other Meta Apps",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/facebook"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I will share the process of customizing the auth config for Facebook. The same process applies to other Meta apps, such as WhatsApp.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Facebook to Composio with your own OAuth app"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/facebook/01.svg", alt: "Create an application — screenshot 1", title: "Create an application", actor: "agent" },
+    { image: "/images/article/facebook/02.svg", alt: "Create an application — screenshot 2", title: "Create an application", actor: "agent" },
+    { image: "/images/article/facebook/03.svg", alt: "Copy the OAuth Credentials — screenshot 1", title: "Copy the OAuth Credentials", actor: "agent" },
+    { image: "/images/article/facebook/04.svg", alt: "Set the Authorized Redirect URI — screenshot 1", title: "Set the Authorized Redirect URI", actor: "agent" },
+    { image: "/images/article/facebook/05.svg", alt: "Creating the Auth Config in Composio — screenshot 1", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/facebook/06.svg", alt: "Creating the Auth Config in Composio — screenshot 2", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/facebook/07.svg", alt: "Creating the Auth Config in Composio — screenshot 3", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/facebook/08.svg", alt: "Creating the Auth Config in Composio — screenshot 4", title: "Creating the Auth Config in Composio", actor: "agent" },
+    { image: "/images/article/facebook/09.svg", alt: "Creating the Auth Config in Composio — screenshot 5", title: "Creating the Auth Config in Composio", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p>So, let's begin. </p>
+
+<p id="setting-up-facebook"><strong>Setting up Facebook</strong></p>
+
+<p>In this section, we’ll go through the process of creating an application and setting up Facebook to access the Client ID (App ID) and Client Secret (App Secret).</p>
+
+
+<blockquote>
+
+<p><strong>NOTE:</strong> If you already have an application in Facebook and can access the Client ID and Client Secret, you can skip to Step 3.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-facebook-developer-account" title="Step 1: Create a Facebook developer account" actor="agent">
+
+<p>Visit <a href="https://developers.facebook.com/">Meta For Developers</a> and create a new developer account.</p>
+
+<p>A developer account is required because you’ll need to create an app, which must be linked to a developer account and a <a href="https://developers.facebook.com/apps/creation/">business portfolio</a> in order to work with the Facebook API.</p>
+
+</GuideStep>
+
+<GuideStep id="step-1-create-an-application" title="Step 2: Create an application" actor="agent">
+
+<p>Once your developer account is ready, you can create a public app and generate the OAuth Client ID and Client Secret.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to your developer account.</p>
+
+</li>
+
+<li>
+
+<p>In the top-right corner, click <strong>Create App</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/facebook/01.svg" alt="Create an application — screenshot 1" walkthroughTitle="Create an application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Enter your basic app details, select the relevant use-cases based on your workflow, and for the business tab, select the business you just created.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/facebook/02.svg" alt="Create an application — screenshot 2" walkthroughTitle="Create an application" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Now, fill in the remaining details as requested, and you should be able to create the application.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-copy-the-oauth-credentials" title="Step 3: Copy the OAuth Credentials" actor="agent">
+
+<p>Once your application is created, you can easily access the Client ID and Client Secret.</p>
+
+
+<ol>
+
+<li>
+
+<p>Navigate to the application you just created.</p>
+
+</li>
+
+<li>
+
+<p>Under the <strong>App Settings</strong> tab, in the <strong>Basic</strong> section, you can find the Client ID (App ID) and Client Secret (App Secret).</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/facebook/03.svg" alt="Copy the OAuth Credentials — screenshot 1" walkthroughTitle="Copy the OAuth Credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-set-the-authorized-redirect-uri" title="Step 4: Set the Authorized Redirect URI" actor="agent">
+
+<p>You'll also need to configure the Authorized Redirect URI of the application to point to Composio's callback URL.</p>
+
+<p>In the <strong>App Settings</strong>, under the <strong>Advanced</strong> tab in the redirect allow list, add the following URL:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+
+
+<GuideImage src="/images/article/facebook/04.svg" alt="Set the Authorized Redirect URI — screenshot 1" walkthroughTitle="Set the Authorized Redirect URI" walkthroughStage="connection" walkthroughPath="own-oauth" />
+
+
+
+<p>With all of that, you can finally publish the application. That's all you need to set up on the Facebook side.</p>
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth credentials ready, navigate to the Composio dashboard for your project to configure the authentication settings for Facebook.</p>
+
+
+<ol>
+
+<li>
+
+<p>Click on the <strong>Create Auth Config</strong> button to get a list of all the toolkits available.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/facebook/05.svg" alt="Creating the Auth Config in Composio — screenshot 1" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>In the sidebar that opens, choose Facebook for the toolkit. Ensure the authentication is set to <strong>OAuth2</strong> as the default. There is no support for <strong>Bearer Token</strong> with Facebook.</p>
+
+
+
+<GuideImage src="/images/article/facebook/06.svg" alt="Creating the Auth Config in Composio — screenshot 2" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Ensure that "<strong>Use your own developer authentication</strong>" is selected, as this is the primary purpose.</p>
+
+
+
+<GuideImage src="/images/article/facebook/07.svg" alt="Creating the Auth Config in Composio — screenshot 3" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Paste the Client ID (App ID) and Client Secret (App Secret) you just copied from Facebook into their respective fields.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/facebook/08.svg" alt="Creating the Auth Config in Composio — screenshot 4" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>The Base URL should already be pre-filled, but if not, set it to:</p>
+
+
+
+<CodeBlock language="text" code={"https://graph.facebook.com"} />
+
+
+
+<p>This is the endpoint for all Facebook API calls.</p>
+
+<p>Then, simply click <strong>Create Facebook Auth Config</strong>.</p>
+
+<p>Once you have set up the auth config for Facebook, you can go to the <strong>Manage Auth Config</strong> tab to make changes to any auth config fields. Here, you can also customize the auth scopes if needed. Default scopes are already pre-filled for most apps.</p>
+
+
+
+<GuideImage src="/images/article/facebook/09.svg" alt="Creating the Auth Config in Composio — screenshot 5" walkthroughTitle="Creating the Auth Config in Composio" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Once done, copy the auth config ID (which starts with <code>ac_</code>) and use it in your application code via a secret manager.</p>
+
+<p>Your custom Facebook auth config is now ready to go! 🚀</p>
+
+</GuideStep>
+
+<GuideStep id="extending-to-other-meta-apps" title="Step 6: Extending to Other Meta Apps" actor="agent">
+
+<p>In the section above, we learned how to set up OAuth for Facebook. If you want to connect other Meta apps, like WhatsApp, you can follow similar steps to integrate them into your Composio setup.</p>
+
+<p>Overall, you need to obtain the OAuth credentials, such as the Client ID and Client Secret, for these other apps and then follow the same steps to configure the auth settings in Composio.</p>
+
+</GuideStep>
+
+</div>
+</section>

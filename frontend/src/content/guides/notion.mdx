@@ -1,6 +1,242 @@
 ---
-title: "How to connect Notion to Composio with your own OAuth app or API key"
+title: How to connect Notion to Composio with your own OAuth app or API key
 order: 6
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
+  - api-key
+readTime: 8
 draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-own-oauth-app
+    label: Use your own OAuth app
+  - id: set-up-notion
+    label: Set up Notion
+  - id: configure-composio-oauth
+    label: Configure Composio
+  - id: connect-and-verify-oauth
+    label: Connect and verify
+  - id: use-an-api-key
+    label: Use an API key
+  - id: create-an-internal-integration
+    label: Create an internal integration
+  - id: configure-composio-api-key
+    label: Configure Composio
+  - id: test-notion-connection
+    label: Test the Notion connection
+  - id: base-url-for-the-notion-api
+    label: Base URL for the Notion API
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+<p>In this guide, we’ll walk through how to configure authentication for Notion using OAuth 2.0 and API Key with Composio. Notion supports public OAuth integrations, making it straightforward to set up and test.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Notion to Composio with your own OAuth app or API key"
+  mode="walkthrough"
+  steps={[]}
+  paths={[{ id: "own-oauth", label: "Use your own OAuth app", href: "#use-your-own-oauth-app", steps: [{ image: "/images/article/notion/02-start.svg", alt: "Notion form for creating a public integration", title: "Notion: Start a public integration", actor: "agent" }, { image: "/images/article/notion/02-public.svg", alt: "Notion integration details with Public selected", title: "Notion: Choose the workspace and public integration type", actor: "agent" }, { image: "/images/article/notion/03.svg", alt: "Notion OAuth domains and URIs settings with the Composio callback", title: "Notion: Add the Composio redirect URI", actor: "agent" }, { image: "/images/article/notion/04.svg", alt: "Close-up of the Composio callback URL entered in Notion", title: "Notion: Check the callback URL", actor: "agent" }, { image: "/images/article/notion/05.svg", alt: "Notion capability settings for content and user information", title: "Notion: Select the integration capabilities", actor: "agent" }, { image: "/images/article/notion/06.svg", alt: "Notion OAuth credentials page with credential values obscured", title: "Notion: Locate the OAuth credentials", actor: "agent" }, { image: "/images/article/notion/07.svg", alt: "Composio Auth Configs page with Create Auth Config highlighted", title: "Composio: Open Auth Configs and create a config", actor: "agent" }, { image: "/images/article/notion/08.svg", alt: "Composio toolkit picker filtered to Notion", title: "Composio: Select the Notion toolkit", actor: "agent" }, { image: "/images/article/notion/09-oauth.svg", alt: "Composio Notion Auth Config with OAuth2 selected", title: "Composio: Choose OAuth2 authentication", actor: "agent" }, { image: "/images/article/notion/10.svg", alt: "Composio control for using your own developer authentication", title: "Composio: Enable your own developer credentials", actor: "agent" }, { image: "/images/article/notion/11.svg", alt: "Composio Notion Auth Config credential fields with the client ID obscured", title: "Composio: Enter the Notion OAuth credentials", actor: "agent" }, { image: "/images/article/notion/15.svg", alt: "Notion authorization screen with workspace identity details obscured", title: "Notion: Review access and select pages", actor: "manual" }, { image: "/images/article/notion/17-oauth.svg", alt: "Composio Playground showing a successful Notion test with page details obscured", title: "Composio: Test the Notion OAuth connection", actor: "agent" }, { image: "/images/article/notion/16.svg", alt: "Composio Notion Auth Config with connected account identifiers obscured", title: "Composio: Check the connected Notion account", actor: "agent" }, { image: "/images/article/notion/18.svg", alt: "Composio Notion Auth Config overview with account identifiers obscured", title: "Composio: Find the Auth Config ID", actor: "agent" }] },
+    { id: "api-key", label: "Use an API key", href: "#use-an-api-key", steps: [{ image: "/images/article/notion/01.svg", alt: "Notion Integrations page showing the internal integrations list", title: "Notion: Open the integrations list", actor: "agent" }, { image: "/images/article/notion/13.svg", alt: "Notion internal integration settings with workspace details obscured", title: "Notion: Create an internal integration", actor: "agent" }, { image: "/images/article/notion/07.svg", alt: "Composio Auth Configs page with Create Auth Config highlighted", title: "Composio: Open Auth Configs and create a config", actor: "agent" }, { image: "/images/article/notion/08.svg", alt: "Composio toolkit picker filtered to Notion", title: "Composio: Select the Notion toolkit", actor: "agent" }, { image: "/images/article/notion/09-api-key.svg", alt: "Composio Notion Auth Config with the API Key method available", title: "Composio: Choose API Key authentication", actor: "agent" }, { image: "/images/article/notion/14.svg", alt: "Composio Notion Auth Config with API Key selected", title: "Composio: Create the Notion API Key Auth Config", actor: "agent" }, { image: "/images/article/notion/12.svg", alt: "Composio Connect Account page with the Notion API Key obscured", title: "Composio: Enter the internal integration token", actor: "agent" }, { image: "/images/article/notion/17-api-key.svg", alt: "Composio Playground showing a successful Notion test with page details obscured", title: "Composio: Test the Notion API key connection", actor: "agent" }] }]}
+/>
+
+
+export const setupPlan = {
+  id: "notion-setup-time",
+  paths: [{
+    id: "own-oauth",
+    label: "Use your own OAuth app",
+    link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" },
+    steps: [
+      { number: "1", title: "Create a Notion Account (if needed)", kind: "agent", estimate: { low: 2, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You already have a Notion account.", high: "You need to create an account and workspace." }, sources: ["https://www.notion.so/"] }, dependency: "A Notion account with access to the target workspace.", parallelizableWith: [], screenshotBlocker: "The source guide contains account setup text but no account signup screenshot." },
+      { number: "2", title: "Create a Notion Integration", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The workspace and integration name are ready.", high: "You need to select the correct workspace and integration type." }, sources: ["https://www.notion.so/profile/integrations"] }, dependency: "Access to the Notion integrations page.", parallelizableWith: [] },
+      { number: "3", title: "Configure the Notion Integration", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The public integration details are ready.", high: "You need to confirm the workspace and integration type." }, sources: ["https://www.notion.so/profile/integrations"] }, dependency: "A new Notion integration.", parallelizableWith: [] },
+      { number: "4", title: "Configure OAuth Settings", kind: "agent", estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Composio callback is ready to paste.", high: "You need to locate and review the OAuth settings." }, sources: ["https://www.notion.so/profile/integrations"] }, dependency: "A public Notion integration.", parallelizableWith: [] },
+      { number: "5", title: "Select Capabilities (Permissions)", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The capabilities have already been chosen.", high: "You need to decide which capabilities the integration needs." }, sources: ["https://www.notion.so/profile/integrations"] }, dependency: "The integration's required Notion capabilities are known.", parallelizableWith: [] },
+      { number: "6", title: "Copy OAuth Credentials", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The integration settings are open.", high: "You need to locate the credentials and store them securely." }, sources: ["https://www.notion.so/profile/integrations"] }, dependency: "The public integration has been created.", parallelizableWith: [] },
+      { number: "7", title: "Create a Notion Auth Config", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Notion toolkit is already open.", high: "You need to locate the toolkit and choose OAuth2." }, sources: ["https://platform.composio.dev/"] }, dependency: "Access to the intended Composio project.", parallelizableWith: [] },
+      { number: "8", title: "Configure the Auth Config", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The OAuth credentials are ready.", high: "You need to verify the callback and credential fields." }, sources: ["https://platform.composio.dev/"] }, dependency: "The Notion Auth Config exists and the OAuth credentials are available.", parallelizableWith: [] },
+      { number: "9", title: "Authorize the Notion integration", kind: "manual", estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The workspace owner is signed in and ready to approve.", high: "The owner needs to review the requested capabilities and pages." }, sources: ["https://www.notion.so/profile/integrations"] }, dependency: "The Auth Config is ready and the Notion workspace owner can approve access.", parallelizableWith: [] },
+      { number: "10", title: "Test Notion Connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Notion Auth Config and Playground are open.", high: "You need to select the account and run a test action." }, sources: ["https://platform.composio.dev/"] }, dependency: "The Notion integration has been authorized.", parallelizableWith: [] },
+    ],
+  }, {
+    id: "api-key",
+    label: "Use an API key",
+    link: { label: "Use an API key", href: "#use-an-api-key" },
+    steps: [
+      { number: "1", title: "Create an Internal Integration Token", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The target workspace and integration name are ready.", high: "You need to locate the integrations page and confirm the workspace." }, sources: ["https://www.notion.so/profile/integrations"] }, dependency: "Access to the Notion integrations page and target workspace.", parallelizableWith: [] },
+      { number: "2", title: "Create an API Key Auth Config", kind: "agent", estimate: { low: 2, high: 6, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Notion toolkit is already open.", high: "You need to find the toolkit and select API Key." }, sources: ["https://platform.composio.dev/"] }, dependency: "Access to the intended Composio project and a Notion internal integration token.", parallelizableWith: [] },
+      { number: "3", title: "Connect Notion with the internal integration token", kind: "agent", estimate: { low: 1, high: 4, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The token is ready and the Connect Account form is open.", high: "You need to locate the Auth Config and enter the token." }, sources: ["https://platform.composio.dev/"] }, dependency: "The API Key Auth Config and internal integration token are available.", parallelizableWith: [] },
+      { number: "4", title: "Test Notion Connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Notion Auth Config and Playground are open.", high: "You need to select the account and run a test action." }, sources: ["https://platform.composio.dev/"] }, dependency: "The API key has been connected and the relevant pages have been shared with the integration.", parallelizableWith: [] },
+    ],
+  }],
+};
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>A free Notion workspace is sufficient for these steps.</li>
+  <li>Open the Composio project where the Auth Config will live.</li>
+</ul>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own OAuth app</h2>
+<p>In this section, we’ll create a Notion integration to obtain the Client ID and Client Secret. If you already have a Notion integration with OAuth credentials, you can skip to <a href="#configure-composio-oauth">Configure Composio</a>.</p>
+
+<h3 id="set-up-notion">Set up Notion</h3>
+
+
+<div className="guide-step-list">
+<GuideStep id="notion-create-account" title="Step 1: Create a Notion Account (if needed)" actor="agent">
+<p>If you don’t already have one, sign up at <a href="https://www.notion.so/">Notion</a>. A free workspace is sufficient.</p>
+</GuideStep>
+
+<GuideStep id="notion-create-integration" title="Step 2: Create a Notion Integration" actor="agent">
+<p>Go to the <a href="https://www.notion.so/profile/integrations">Notion integrations page</a> and click <strong>New integration</strong>.</p>
+<GuideImage src="/images/article/notion/02-start.svg" alt="Notion form for creating a public integration" walkthroughTitle="Notion: Start a public integration" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="notion-configure-integration" title="Step 3: Configure the Notion Integration" actor="agent">
+<p>After creating a new integration, configure the basic details:</p>
+<ul>
+  <li><strong>Integration Name:</strong> Composio Notion Integration</li>
+  <li><strong>Associated Workspace:</strong> Select the Notion workspace where this integration will be installed and tested.</li>
+  <li><strong>Integration Type:</strong> Select <strong>Public</strong>. Public integrations allow OAuth-based authentication and can be connected by multiple users or workspaces. This is required for Composio’s OAuth flow.</li>
+</ul>
+<GuideImage src="/images/article/notion/02-public.svg" alt="Notion integration details with Public selected" walkthroughTitle="Notion: Choose the workspace and public integration type" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="notion-oauth-settings" title="Step 4: Configure OAuth Settings" actor="agent">
+<p>Navigate to <strong>OAuth domains &amp; URIs</strong> in the integration settings. Add this Redirect URI:</p>
+<p><code>https://backend.composio.dev/api/v3/toolkits/auth/callback</code></p>
+<p>The URI must use HTTPS and match exactly. Do not add a trailing slash, URL fragment, wildcard, or relative path. Notion uses it to return the authorization code to Composio after the user authenticates.</p>
+<GuideImage src="/images/article/notion/03.svg" alt="Notion OAuth domains and URIs settings with the Composio callback" walkthroughTitle="Notion: Add the Composio redirect URI" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+<GuideImage src="/images/article/notion/04.svg" alt="Close-up of the Composio callback URL entered in Notion" walkthroughTitle="Notion: Check the callback URL" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="notion-capabilities" title="Step 5: Select Capabilities (Permissions)" actor="agent">
+<p>Notion permissions are configured as <strong>Capabilities</strong>, not traditional scopes. Commonly enabled capabilities include:</p>
+<ul>
+  <li>Read content</li>
+  <li>Update content</li>
+  <li>Insert content</li>
+  <li>Read user information</li>
+</ul>
+<p>Select only the capabilities your integration requires.</p>
+<GuideImage src="/images/article/notion/05.svg" alt="Notion capability settings for content and user information" walkthroughTitle="Notion: Select the integration capabilities" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="notion-copy-oauth-credentials" title="Step 6: Copy OAuth Credentials" actor="agent">
+<p>Once saved, Notion generates a Client ID, Client Secret, and Authorization URL. Store the Client Secret securely and treat it like a password.</p>
+<GuideImage src="/images/article/notion/06.svg" alt="Notion OAuth credentials page with credential values obscured" walkthroughTitle="Notion: Locate the OAuth credentials" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+</GuideStep>
+</div>
+
+<h3 id="configure-composio-oauth">Configure Composio</h3>
+
+
+<p>Now that your Notion OAuth credentials are ready, configure them in Composio.</p>
+<div className="guide-step-list">
+<GuideStep id="notion-create-oauth-config" title="Step 7: Create a Notion Auth Config" actor="agent">
+<p>Go to the <a href="https://platform.composio.dev/">Composio Dashboard</a> and click <strong>Create Auth Config</strong>.</p>
+<GuideImage src="/images/article/notion/07.svg" alt="Composio Auth Configs page with Create Auth Config highlighted" walkthroughTitle="Composio: Open Auth Configs and create a config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Select <strong>Notion</strong> from the toolkit list.</p>
+<GuideImage src="/images/article/notion/08.svg" alt="Composio toolkit picker filtered to Notion" walkthroughTitle="Composio: Select the Notion toolkit" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Ensure the authentication type is <strong>OAuth2</strong>.</p>
+<GuideImage src="/images/article/notion/09-oauth.svg" alt="Composio Notion Auth Config with OAuth2 selected" walkthroughTitle="Composio: Choose OAuth2 authentication" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+</GuideStep>
+
+<GuideStep id="notion-configure-oauth-config" title="Step 8: Configure the Auth Config" actor="agent">
+<p>Enable <strong>Use your own developer authentication</strong>, then enter the Client ID and Client Secret from Notion. Add the same Redirect URI registered in Notion:</p>
+<p><code>https://backend.composio.dev/api/v3/toolkits/auth/callback</code></p>
+<GuideImage src="/images/article/notion/10.svg" alt="Composio control for using your own developer authentication" walkthroughTitle="Composio: Enable your own developer credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<GuideImage src="/images/article/notion/11.svg" alt="Composio Notion Auth Config credential fields with the client ID obscured" walkthroughTitle="Composio: Enter the Notion OAuth credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Click <strong>Create Notion Auth Config</strong>.</p>
+</GuideStep>
+</div>
+
+<h3 id="connect-and-verify-oauth">Connect and verify</h3>
+
+
+<div className="guide-step-list">
+<GuideStep id="notion-authorize-oauth" title="Step 9: Authorize the Notion integration" actor="manual">
+<p>When a user connects their Notion account, Composio handles the OAuth authorization flow and the user approves access to the selected capabilities.</p>
+<GuideImage src="/images/article/notion/15.svg" alt="Notion authorization screen with workspace identity details obscured" walkthroughTitle="Notion: Review access and select pages" walkthroughStage="connection" walkthroughPath="own-oauth" />
+<p>Access and refresh tokens are securely stored by Composio and refreshed automatically.</p>
+</GuideStep>
+
+<GuideStep id="notion-test-oauth-connection" title="Step 10: Test Notion Connection" actor="agent">
+<p>You can verify the connection using Composio Playground. Open your Notion Auth Config and navigate to <strong>Playground</strong>. If configured correctly, Composio will successfully access your Notion workspace.</p>
+<GuideImage src="/images/article/notion/17-oauth.svg" alt="Composio Playground showing a successful Notion test with page details obscured" walkthroughTitle="Composio: Test the Notion OAuth connection" walkthroughStage="verification" walkthroughPath="own-oauth" />
+<GuideImage src="/images/article/notion/16.svg" alt="Composio Notion Auth Config with connected account identifiers obscured" walkthroughTitle="Composio: Check the connected Notion account" walkthroughStage="verification" walkthroughPath="own-oauth" />
+<p>Copy the Auth Config ID, which starts with <code>ac_</code>, store it securely in your secret manager, and use it in your application code to authenticate Notion via Composio. Your Notion integration is ready to use.</p>
+<GuideImage src="/images/article/notion/18.svg" alt="Composio Notion Auth Config overview with account identifiers obscured" walkthroughTitle="Composio: Find the Auth Config ID" walkthroughStage="verification" walkthroughPath="own-oauth" />
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-an-api-key">
+<h2 id="use-an-api-key">Use an API key</h2>
+<p>In addition to OAuth, Notion supports API Key authentication using an Internal Integration Token. This method is useful for server-to-server use cases or when OAuth is not required. API Key authentication only works with Internal integrations; Public integrations must use OAuth.</p>
+<p>Use an Internal Integration Token if you are integrating with your own Notion workspace, do not need multi-user OAuth access, want a simpler non-redirect authentication flow, and will use the integration with a single workspace.</p>
+
+<h3 id="create-an-internal-integration">Create an internal integration</h3>
+
+
+<div className="guide-step-list">
+<GuideStep id="notion-create-api-token" title="Step 1: Create an Internal Integration Token" actor="agent">
+<p>On the <a href="https://www.notion.so/profile/integrations">Notion Integrations</a> page, click <strong>New integration</strong>. Enter a name such as <strong>Composio API Test</strong>, select the Associated Workspace, set Integration Type to <strong>Internal</strong>, and click <strong>Submit</strong>.</p>
+<GuideImage src="/images/article/notion/01.svg" alt="Notion Integrations page showing the internal integrations list" walkthroughTitle="Notion: Open the integrations list" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+<GuideImage src="/images/article/notion/13.svg" alt="Notion internal integration settings with workspace details obscured" walkthroughTitle="Notion: Create an internal integration" walkthroughStage="provider-setup" walkthroughPath="api-key" />
+<p>Notion generates an Internal Integration Token. Save it immediately; it will not be shown again.</p>
+</GuideStep>
+</div>
+
+<h3 id="configure-composio-api-key">Configure Composio</h3>
+
+
+<div className="guide-step-list">
+<GuideStep id="notion-create-api-config" title="Step 2: Create an API Key Auth Config" actor="agent">
+<p>In Composio, choose <strong>API Key</strong> as the authentication method and click <strong>Create Auth Config</strong>.</p>
+<GuideImage src="/images/article/notion/07.svg" alt="Composio Auth Configs page with Create Auth Config highlighted" walkthroughTitle="Composio: Open Auth Configs and create a config" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+<GuideImage src="/images/article/notion/08.svg" alt="Composio toolkit picker filtered to Notion" walkthroughTitle="Composio: Select the Notion toolkit" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+<GuideImage src="/images/article/notion/09-api-key.svg" alt="Composio Notion Auth Config with the API Key method available" walkthroughTitle="Composio: Choose API Key authentication" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+<GuideImage src="/images/article/notion/14.svg" alt="Composio Notion Auth Config with API Key selected" walkthroughTitle="Composio: Create the Notion API Key Auth Config" walkthroughStage="composio-configuration" walkthroughPath="api-key" />
+</GuideStep>
+
+<GuideStep id="notion-connect-api-key" title="Step 3: Connect Notion with the internal integration token" actor="agent">
+<p>Open the new Auth Config, enter the Internal Integration Token in the API Key field, and click <strong>Connect Account</strong>.</p>
+<GuideImage src="/images/article/notion/12.svg" alt="Composio Connect Account page with the Notion API Key obscured" walkthroughTitle="Composio: Enter the internal integration token" walkthroughStage="connection" walkthroughPath="api-key" />
+<p>The Internal Integration Token is stored securely in Composio and sent in request headers. No OAuth redirect or user consent flow is involved. Access is limited to pages explicitly shared with the integration.</p>
+</GuideStep>
+</div>
+
+<h3 id="test-notion-connection">Test the Notion connection</h3>
+
+
+<div className="guide-step-list">
+<GuideStep id="notion-test-api-connection" title="Step 4: Test Notion Connection" actor="agent">
+<p>You can verify the connection using Composio Playground. Open your Notion Auth Config and navigate to <strong>Playground</strong>. If configured correctly, Composio will successfully access your Notion workspace.</p>
+<GuideImage src="/images/article/notion/17-api-key.svg" alt="Composio Playground showing a successful Notion test with page details obscured" walkthroughTitle="Composio: Test the Notion API key connection" walkthroughStage="verification" walkthroughPath="api-key" />
+<p>Copy the Auth Config ID, which starts with <code>ac_</code>, store it securely in your secret manager, and use it in your application code to authenticate Notion via Composio. Your Notion integration is ready to use.</p>
+</GuideStep>
+</div>
+
+<h3 id="base-url-for-the-notion-api">Base URL for the Notion API</h3>
+
+
+<p>All Notion API requests are sent to:</p>
+<p><code>https://api.notion.com/v1</code></p>
+</section>

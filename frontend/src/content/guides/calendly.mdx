@@ -1,6 +1,771 @@
 ---
-title: "How to connect Calendly to Composio with your own OAuth app"
+title: How to connect Calendly to Composio with your own OAuth app
 order: 30
-destination: external
+destination: internal
+authMethods:
+  - your-oauth
 draft: false
+readTime: 2
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: own-oauth
+    label: Use your own OAuth app
+  - id: own-oauth-set-up-the-provider-app
+    label: Set up the provider app
+  - id: own-oauth-configure-authentication-in-composio
+    label: Configure authentication in Composio
+  - id: base-url-for-calendly
+    label: Base URL for Calendly
 ---
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  "id": "calendly-setup-time",
+  "paths": [
+    {
+      "id": "own-oauth",
+      "label": "Use your own OAuth app",
+      "link": {
+        "label": "Use your own OAuth app",
+        "href": "#own-oauth"
+      },
+      "steps": [
+        {
+          "number": "1",
+          "title": "Create a Calendly Developer App",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "2",
+          "title": "Register Your Calendly OAuth App",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 7,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "3",
+          "title": "Configure Redirect URI",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "4",
+          "title": "OAuth Scopes in Calendly",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "5",
+          "title": "Creating the Auth Config in Composio",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 4,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": [],
+          "screenshotBlocker": "The published guide provides written instructions for this step."
+        },
+        {
+          "number": "6",
+          "title": "Create Auth Config",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "7",
+          "title": "Configure Authentication Type",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 6,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        },
+        {
+          "number": "8",
+          "title": "Fill in Credentials",
+          "kind": "agent",
+          "estimate": {
+            "low": 1,
+            "high": 5,
+            "unit": "minute",
+            "mode": "active",
+            "evidence": "model-estimate",
+            "confidence": "low",
+            "factors": {
+              "low": "The account and required settings are ready.",
+              "high": "Navigating screens and checking the settings takes longer."
+            },
+            "sources": [
+              "https://composio.dev/auth/calendly"
+            ]
+          },
+          "dependency": "Access to the account or project used in this step.",
+          "parallelizableWith": []
+        }
+      ]
+    }
+  ]
+};
+
+<p>In this guide, I’ll walk you through the process of customizing the auth config for <strong>Calendly</strong>. Let’s get started.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Calendly to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/calendly/01.svg", alt: "Create a Calendly Developer App — screenshot 1", title: "Create a Calendly Developer App", actor: "agent" },
+    { image: "/images/article/calendly/02.svg", alt: "Register Your Calendly OAuth App — screenshot 1", title: "Register Your Calendly OAuth App", actor: "agent" },
+    { image: "/images/article/calendly/03.svg", alt: "Register Your Calendly OAuth App — screenshot 2", title: "Register Your Calendly OAuth App", actor: "agent" },
+    { image: "/images/article/calendly/04.svg", alt: "Configure Redirect URI — screenshot 1", title: "Configure Redirect URI", actor: "agent" },
+    { image: "/images/article/calendly/05.svg", alt: "Create Auth Config — screenshot 1", title: "Create Auth Config", actor: "agent" },
+    { image: "/images/article/calendly/06.svg", alt: "Create Auth Config — screenshot 2", title: "Create Auth Config", actor: "agent" },
+    { image: "/images/article/calendly/07.svg", alt: "Configure Authentication Type — screenshot 1", title: "Configure Authentication Type", actor: "agent" },
+    { image: "/images/article/calendly/08.svg", alt: "Configure Authentication Type — screenshot 2", title: "Configure Authentication Type", actor: "agent" },
+    { image: "/images/article/calendly/09.svg", alt: "Fill in Credentials — screenshot 1", title: "Fill in Credentials", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p id="setting-up-calendly"><strong>Setting up Calendly</strong></p>
+
+<p>In this section, we’ll go through the process of creating a Calendly OAuth application.</p>
+
+
+<blockquote>
+
+<p>NOTE: If you already have a Calendly OAuth app and access to the <strong>Client ID</strong> and <strong>Client Secret</strong>, you can skip this section.</p>
+
+</blockquote>
+
+
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="own-oauth">
+<h2 id="own-oauth">Use your own OAuth app</h2>
+
+<h3 id="own-oauth-set-up-the-provider-app">Set up the provider app</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-1-create-a-calendly-developer-app" title="Step 1: Create a Calendly Developer App" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Log in to your Calendly account.</p>
+
+</li>
+
+<li>
+
+<p>Navigate to the Calendly Developer Portal:</p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"https://developer.calendly.com/"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>My Apps</strong>.</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/calendly/01.svg" alt="Create a Calendly Developer App — screenshot 1" walkthroughTitle="Create a Calendly Developer App" walkthroughStage="provider-setup" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create New App</strong>.</p>
+
+</li>
+
+</ol>
+
+
+</GuideStep>
+
+<GuideStep id="step-2-register-your-calendly-oauth-app" title="Step 2: Register Your Calendly OAuth App" actor="agent">
+
+<p>After clicking <strong>Create New App</strong>, you’ll be asked to fill in the following fields:</p>
+
+<p id="app-details"><strong>App Details</strong></p>
+
+
+<ol>
+
+<li>
+
+<p><strong>Name of app</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<CodeBlock language="text" code={"Composio-Calendly"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p><strong>Kind of app</strong></p>
+
+</li>
+
+</ol>
+
+
+<p>Select:</p>
+
+
+
+<CodeBlock language="text" code={"Web"} />
+
+
+
+
+<ol>
+
+<li>
+
+<p><strong>Environment type</strong></p>
+
+</li>
+
+</ol>
+
+
+<p>Choose based on your use case:</p>
+
+
+
+<CodeBlock language="text" code={"Sandbox"} />
+
+
+
+
+<blockquote>
+
+<p>Use Sandbox for testing and development.</p>
+
+</blockquote>
+
+
+
+
+<CodeBlock language="text" code={"Switch to **Production** only when going live."} />
+
+
+
+
+<ol>
+
+<li>
+
+<p><strong>Redirect URI</strong></p>
+
+</li>
+
+</ol>
+
+
+<p>Enter the following redirect URL:</p>
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+<p><strong>Important requirements:</strong></p>
+
+
+<ul>
+
+<li>
+
+<p>Must use <code>https</code></p>
+
+</li>
+
+<li>
+
+<p>No trailing slash</p>
+
+</li>
+
+<li>
+
+<p>Must exactly match the value used in Composio</p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/calendly/02.svg" alt="Register Your Calendly OAuth App — screenshot 1" walkthroughTitle="Register Your Calendly OAuth App" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Once created, Calendly will generate:</p>
+
+
+<ul>
+
+<li>
+
+<p><strong>Client ID</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong></p>
+
+</li>
+
+</ul>
+
+
+
+
+<GuideImage src="/images/article/calendly/03.svg" alt="Register Your Calendly OAuth App — screenshot 2" walkthroughTitle="Register Your Calendly OAuth App" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p>Copy both values and store them securely, you’ll need them shortly.</p>
+
+</GuideStep>
+
+</div>
+
+<h3 id="own-oauth-configure-authentication-in-composio">Configure authentication in Composio</h3>
+
+<div className="guide-step-list">
+
+<GuideStep id="step-3-configure-redirect-uri" title="Step 3: Configure Redirect URI" actor="agent">
+
+<p>Ensure the following redirect URI is present in your Calendly app configuration:</p>
+
+
+
+<GuideImage src="/images/article/calendly/04.svg" alt="Configure Redirect URI — screenshot 1" walkthroughTitle="Configure Redirect URI" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+
+<CodeBlock language="text" code={"https://backend.composio.dev/api/v3/toolkits/auth/callback"} />
+
+
+
+</GuideStep>
+
+<GuideStep id="oauth-scopes-in-calendly" title="Step 4: OAuth Scopes in Calendly" actor="agent">
+
+<p>Calendly uses <strong>OAuth2 with explicit scopes</strong> to control API access.</p>
+
+<p>Scopes define what resources your integration can access during the OAuth authorization flow.</p>
+
+<p id="common-calendly-oauth-scopes"><strong>Common Calendly OAuth Scopes</strong></p>
+
+<p>Calendly supports the following scopes:</p>
+
+
+<ul>
+
+<li>
+
+<p><code>default</code> → Access to the authenticated user’s Calendly data</p>
+
+</li>
+
+<li>
+
+<p><code>users:read</code> → Read user profile information</p>
+
+</li>
+
+<li>
+
+<p><code>events:read</code> → Read scheduled events</p>
+
+</li>
+
+<li>
+
+<p><code>event_types:read</code> → Read event types</p>
+
+</li>
+
+<li>
+
+<p><code>webhook_subscriptions:write</code> → Create and manage webhooks</p>
+
+</li>
+
+</ul>
+
+
+
+<blockquote>
+
+<p>The actual scopes you should request depend on your integration’s requirements.</p>
+
+</blockquote>
+
+
+</GuideStep>
+
+<GuideStep id="creating-the-auth-config-in-composio" title="Step 5: Creating the Auth Config in Composio" actor="agent">
+
+<p>With your OAuth credentials ready, navigate to the Composio dashboard:</p>
+
+
+
+<CodeBlock language="text" code={"https://platform.composio.dev/"} />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-1-create-auth-config" title="Step 6: Create Auth Config" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Click <strong>Create Auth Config</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/calendly/05.svg" alt="Create Auth Config — screenshot 1" walkthroughTitle="Create Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Select <strong>Calendly</strong> from the list of available toolkits</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/calendly/06.svg" alt="Create Auth Config — screenshot 2" walkthroughTitle="Create Auth Config" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-2-configure-authentication-type" title="Step 7: Configure Authentication Type" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Ensure authentication is set to <strong>OAuth2</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/calendly/07.svg" alt="Configure Authentication Type — screenshot 1" walkthroughTitle="Configure Authentication Type" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Enable <strong>Use your own developer authentication</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/calendly/08.svg" alt="Configure Authentication Type — screenshot 2" walkthroughTitle="Configure Authentication Type" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+</GuideStep>
+
+<GuideStep id="step-3-fill-in-credentials" title="Step 8: Fill in Credentials" actor="agent">
+
+
+<ol>
+
+<li>
+
+<p>Open the <strong>Manage Auth Config</strong> tab</p>
+
+</li>
+
+<li>
+
+<p>Paste:</p>
+<ol>
+
+<li>
+
+<p><strong>Client ID</strong></p>
+
+</li>
+
+<li>
+
+<p><strong>Client Secret</strong></p>
+
+</li>
+
+</ol>
+
+</li>
+
+<li>
+
+<p>Click <strong>Create Calendly Auth Config</strong></p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/calendly/09.svg" alt="Fill in Credentials — screenshot 1" walkthroughTitle="Fill in Credentials" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+
+
+
+<p id="scopes-supported-by-composio"><strong>Scopes Supported by Composio</strong></p>
+
+<p>Below are the Calendly scopes supported by Composio. Add only the scopes required for your integration:</p>
+
+
+
+<CodeBlock language="text" code={"default\nusers:read\nevents:read\nevent_types:read\nwebhook_subscriptions:write"} />
+
+
+
+</GuideStep>
+
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="base-url-for-calendly">
+<h2 id="base-url-for-calendly">Base URL for Calendly</h2>
+
+<p>All Calendly API requests go through:</p>
+
+
+
+<CodeBlock language="text" code={"https://api.calendly.com/"} />
+
+
+
+<p id="final-step"><strong>Final Step</strong></p>
+
+<p>Once everything is set up:</p>
+
+
+<ol>
+
+<li>
+
+<p>Copy the <strong>Auth Config ID</strong> (starts with <code>ac_</code>)</p>
+
+</li>
+
+</ol>
+
+
+
+
+<GuideImage src="/images/article/calendly/10.svg" alt="Setup — screenshot 10" walkthroughTitle="Setup — screenshot 10" walkthroughStage="navigation" />
+
+
+
+
+<ol>
+
+<li>
+
+<p>Store it securely using your secret manager</p>
+
+</li>
+
+<li>
+
+<p>Use it in your application code to authenticate Calendly via Composio</p>
+
+</li>
+
+</ol>
+
+</section>
