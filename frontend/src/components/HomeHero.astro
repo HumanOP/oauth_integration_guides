@@ -1,0 +1,90 @@
+---
+import '../styles/home-hero.css';
+
+const customers = [
+  ['AWS', 'aws.svg', 57],
+  ['Google', 'google-wordmark.svg', 92],
+  ['Kimi', 'kimi-wordmark.svg', 84],
+  ['Zoom', 'zoom.png', 103],
+  ['Glean', 'glean.svg', 73],
+  ['Wix', 'wix-real.svg', 73],
+  ['Browser Use', 'browseruse-trim2.png', 151],
+  ['Nous Research', 'nous-research-lockup.png', 76],
+  ['Emergent', 'emergent.svg', 117],
+  ['Island', 'island-wordmark.svg', 100],
+  ['Athena', 'athena-wordmark.svg', 135],
+  ['Hostinger', 'hostinger-wordmark.svg', 123],
+  ['Arizona State University', 'asu-wordmark.png', 117],
+  ['Pelago', 'logo-pelago-black.png', 81],
+  ['ClickFunnels', 'clickfunnels-wordmark.svg', 145],
+];
+
+const mobileLogoRows = [customers.slice(0, 8), customers.slice(8)];
+const desktopLogoRows = [customers.slice(0, 5), customers.slice(5, 10), customers.slice(10)];
+---
+
+<section class="home-hero" aria-labelledby="home-hero-heading">
+  <div class="home-hero__art" aria-hidden="true">
+    <img class="home-hero__art-landscape" src="/images/css/hero-tunnel-mobile.webp" alt="" />
+    <div class="home-hero__art-top"></div>
+    <div class="home-hero__art-bottom"></div>
+  </div>
+
+  <div class="home-hero__content">
+    <h1 id="home-hero-heading">
+      <span class="home-hero__headline-line">OAuth app</span>
+      <span class="home-hero__headline-line home-hero__headline-line--last">
+        <span class="home-hero__highlight">setup guides</span>
+      </span>
+    </h1>
+    <p class="home-hero__description">Provider-specific steps to create an OAuth app and connect it to Composio.</p>
+
+    <div class="home-hero__actions">
+      <a
+        class="home-hero__button home-hero__button--primary"
+        href="/auth"
+      >
+        Browse OAuth app setup guides
+      </a>
+    </div>
+  </div>
+
+  <a class="home-hero__trusted" href="https://composio.dev/customers" aria-label="Trusted by Composio customers">
+    <span class="home-hero__trusted-label">Trusted by <span aria-hidden="true">→</span></span>
+    <ul class="home-hero__customers" aria-label="Customer names">
+      {customers.map(([name, file, width]) => (
+        <li><img style={`--logo-width:${width}px`} src={`https://composio.dev/_next/image?url=%2Fcustomers%2Flogos%2F${file}&w=256&q=75`} alt={name} loading="lazy" /></li>
+      ))}
+    </ul>
+    <div class="home-hero__desktop-logo-loop" aria-hidden="true">
+      {desktopLogoRows.map((row, rowIndex) => (
+        <div class="home-hero__logo-row">
+          <div class:list={['home-hero__logo-track', rowIndex % 2 === 1 && 'home-hero__logo-track--reverse']}>
+            {[0, 1].map(() => (
+              <div class="home-hero__logo-group">
+                {row.map(([name, file, width]) => (
+                  <img style={`--logo-width:${width}px`} src={`https://composio.dev/_next/image?url=%2Fcustomers%2Flogos%2F${file}&w=256&q=75`} alt="" loading="lazy" />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+    <div class="home-hero__mobile-logo-loop" aria-hidden="true">
+      {mobileLogoRows.map((row, rowIndex) => (
+        <div class="home-hero__logo-row">
+          <div class:list={['home-hero__logo-track', rowIndex === 0 ? 'home-hero__logo-track--right' : 'home-hero__logo-track--left']}>
+            {[0, 1].map(() => (
+              <div class="home-hero__logo-group">
+                {row.map(([name, file, width]) => (
+                  <img style={`--logo-width:${width}px`} src={`https://composio.dev/_next/image?url=%2Fcustomers%2Flogos%2F${file}&w=256&q=75`} alt="" loading="lazy" />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </a>
+</section>

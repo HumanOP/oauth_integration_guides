@@ -21,13 +21,27 @@ const logoChoices = logoList ? [...logoList.querySelectorAll('[data-suggestion]'
 const guideList = document.querySelector('[data-guide-list]');
 const guideRows = guideList ? [...guideList.querySelectorAll('[data-guide-row]')] : [];
 const noResults = guideList?.querySelector('[data-no-guide-results]');
+const categoryButtons = [...document.querySelectorAll('[data-guide-category]')];
 const resultCounts = [...document.querySelectorAll('[data-guide-count]')];
 const resetButtons = [...document.querySelectorAll('[data-reset-guide-filter]')];
+const mobileResetContainer = document.querySelector('[data-mobile-reset-container]');
 const compactViewport = window.matchMedia('(max-width: 40rem)');
+let activeCategory = 'Popular';
+let activeSearchRows = null;
 const ignoredHostParts = new Set([
   'www', 'docs', 'doc', 'developer', 'developers', 'api', 'help', 'support',
   'app', 'com', 'org', 'net', 'io', 'co', 'dev', 'ai', 'us',
 ]);
+
+document.querySelectorAll('[data-app-logo]').forEach(image => {
+  const showFallback = () => {
+    image.hidden = true;
+    const fallback = image.parentElement?.querySelector('[data-app-logo-fallback]');
+    if (fallback) fallback.hidden = false;
+  };
+  image.addEventListener('error', showFallback, { once: true });
+  if (image.complete && image.naturalWidth === 0) showFallback();
+});
 
 function fitLogoChoices() {
   if (!logoList || logoChoices.length === 0) return;
@@ -77,16 +91,33 @@ function matchingRows(value) {
   ]);
   const terms = searchTerms(value).map(term => aliases.get(term.toLowerCase()) || term);
   const resultSets = terms
-    .map(term => guideRows.filter(row => titleMatches(row.textContent || '', term)))
+    .map(term => guideRows.filter(row => titleMatches(`${row.dataset.guideTitle || ''} ${row.dataset.guideProvider || ''}`, term)))
     .filter(rows => rows.length > 0)
     .sort((a, b) => a.length - b.length);
   return resultSets[0] || [];
 }
 
-function showAllGuides() {
-  guideRows.forEach(row => { row.hidden = false; });
-  if (noResults) noResults.hidden = true;
-  resultCounts.forEach(count => { count.textContent = String(guideRows.length); });
+function renderGuideDirectory() {
+  const visibleRows = guideRows.filter(row => {
+    if (activeSearchRows) return activeSearchRows.has(row);
+    if (activeCategory === 'All apps') return true;
+    try {
+      return JSON.parse(row.dataset.guideCategories || '[]').includes(activeCategory);
+    } catch {
+      return false;
+    }
+  });
+  const visible = new Set(visibleRows);
+  guideRows.forEach(row => { row.hidden = !visible.has(row); });
+  if (noResults) noResults.hidden = visibleRows.length > 0;
+  resultCounts.forEach(count => { count.textContent = String(visibleRows.length); });
+  updateGuideResetVisibility();
+}
+
+function updateGuideResetVisibility() {
+  const isFiltered = guideRows.some(row => row.hidden);
+  resetButtons.forEach(button => { button.hidden = !isFiltered; });
+  if (mobileResetContainer) mobileResetContainer.hidden = !isFiltered;
 }
 
 function updateResponsivePlaceholder() {
@@ -99,18 +130,28 @@ function updateResponsivePlaceholder() {
 function openToolkit(toolkit) {
   const normalized = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
   let guide = guideRows.find(row => {
-    const pathname = new URL(row.href, window.location.origin).pathname;
-    const slug = pathname.split('/').filter(Boolean).at(-1) || '';
-    return normalized(slug) === normalized(toolkit.id);
+    try { return JSON.parse(row.dataset.guideSlugs || '[]').some(slug => normalized(slug) === normalized(toolkit.id)); }
+    catch { return false; }
   });
   if (!guide) {
-    const exactNames = guideRows.filter(row => {
-      const provider = row.textContent.trim().match(/^How to connect (.+?) to Composio(?:\b|$)/i)?.[1];
-      return provider && normalized(provider) === normalized(toolkit.name);
-    });
+    const exactNames = guideRows.filter(row => normalized(row.dataset.guideProvider || '') === normalized(toolkit.name));
     if (exactNames.length === 1) guide = exactNames[0];
   }
-  if (guide) { window.location.href = guide.href; return; }
+  if (guide) {
+    const targets = JSON.parse(guide.dataset.guideTargets || '[]');
+    const matchingTarget = targets.find(target => normalized(target.href.split('/').filter(Boolean).pop() || '') === normalized(toolkit.id));
+    if (matchingTarget) { window.location.href = matchingTarget.href; return; }
+    activeCategory = 'All apps';
+    activeSearchRows = new Set([guide]);
+    categoryButtons.forEach(button => {
+      const selected = button.dataset.guideCategory === activeCategory;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    renderGuideDirectory();
+    guide.querySelector('.auth-app-method')?.focus();
+    return;
+  }
   const requestUrl = new URL('/auth/request-guide', window.location.origin);
   requestUrl.searchParams.set('provider', toolkit.name);
   requestUrl.searchParams.set('providerId', toolkit.id);
@@ -146,7 +187,8 @@ function updateInputState() {
     button.setAttribute('aria-pressed', String(button.dataset.suggestion.toLowerCase() === value.toLowerCase()));
   });
 
-  showAllGuides();
+  activeSearchRows = null;
+  renderGuideDirectory();
   renderToolkitResults();
 }
 
@@ -156,7 +198,25 @@ async function handleGuideSearch() {
 
   const matches = matchingRows(value);
   if (matches.length === 1) {
-    window.location.href = matches[0].getAttribute('href');
+    const row = matches[0];
+    let targets = [];
+    try { targets = JSON.parse(row.dataset.guideTargets || '[]'); } catch { targets = []; }
+    const normalizedQuery = value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const exactTarget = targets.find(target => {
+      const normalizedTitle = target.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      return normalizedTitle === normalizedQuery;
+    });
+    if (exactTarget) { window.location.href = exactTarget.href; return; }
+    if (targets.length === 1) { window.location.href = targets[0].href; return; }
+    activeCategory = 'All apps';
+    activeSearchRows = new Set([row]);
+    categoryButtons.forEach(button => {
+      const selected = button.dataset.guideCategory === activeCategory;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    renderGuideDirectory();
+    row.querySelector('.auth-app-method')?.focus();
     return;
   }
 
@@ -166,22 +226,44 @@ async function handleGuideSearch() {
     const toolkitMatches = searchToolkits(toolkitCatalog, value);
     if (toolkitMatches.length === 1) { openToolkit(toolkitMatches[0]); return; }
     if (toolkitMatches.length > 1) { renderToolkitResults(); toolkitResults?.querySelector('button')?.focus(); return; }
-    guideRows.forEach(row => { row.hidden = true; });
+    activeSearchRows = new Set();
+    renderGuideDirectory();
     if (noResults) {
       noResults.textContent = catalogStatus === 'ready'
         ? 'No matching provider app is available in Composio.'
         : 'Provider search is temporarily unavailable. Please try again later.';
       noResults.hidden = false;
     }
-    resultCounts.forEach(count => { count.textContent = '0'; });
     return;
   }
 
-  const matchedRows = new Set(matches);
-  guideRows.forEach(row => { row.hidden = !matchedRows.has(row); });
-  if (noResults) noResults.hidden = matches.length > 0;
-  resultCounts.forEach(count => { count.textContent = String(matches.length); });
+  activeCategory = 'All apps';
+  activeSearchRows = new Set(matches);
+  categoryButtons.forEach(button => {
+    const selected = button.dataset.guideCategory === activeCategory;
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  renderGuideDirectory();
 }
+
+categoryButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    activeCategory = button.dataset.guideCategory || 'All apps';
+    activeSearchRows = null;
+    if (providerInput) providerInput.value = '';
+    form?.classList.remove('has-provider-value');
+    getGuideButtons.forEach(action => { action.disabled = true; });
+    suggestions.forEach(suggestion => suggestion.setAttribute('aria-pressed', 'false'));
+    categoryButtons.forEach(categoryButton => {
+      const selected = categoryButton === button;
+      categoryButton.classList.toggle('is-active', selected);
+      categoryButton.setAttribute('aria-pressed', String(selected));
+    });
+    renderGuideDirectory();
+    renderToolkitResults();
+  });
+});
 
 providerInput?.addEventListener('input', updateInputState);
 updateResponsivePlaceholder();

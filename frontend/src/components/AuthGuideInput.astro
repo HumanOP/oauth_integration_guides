@@ -1,26 +1,17 @@
 ---
-import linearLogo from '../assets/integrations/linear-light.svg?url';
-import notionLogo from '../assets/integrations/notion-dark.svg?url';
-import spotifyLogo from '../assets/integrations/spotify.svg?url';
-import stripeLogo from '../assets/integrations/stripe.svg?url';
-import hubspotLogo from '../assets/integrations/hubspot-inverse.png?url';
-import slackLogo from '../assets/integrations/slack.svg?url';
-import canvaLogo from '../assets/integrations/canva.png?url';
-import linkedinLogo from '../assets/integrations/linkedin.svg?url';
-import xLogo from '../assets/integrations/x.svg?url';
-import facebookLogo from '../assets/integrations/facebook.png?url';
+import { authLogoAssets, getAuthLogoVariant } from '../data/auth-logo-assets.js';
 
 const providerSuggestions = [
-  { name: 'Slack', logo: slackLogo },
-  { name: 'Notion', logo: notionLogo },
-  { name: 'Linear', logo: linearLogo },
-  { name: 'HubSpot', logo: hubspotLogo },
-  { name: 'Stripe', logo: stripeLogo },
-  { name: 'Canva', logo: canvaLogo },
-  { name: 'LinkedIn', logo: linkedinLogo },
-  { name: 'Twitter', logo: xLogo },
-  { name: 'Facebook', logo: facebookLogo },
-  { name: 'Spotify', logo: spotifyLogo },
+  { name: 'Slack', logo: authLogoAssets.slack },
+  { name: 'Notion', logo: authLogoAssets.notion },
+  { name: 'Linear', logo: authLogoAssets.linear },
+  { name: 'HubSpot', logo: authLogoAssets.hubspot },
+  { name: 'Stripe', logo: authLogoAssets.stripe },
+  { name: 'Canva', logo: authLogoAssets.canva },
+  { name: 'LinkedIn', logo: authLogoAssets.linkedin },
+  { name: 'Twitter', logo: authLogoAssets.twitter },
+  { name: 'Facebook', logo: authLogoAssets.facebook },
+  { name: 'Spotify', logo: authLogoAssets.spotify },
 ];
 ---
 
@@ -55,7 +46,7 @@ const providerSuggestions = [
   <div class="auth-guide-input__suggestions">
     <div class="auth-guide-input__suggestion-logo-list" role="group" aria-label="Choose an integration by logo">
       {providerSuggestions.map(({ name, logo }) => (
-        <button class={`auth-guide-input__logo-choice auth-guide-input__logo-choice--${name.toLowerCase()}`} type="button" data-suggestion={name} aria-label={`Choose ${name}`} title={name} aria-pressed="false">
+        <button class:list={['auth-logo-tile', getAuthLogoVariant(name) && `auth-logo-tile--${getAuthLogoVariant(name)}`, 'auth-guide-input__logo-choice']} type="button" data-suggestion={name} aria-label={`Choose ${name}`} title={name} aria-pressed="false">
           <img src={logo} alt="" />
         </button>
       ))}

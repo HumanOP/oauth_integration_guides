@@ -1,4 +1,11 @@
 ---
 import markup from './fragments/footer.html?raw';
+const { showTopCta = true } = Astro.props;
+const ctaStart = markup.indexOf('<div class="mx-auto w-full max-w-page">');
+const footerBodyStart = markup.indexOf('<div class="relative z-10 mx-auto w-full max-w-page border-foreground/[0.06] border-x pt-12 md:pt-16 px-5 md:px-10"');
+const markupWithoutTopCta =
+  ctaStart >= 0 && footerBodyStart > ctaStart
+    ? `${markup.slice(0, ctaStart)}${markup.slice(footerBodyStart)}`
+    : markup;
 ---
-<Fragment set:html={markup} />
+<Fragment set:html={showTopCta ? markup : markupWithoutTopCta} />
