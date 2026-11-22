@@ -1,0 +1,269 @@
+---
+title: How to connect Linear MCP to Composio with DCR OAuth
+order: 1000
+destination: internal
+readTime: 4
+draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Interactive walkthrough
+  - id: before-you-start
+    label: Before you start
+  - id: use-linear-mcp-with-dcr-oauth
+    label: Use Linear MCP with DCR OAuth
+  - id: configure-composio
+    label: Configure Composio
+  - id: connect-and-verify
+    label: Connect and verify the account
+  - id: production-readiness
+    label: Production readiness
+  - id: troubleshooting
+    label: Troubleshooting
+---
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import Note from "../../components/ArticleBlocks/Note.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "linear-mcp-setup-time",
+  timelineTitle: "Estimated setup time",
+  paths: [{
+    id: "dcr-oauth",
+    label: "Connect Linear MCP with DCR OAuth",
+    requiresProviderSetup: false,
+    link: { label: "Use Linear MCP with DCR OAuth", href: "#use-linear-mcp-with-dcr-oauth" },
+    steps: [
+      {
+        id: "linear-mcp-step-1",
+        number: "1",
+        title: "Create the Linear MCP Auth Config",
+        kind: "agent",
+        estimate: {
+          low: 3,
+          high: 8,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The Composio project and toolkit access are ready; keep the default DCR settings and save.",
+            high: "Project navigation or a scope review takes longer."
+          },
+          sources: ["https://docs.composio.dev/toolkits/linear_mcp"]
+        },
+        dependency: "Requires access to the Composio project where Linear MCP will be used.",
+        parallelizableWith: []
+      },
+      {
+        id: "linear-mcp-step-2",
+        number: "2",
+        title: "Start authorization for an application user",
+        kind: "agent",
+        estimate: {
+          low: 2,
+          high: 5,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The saved Auth Config ID and stable application user ID are available.",
+            high: "The application needs extra work to securely return the Connect Link to that user."
+          },
+          sources: ["https://docs.composio.dev/reference/sdk-reference/typescript/connected-accounts"]
+        },
+        dependency: "After saving the DCR Auth Config and identifying the application user.",
+        parallelizableWith: [],
+        screenshotBlocker: "The application server and user-specific connection interface belong to the reader's app and were not available in the research workspace; the SDK call is shown as code."
+      },
+      {
+        id: "linear-mcp-step-3",
+        number: "3",
+        title: "Authorize the Linear workspace",
+        kind: "manual",
+        estimate: {
+          low: 2,
+          high: 10,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The person is signed in to the intended Linear workspace and approves the displayed access.",
+            high: "Account selection, sign-in, MFA, or a review of workspace policy takes longer."
+          },
+          sources: ["https://linear.app/docs/mcp"]
+        },
+        dependency: "After the application presents the generated Connect Link to the person who owns this connection.",
+        parallelizableWith: []
+      },
+      {
+        id: "linear-mcp-step-4",
+        number: "4",
+        title: "Verify the Linear MCP connection",
+        kind: "agent",
+        estimate: {
+          low: 1,
+          high: 4,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The connection is active and the read-only workspace lookup succeeds.",
+            high: "The agent needs to check the target workspace or investigate a permission issue."
+          },
+          sources: ["https://docs.composio.dev/docs/production-readiness", "https://docs.composio.dev/toolkits/linear_mcp"]
+        },
+        dependency: "After the Linear account owner completes consent and the connection becomes active.",
+        parallelizableWith: [],
+        screenshotBlocker: "Post-consent connection verification was not captured because authoring stopped before the account owner approved Linear access."
+      }
+    ]
+  }],
+  permissionReview: {
+    id: "linear-mcp-scopes",
+    summary: "Want to compare the Linear MCP scopes?",
+    appliesToPathIds: ["dcr-oauth"],
+    note: "This is a reference, not the permission selector. Choose scopes in the Linear MCP Auth Config. The UI currently preselects all four listed scopes. Impact ratings are editorial; Linear publishes no scope-review timing for this DCR flow.",
+    references: [
+      { label: "Linear MCP setup and read-only access", href: "https://linear.app/docs/mcp" },
+      { label: "Composio Linear MCP toolkit", href: "https://docs.composio.dev/toolkits/linear_mcp" }
+    ],
+    permissions: [
+      {
+        id: "read",
+        name: "read",
+        description: "Read Linear account data. This is the minimum scope for the read-only Get Workspace verification action; Linear says a request with only read access cannot reach write APIs.",
+        impactLevel: 2
+      },
+      {
+        id: "write",
+        name: "write",
+        description: "Allows write access. Add it only when the application uses Linear MCP actions that change workspace data.",
+        impactLevel: 4
+      },
+      {
+        id: "openid",
+        name: "openid",
+        description: "The current Composio config form requests this identity scope, and Linear's consent screen labels its access as Identity. Linear's MCP guide does not document further scope behavior.",
+        impactLevel: 1
+      },
+      {
+        id: "email",
+        name: "email",
+        description: "The current Composio config form requests this scope, and Linear's consent screen labels its access as Email address. Linear's MCP guide does not document further scope behavior.",
+        impactLevel: 1
+      }
+    ]
+  }
+};
+
+<p>We’ll connect Linear’s hosted MCP server through Composio’s DCR flow, so you can link a workspace without registering a separate Linear OAuth app.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Linear MCP to Composio with DCR OAuth"
+  mode="walkthrough"
+  steps={[{ image: "/images/article/linear-mcp/toolkit-linear-choices.svg", alt: "Composio Toolkits list showing Linear implementations and the linear_mcp slug", title: "Composio: Choose Linear MCP", actor: "agent" },
+    { image: "/images/article/linear-mcp/toolkit-linear-mcp-detail.svg", alt: "Linear MCP toolkit detail showing its Provider MCP type and DCR OAuth method", title: "Composio: Confirm Linear MCP DCR OAuth", actor: "agent" },
+    { image: "/images/article/linear-mcp/composio-add-linear-mcp.svg", alt: "Add Linear MCP to the selected Composio project", title: "Composio: Add Linear MCP", actor: "agent" },
+    { image: "/images/article/linear-mcp/composio-dcr-auth-config.svg", alt: "Linear MCP Auth Config form with Dynamic Client Registration, fixed redirect URI, and four default scopes", title: "Composio: Review DCR settings", actor: "agent" },
+    { image: "/images/article/linear-mcp/linear-consent.svg", alt: "Linear consent page showing Composio's requested Read, Write, Identity, and Email address access", title: "Linear: Review Composio's access request", actor: "manual" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>Have access to the Composio project where you can create Auth Configs and connect accounts.</li>
+  <li>Have a server-side Composio API key and a stable, immutable application user ID for the person who will connect Linear. Keep the API key in your server secret manager.</li>
+  <li>Make sure that person can sign in to the intended Linear workspace and approve a third-party connection.</li>
+  <li>Choose whether the integration needs read-only access or will also change Linear data. Linear MCP's standard endpoint supports read/write by default; the `read` scope alone keeps access read-only.</li>
+</ul>
+<SetupPlan plan={setupPlan} view="timeline" />
+<p>Linear MCP is a Provider MCP toolkit with Dynamic Client Registration (DCR) OAuth. Composio-managed OAuth is not available for this toolkit, and you do not create a separate Linear OAuth app for this route. See the <a href="https://docs.composio.dev/toolkits/linear_mcp">Linear MCP toolkit details</a> and <a href="https://linear.app/docs/mcp">Linear's MCP setup guide</a>.</p>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-linear-mcp-with-dcr-oauth">
+<h2 id="use-linear-mcp-with-dcr-oauth">Use Linear MCP with DCR OAuth</h2>
+<p>Composio registers the OAuth client dynamically when the account connects. Create the DCR Auth Config once in the intended project, then create a separate connection for each application user who should use Linear. See <a href="https://docs.composio.dev/docs/apps-and-toolkits/provider-mcps">Composio Provider MCP authentication</a> and <a href="https://linear.app/docs/mcp">Linear's MCP guide</a>.</p>
+<ul>
+  <li><a href="#configure-composio">Configure Composio</a></li>
+  <li><a href="#connect-and-verify">Connect and verify the account</a></li>
+</ul>
+
+<h3 id="configure-composio">Configure Composio</h3>
+<div className="guide-step-list">
+<GuideStep id="linear-mcp-step-1" title="Step 1: Create the Linear MCP Auth Config" actor="agent">
+<p>In your Composio project, open <strong>Toolkits</strong>, search for <strong>Linear MCP</strong>, and select the <code>linear_mcp</code> Provider MCP. Choose <strong>Add to Project</strong>, enter a config name, and select <strong>Next</strong>.</p>
+<GuideImage src="/images/article/linear-mcp/toolkit-linear-choices.svg" alt="Composio Toolkits list showing Linear implementations and the linear_mcp slug" walkthroughTitle="Composio: Choose Linear MCP" walkthroughStage="composio-configuration" />
+<GuideImage src="/images/article/linear-mcp/toolkit-linear-mcp-detail.svg" alt="Linear MCP toolkit detail showing its Provider MCP type and DCR OAuth method" walkthroughTitle="Composio: Confirm Linear MCP DCR OAuth" walkthroughStage="composio-configuration" />
+<GuideImage src="/images/article/linear-mcp/composio-add-linear-mcp.svg" alt="Add Linear MCP to the selected Composio project" walkthroughTitle="Composio: Add Linear MCP" walkthroughStage="composio-configuration" />
+<p>Keep <strong>Dynamic Client Registration</strong> selected. The Composio form supplies the redirect URI <code>https://backend.composio.dev/api/v1/auth-apps/add</code>; leave it unchanged. This route does not ask you to create a Linear OAuth app or paste client credentials. The current form selects <code>read</code>, <code>write</code>, <code>openid</code>, and <code>email</code>. Keep <code>read</code> for the workspace check; leave <code>write</code> selected only if the agent will make changes. Keep the current <code>openid</code> and <code>email</code> selections unless your Composio setup guidance says otherwise; Linear's consent labels them Identity and Email address, while further DCR behavior is not described in its MCP guide. Linear documents that a request with only <code>read</code> is read-only.</p>
+<GuideImage src="/images/article/linear-mcp/composio-dcr-auth-config.svg" alt="Linear MCP Auth Config form with Dynamic Client Registration, fixed redirect URI, and four default scopes" walkthroughTitle="Composio: Review DCR settings" walkthroughStage="composio-configuration" />
+<SetupPlan plan={setupPlan} view="permission-review" />
+<p>Select <strong>Create Auth Config</strong>. When the saved config opens, copy its Auth Config ID for your server configuration and use the page's <strong>Connect Account</strong> control only for an optional dashboard check. The application flow below uses that same saved config.</p>
+</GuideStep>
+</div>
+<p>Your Composio project now has an enabled DCR Auth Config. Store its ID as a server-side setting; do not put the Composio API key in browser code.</p>
+
+<h3 id="connect-and-verify">Connect and verify the account</h3>
+<div className="guide-step-list">
+<GuideStep id="linear-mcp-step-2" title="Step 2: Start authorization for an application user" actor="agent">
+<p>From your server, create a connection link using the stable ID of the application user and the Auth Config ID you just saved. Return the generated URL only to that user through your authenticated app.</p>
+<CodeBlock code={`const connectionRequest = await composio.connectedAccounts.link(
+  applicationUser.id,
+  process.env.LINEAR_MCP_AUTH_CONFIG_ID
+);
+
+return connectionRequest.redirectUrl;`} />
+<p>Keep the Composio API key server-side. If your application needs a return destination, pass a trusted application <code>callbackUrl</code> in the link options. The <code>connectedAccounts.link()</code> request is scoped to the application user and saved Auth Config; see the <a href="https://docs.composio.dev/reference/sdk-reference/typescript/connected-accounts">TypeScript connected accounts reference</a>.</p>
+</GuideStep>
+
+<GuideStep id="linear-mcp-step-3" title="Step 3: Authorize the Linear workspace" actor="manual">
+<p>Open the Connect Link for the application user. Sign in to Linear, choose the workspace that user intends to connect, and review the Composio consent page. Continue only if the workspace and displayed access are correct. The current default grant shows <strong>Read, Write, Identity, Email address</strong>; the granted scopes limit what the connection can do.</p>
+<Note label="ACCESS REQUIRED:" text="The person who owns this Linear connection must sign in, select the intended workspace, and approve the displayed consent before your app can use the account." />
+<GuideImage src="/images/article/linear-mcp/linear-consent.svg" alt="Linear consent page showing Composio's requested Read, Write, Identity, and Email address access" walkthroughTitle="Linear: Review Composio's access request" walkthroughStage="connection" />
+<p>After Linear returns to Composio, continue when the connection reaches <code>ACTIVE</code>. The authoring capture stopped at this consent screen, so the signed-in workspace and post-consent page are not pictured.</p>
+</GuideStep>
+
+<GuideStep id="linear-mcp-step-4" title="Step 4: Verify the Linear MCP connection" actor="agent">
+<p>After the owner returns to your app, check the connection request until it is <code>ACTIVE</code>. Then use the same Composio project, application user, and connected account to run the read-only <code>LINEAR_MCP_GET_WORKSPACE</code> tool. Compare the returned workspace identity with the workspace the person selected; if the tool result includes the workspace ID, compare it with the ID your application expects for that tenant.</p>
+<CodeBlock code={`const connectedAccount = await composio.connectedAccounts.waitForConnection(
+  connectionRequest.id
+);
+
+if (connectedAccount.status !== "ACTIVE") {
+  throw new Error("Linear MCP connection is not active");
+}`} />
+<p>Use the <code>read</code> scope for this check. A successful status confirms that Composio has an active connection; the read-only <code>LINEAR_MCP_GET_WORKSPACE</code> lookup confirms that the connected Linear account can return workspace data. Compare the returned workspace identity with your expected tenant identifier when available. See the <a href="https://docs.composio.dev/toolkits/linear_mcp">Linear MCP tool catalog</a> and <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness guidance</a>. Test through the server or Composio session that will execute the integration.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+  <li>Use a stable application user ID for every connection. Do not use a shared placeholder or an email address as the production identity.</li>
+  <li>Keep Composio API keys on the server in a secret manager and use separate Composio projects for environments that must not share credentials, accounts, or logs.</li>
+  <li>Limit the granted scopes to the features you ship. Keep <code>write</code> out when your agent only reads Linear; require explicit user confirmation for destructive or externally visible actions.</li>
+  <li>Test first-time authorization and returning-user behavior, verify that one user cannot use another user's connection, and inspect the Composio log for a real read-only tool call.</li>
+  <li>To revoke access, disconnect the Composio connected account and review Linear's authorized applications in workspace settings. See <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a> and <a href="https://linear.app/docs/security-and-access">Linear Security &amp; Access</a>.</li>
+</ul>
+</section>
+
+<section className="guide-content-section" aria-labelledby="troubleshooting">
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+  <li>If Linear shows the wrong workspace, stop before continuing, cancel the request, and start a new connection for the intended workspace. A successful connection to a different account does not verify the tenant you intended.</li>
+  <li>If the connection is <code>ACTIVE</code> but <code>LINEAR_MCP_GET_WORKSPACE</code> fails, check that <code>read</code> is included in the saved Auth Config and that the same application user and connected account are being used. Reauthorize after changing the requested scopes.</li>
+  <li>If the remote MCP connection stops responding, check the connection status and reconnect the account from your app. Linear's MCP FAQ recommends reconnecting when a client connection drops; for a <code>401 invalid_token</code>, reconnect if the client cannot refresh its credentials. See <a href="https://linear.app/docs/mcp">Linear MCP troubleshooting</a>.</li>
+</ul>
+</section>
