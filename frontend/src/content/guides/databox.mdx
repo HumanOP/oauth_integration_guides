@@ -1,0 +1,284 @@
+---
+title: How to connect Databox to Composio with an API key
+order: 1000
+destination: internal
+authMethods:
+  - api-key
+readTime: 4
+draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: connect-databox-with-an-api-key
+    label: Connect Databox with an API key
+  - id: create-a-databox-api-key
+    label: Create a Databox API key
+  - id: create-the-composio-auth-config
+    label: Create the Composio Auth Config
+  - id: connect-and-verify
+    label: Connect and verify
+  - id: production-readiness
+    label: Production readiness
+  - id: troubleshoot-databox-authentication
+    label: Troubleshoot Databox authentication
+---
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import Note from "../../components/ArticleBlocks/Note.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+import GuideStepRole from "../../components/ArticleBlocks/GuideStepRole.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "databox-setup-time",
+  timelineTitle: "Estimated setup time",
+  legend: {
+    agent: "Work an authorized agent can complete in the project or application.",
+    manual: "Work that requires the Databox key owner to act.",
+  },
+  paths: [{
+    id: "databox-api-key",
+    label: "Connect with a Databox API key",
+    link: { label: "Connect with a Databox API key", href: "#connect-databox-with-an-api-key" },
+    steps: [
+      {
+        id: "databox-step-1",
+        number: "1",
+        title: "Sign in to the Databox account for this connection",
+        kind: "manual",
+        estimate: {
+          low: 2,
+          high: 6,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The key owner can sign in to the intended Databox account without an extra identity check.",
+            high: "Password recovery, MFA, or account verification takes longer.",
+          },
+          sources: ["https://developers.databox.com/docs/api/authentication"],
+        },
+        dependency: "The intended Databox key owner has an account and can sign in.",
+        parallelizableWith: [],
+      },
+      {
+        id: "databox-step-2",
+        number: "2",
+        title: "Create a Databox API key",
+        kind: "manual",
+        estimate: {
+          low: 2,
+          high: 7,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "A Databox Admin is signed in and can create and securely store a key.",
+            high: "Finding Profile settings or coordinating with the key owner takes longer.",
+          },
+          sources: ["https://developers.databox.com/docs/api/authentication"],
+        },
+        dependency: "After signing in to the Databox account that should own the key; key management requires an Admin.",
+        parallelizableWith: ["Create the Composio Auth Config"],
+        screenshotBlocker: "The Databox session stopped at sign-in, so the Profile and API key settings could not be captured.",
+      },
+      {
+        id: "databox-step-3",
+        number: "3",
+        title: "Create the Composio Auth Config",
+        kind: "agent",
+        estimate: {
+          low: 3,
+          high: 7,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The intended Composio project is open and the Databox API Key scheme is selected.",
+            high: "Project navigation or naming the configuration takes longer.",
+          },
+          sources: ["https://docs.composio.dev/kb/guide/dashboard-auth-configs-navigation"],
+        },
+        dependency: "Requires access to the Composio project where this integration will run.",
+        parallelizableWith: ["Create a Databox API key"],
+        screenshotBlocker: "Live capture failed on the Composio Auth Config interface after retries with a unique target.",
+      },
+      {
+        id: "databox-step-4",
+        number: "4",
+        title: "Generate a Connect Link for an application user",
+        kind: "agent",
+        estimate: {
+          low: 2,
+          high: 5,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The saved Auth Config ID and the application's stable user ID are ready.",
+            high: "The developer needs to add the connection entry point to an application backend.",
+          },
+          sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"],
+        },
+        dependency: "Requires the saved Databox Auth Config ID and the application's stable user ID.",
+        parallelizableWith: [],
+        screenshotBlocker: "This action runs in the reader's application backend; no sample application UI is available in the job workspace.",
+      },
+      {
+        id: "databox-step-5",
+        number: "5",
+        title: "Submit the Databox API key",
+        kind: "manual",
+        estimate: {
+          low: 2,
+          high: 7,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The key owner has the key in an approved secret manager and opens the Connect Link.",
+            high: "Sign-in, key retrieval, or confirming which Databox identity the key represents takes longer.",
+          },
+          sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"],
+        },
+        dependency: "After the application creates a Connect Link for this user.",
+        parallelizableWith: [],
+        screenshotBlocker: "The hosted API key form requires a saved Auth Config and a connection request; this research session did not create either in the project.",
+      },
+      {
+        id: "databox-step-6",
+        number: "6",
+        title: "Verify the Databox account for this user",
+        kind: "agent",
+        estimate: {
+          low: 2,
+          high: 5,
+          unit: "minute",
+          mode: "active",
+          evidence: "model-estimate",
+          confidence: "low",
+          factors: {
+            low: "The connection is active and the read-only List Accounts action returns an account ID to compare.",
+            high: "The developer needs to diagnose a key, account access, or application-user mapping.",
+          },
+          sources: ["https://docs.composio.dev/toolkits/databox", "https://developers.databox.com/docs/api/api.databox.com/auth"],
+        },
+        dependency: "After the key owner submits a valid key and the Composio connection is active.",
+        parallelizableWith: [],
+        screenshotBlocker: "This verification runs through the reader's application and Composio tools; no connected Databox test account or sample application is available in the job workspace.",
+      },
+    ],
+  }],
+};
+
+<p>We’ll connect a Databox Admin’s API key to one Composio user and check which Databox account that key can access.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Databox to Composio with an API key"
+  mode="preview"
+  writtenPaths={[{"href":"#connect-databox-with-an-api-key","label":"Connect with a Databox API key"}]}
+  steps={[{ image: "/images/article/databox/databox-sign-in.svg", alt: "Databox sign-in page with Google and email sign-in options", title: "Databox: Sign in to the account", actor: "manual" }]}
+/>
+
+<div className="guide-step-legend" role="group" aria-label="Step icon legend">
+  <GuideStepRole actor="manual" legend />
+  <GuideStepRole actor="agent" legend />
+  <GuideStepRole actor="review" legend />
+</div>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>Have a Databox Admin available to create an API key. Databox limits API key management to Admin users, and each key inherits the creator’s access rights. <a href="https://developers.databox.com/docs/api/authentication">Databox API authentication</a></li>
+  <li>Check that your Databox plan includes API access. Databox’s current API overview lists Professional and higher plans. <a href="https://developers.databox.com/docs/api/overview">Databox API overview</a></li>
+  <li>Have access to the Composio project where you will create the Auth Config, plus an application backend that can create a Connect Link for a stable user ID.</li>
+</ul>
+<p>Composio currently lists <strong>API Key</strong> as the Databox toolkit’s authentication method. Databox’s API authentication page also describes key-based authentication and says OAuth 2.0 support is coming soon; an OAuth route is not listed for this Composio toolkit. <a href="https://docs.composio.dev/toolkits/databox">Databox on Composio</a>, <a href="https://developers.databox.com/docs/api/authentication">Databox API authentication</a></p>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="connect-databox-with-an-api-key">
+<h2 id="connect-databox-with-an-api-key">Connect Databox with an API key</h2>
+<p>Use this route when your application needs the Databox toolkit’s API actions. The API key is tied to the Databox user who created it; Composio stores the submitted key on a connected account associated with your application user. Databox’s API key has no separate OAuth scope grant.</p>
+
+<h3 id="create-a-databox-api-key">Create a Databox API key</h3>
+<div className="guide-step-list">
+<GuideStep id="databox-step-1" title="Step 1: Sign in to the Databox account for this connection" actor="manual">
+<p>Sign in to the Databox account that should own this connection. Use the account’s normal sign-in method and complete any required MFA or identity check.</p>
+<GuideImage src="/images/article/databox/databox-sign-in.svg" alt="Databox sign-in page with Google and email sign-in options" walkthroughTitle="Databox: Sign in to the account" walkthroughStage="provider-setup" />
+</GuideStep>
+
+<GuideStep id="databox-step-2" title="Step 2: Create a Databox API key" actor="manual">
+<p>Open <strong>Account Management &gt; Profile</strong>, then find <strong>API key</strong> under <strong>Password &amp; Security</strong> and select <strong>Create</strong>. Save the generated key in your approved secret manager as soon as it appears; do not put it in browser or mobile code.</p>
+<Note label="ACCESS REQUIRED:" text="A Databox Admin must create the key; if you are not an Admin, ask one to create a key for the Databox identity this connection should use." />
+<p>Choose the key owner deliberately: Databox keys are user-specific and inherit that user’s permissions. If your application has a fixed outbound IP, you can also use <strong>Manage allowed IPs</strong> on this page and save the permitted addresses. <a href="https://developers.databox.com/docs/api/authentication">Databox API authentication</a></p>
+</GuideStep>
+</div>
+<p>You are signed in to the intended Databox account, and its key is saved in approved storage. Continue to the Composio project, where you can configure the toolkit while the key stays out of your code.</p>
+
+<h3 id="create-the-composio-auth-config">Create the Composio Auth Config</h3>
+<div className="guide-step-list">
+<GuideStep id="databox-step-3" title="Step 3: Create the Composio Auth Config" actor="agent">
+<p>In the intended Composio project, open <strong>Auth Configs</strong> and select <strong>Create</strong>. Search for <strong>Databox</strong>, choose the Databox toolkit, enter a configuration name, and continue with its <strong>API Key</strong> authentication method. Select <strong>Create Auth Config</strong> to save it. This step creates the configuration; the Databox key is submitted by the key owner through the Connect Link later.</p>
+<p>Open the saved Auth Config and copy its <strong>Auth Config ID</strong>. Store that non-secret ID in your server-side application configuration as <code>DATABOX_AUTH_CONFIG_ID</code>. Keep the Composio project API key in your server-side secret manager. <a href="https://docs.composio.dev/kb/guide/dashboard-auth-configs-navigation">Create an Auth Config from the selected Platform project</a></p>
+</GuideStep>
+</div>
+<p>You now have a saved Databox Auth Config ID. Use it with the stable ID of the application user who will own this connection.</p>
+
+<h3 id="connect-and-verify">Connect and verify</h3>
+<div className="guide-step-list">
+<GuideStep id="databox-step-4" title="Step 4: Generate a Connect Link for an application user" actor="agent">
+<p>From your server, create a hosted connection link using the saved Auth Config ID and the stable, immutable user ID from your authenticated application session. Return the link to that same user. The Composio project API key stays server-side.</p>
+<CodeBlock code={`import { Composio } from "@composio/core";
+
+const composio = new Composio({ apiKey: process.env.COMPOSIO_API_KEY! });
+const userId = authenticatedUser.id; // Use your app's stable user ID.
+const authConfigId = process.env.DATABOX_AUTH_CONFIG_ID!;
+
+const request = await composio.connectedAccounts.link(userId, authConfigId);
+return { url: request.redirectUrl, connectedAccountId: request.id };`} />
+<p>Send <code>request.redirectUrl</code> only to the authenticated application user. Keep the returned connection ID with that user on your server. <a href="https://docs.composio.dev/docs/tools-direct/authenticating-tools">Composio hosted authentication</a></p>
+</GuideStep>
+
+<GuideStep id="databox-step-5" title="Step 5: Submit the Databox API key" actor="manual">
+<p>Open the Connect Link while signed in as the application user who should own this connection. The key owner retrieves the Databox key from the approved secret manager and enters it in Composio’s hosted API key form. This flow collects a key; it does not show an OAuth consent screen. The connection can use the Databox permissions of the user who created the key.</p>
+</GuideStep>
+
+<GuideStep id="databox-step-6" title="Step 6: Verify the Databox account for this user" actor="agent">
+<p>Wait for the connection to report <code>ACTIVE</code>, then run the read-only <code>DATABOX_LIST_ACCOUNTS</code> action for the same Composio user. Compare a returned Databox account <code>id</code> with the account you expected. On a first connection, the returned list identifies which accounts the submitted key can access; it does not prove that the key represents a different account than its owner intended. <a href="https://docs.composio.dev/toolkits/databox">Databox toolkit actions</a>, <a href="https://developers.databox.com/docs/api/api.databox.com/auth">Databox API account and authentication endpoints</a></p>
+<p>If the result is correct, the account is ready for the Databox actions enabled in your session. Composio lists seven toolkit actions, including account listing, data source and dataset management, ingestion status, and data push. <a href="https://docs.composio.dev/toolkits/databox">Databox toolkit</a></p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+  <li>Use a stable application user ID, not an email address or a shared placeholder, when creating the connection. Keep the mapping between that ID, the connected account ID, and any Databox workspace or tenant in your application database. <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a></li>
+  <li>Keep the Databox API key and Composio project API key in a server-side secret manager. Do not expose either key to browser or mobile clients. <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a>, <a href="https://developers.databox.com/docs/api/authentication">Databox API authentication</a></li>
+  <li>If your server uses a fixed egress address, consider limiting the Databox key through <strong>Manage allowed IPs</strong> in <strong>Account Management &gt; Profile &gt; Password &amp; Security</strong>. Only requests from saved addresses are accepted. <a href="https://developers.databox.com/docs/api/authentication">Databox API authentication</a></li>
+  <li>Before launch, test a real connection with <code>DATABOX_LIST_ACCOUNTS</code> and verify the returned account ID belongs to the intended Composio user. A completed Connect Link alone does not establish that the account mapping or a later toolkit action works. <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a></li>
+</ul>
+</section>
+
+<section className="guide-content-section" aria-labelledby="troubleshoot-databox-authentication">
+<h2 id="troubleshoot-databox-authentication">Troubleshoot Databox authentication</h2>
+<ul>
+  <li><strong>The connection does not become active:</strong> confirm the user opened the current Connect Link and submitted a Databox API key. Do not treat a link opening as a completed connection. <a href="https://docs.composio.dev/docs/tools-direct/authenticating-tools">Composio hosted authentication</a></li>
+  <li><strong>Databox returns <code>401</code> or <code>invalid_api_key</code>:</strong> ask the key owner to confirm they copied the right key from <strong>Profile &gt; Password &amp; Security</strong> and reconnect with a valid key. Databox documents this error for an incorrect or expired key. <a href="https://developers.databox.com/docs/errors/error-codes">Databox API error codes</a></li>
+  <li><strong>Databox returns <code>403</code> or <code>forbidden</code>:</strong> check whether the key owner has access to the selected account and the endpoint. A Databox API key inherits the rights of its creating user. <a href="https://developers.databox.com/docs/api/authentication">Databox API authentication</a>, <a href="https://developers.databox.com/docs/errors/error-codes">Databox API error codes</a></li>
+</ul>
+</section>
