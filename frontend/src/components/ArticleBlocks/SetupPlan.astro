@@ -15,6 +15,7 @@ interface Estimate {
   factors: { low: string; high: string };
   sources: string[];
   display?: string;
+  qualifier?: string;
 }
 
 interface PermissionEntry {
@@ -38,6 +39,7 @@ interface PermissionReview {
     confidence: 'low' | 'medium' | 'high';
     factors: { low: string; high: string };
   };
+  estimateSets?: { id: string; label?: string; permissionIds: string[]; appliesToPathIds?: string[] }[];
   references?: { label: string; href: string }[];
   permissions: PermissionEntry[];
 }
@@ -45,7 +47,6 @@ interface PermissionReview {
 interface SetupPlan {
   id?: string;
   showLegend?: boolean;
-  legend?: { agent?: string; manual?: string; mixed?: string; provider?: string };
   timelineTitle?: string;
   paths?: {
     id: string;
@@ -59,6 +60,7 @@ interface SetupPlan {
       kind: 'agent' | 'manual' | 'mixed' | 'provider';
       estimate?: Estimate;
       reviewEstimateRef?: string;
+      unknownEstimate?: true;
       dependency: string;
       parallelizableWith: string[];
       appliesWhen?: string;
@@ -80,11 +82,25 @@ if ((!plan.paths || plan.paths.length === 0) && !review) {
 if (review && (!review.permissions.length || new Set(review.permissions.map(({ id }) => id)).size !== review.permissions.length)) {
   throw new Error(`Permission review "${review.id}" needs permissions with unique IDs.`);
 }
-if (review?.estimateModel && !review.references?.length) {
+if ((review?.estimateModel || review?.estimateSets?.length) && !review.references?.length) {
   throw new Error(`Permission review estimate model "${review.id}" needs at least one visible reference.`);
 }
-if (review?.permissions.some(({ approvalEstimate }) => approvalEstimate) && !review.estimateModel) {
+if (review?.permissions.some(({ approvalEstimate }) => approvalEstimate) && !review.estimateModel && !review.estimateSets?.length) {
   throw new Error(`Permission review "${review.id}" has approval estimates but no shared estimate model.`);
+}
+if (review?.estimateSets?.length) {
+  const setIds = new Set<string>();
+  for (const estimateSet of review.estimateSets) {
+    if (setIds.has(estimateSet.id)) throw new Error(`Permission review "${review.id}" has duplicate estimate set "${estimateSet.id}".`);
+    setIds.add(estimateSet.id);
+    const indexes = estimateSet.permissionIds.map((id) => review.permissions.findIndex((permission) => permission.id === id));
+    if (!indexes.length || indexes.some((index) => index < 0) || indexes.some((index, i) => i > 0 && index <= indexes[i - 1])) {
+      throw new Error(`Permission review estimate set "${estimateSet.id}" must list a non-empty canonical ordered permission subset.`);
+    }
+    if (estimateSet.permissionIds.some((id) => !review.permissions.find((permission) => permission.id === id)?.approvalEstimate)) {
+      throw new Error(`Permission review estimate set "${estimateSet.id}" needs an approval estimate for every listed permission.`);
+    }
+  }
 }
 for (const permission of review?.permissions ?? []) {
   if (permission.impactLevel !== undefined && (!Number.isInteger(permission.impactLevel) || permission.impactLevel < 1 || permission.impactLevel > 5)) {
@@ -116,18 +132,34 @@ const paths = (plan.paths ?? []).map((path) => ({
   steps: path.steps.map((step) => {
     let estimate = step.estimate;
     if (step.reviewEstimateRef) {
-      if (!review || step.reviewEstimateRef !== review.id || !review.estimateModel) {
+      const estimateSet = review?.estimateSets?.find(({ id }) => id === step.reviewEstimateRef);
+      const legacyReference = step.reviewEstimateRef === review?.id && review?.estimateModel;
+      if (!review || (!estimateSet && !legacyReference)) {
         throw new Error(`Timeline step "${step.number}: ${step.title}" references a missing permission review estimate model.`);
       }
-      if (review.appliesToPathIds?.length && !review.appliesToPathIds.includes(path.id)) {
+      const applicablePaths = estimateSet?.appliesToPathIds ?? review.appliesToPathIds;
+      if (applicablePaths?.length && !applicablePaths.includes(path.id)) {
         throw new Error(`Permission review "${review.id}" is not applicable to timeline path "${path.id}".`);
       }
       if (step.kind !== 'provider') {
         throw new Error(`Timeline step "${step.number}: ${step.title}" must be a provider wait to derive from a permission review.`);
       }
-      estimate = deriveEstimate(review.estimateModel, review.permissions, review.references?.map(({ href }) => href) ?? []);
+      const model = review.estimateModel;
+      if (!model) throw new Error(`Permission review estimate set "${step.reviewEstimateRef}" needs an estimate model.`);
+      const permissionIds = estimateSet?.permissionIds;
+      const entries = permissionIds
+        ? permissionIds.map((id) => review.permissions.find((permission) => permission.id === id)).filter((permission): permission is PermissionEntry => Boolean(permission))
+        : review.permissions;
+      if (!entries.length || (permissionIds && entries.length !== permissionIds.length)) throw new Error(`Permission review estimate set "${step.reviewEstimateRef}" contains unknown permissions.`);
+      estimate = deriveEstimate(model, entries, review.references?.map(({ href }) => href) ?? []);
+      if (model.evidence === 'model-estimate' || model.confidence === 'low') {
+        estimate.qualifier = `${model.confidence}-confidence ${model.evidence.replaceAll('-', ' ')} planning estimate`;
+      }
     }
-    if (!estimate) throw new Error(`Timeline step "${step.number}: ${step.title}" needs an estimate or permission-review reference.`);
+    if (!estimate && !step.unknownEstimate) throw new Error(`Timeline step "${step.number}: ${step.title}" needs an estimate, permission-review reference, or explicit unknownEstimate.`);
+    if (step.kind === 'provider' && estimate?.evidence === 'model-estimate' && !estimate.qualifier) {
+      estimate = { ...estimate, qualifier: 'Low-confidence planning estimate' };
+    }
     return { ...step, estimate };
   }),
 }));
@@ -135,7 +167,6 @@ const paths = (plan.paths ?? []).map((path) => ({
 const timeline = plan.paths?.length ? {
   id: plan.id,
   showLegend: plan.showLegend,
-  legend: plan.legend,
   paths,
 } : undefined;
 const approvalColumn = review?.permissions.some(({ approvalEstimate }) => Boolean(approvalEstimate)) ?? false;
@@ -150,9 +181,12 @@ const unitLabels: Record<EstimateUnit, string> = {
 const formatEstimate = (estimate: { low: number; high: number }, unit: EstimateUnit) =>
   `${estimate.low === estimate.high ? estimate.low : `${estimate.low}–${estimate.high}`} ${unitLabels[unit]}`;
 const approvalWidth = (estimate: { low: number; high: number }) =>
-  `${Math.max(12, Math.min(100, (estimate.high / maxApproval) * 100))}%`;
+  `${maxApproval ? Math.max(12, Math.min(100, (estimate.high / maxApproval) * 100)) : 0}%`;
 const permissionEstimateLabel = (estimate: { low: number; high: number }) =>
   formatEstimate(estimate, review?.estimateModel?.unit ?? 'calendar-day');
+const permissionEstimateQualifier = review?.estimateModel && (review.estimateModel.evidence === 'model-estimate' || review.estimateModel.confidence === 'low')
+  ? `${review.estimateModel.confidence}-confidence ${review.estimateModel.evidence.replaceAll('-', ' ')} planning estimate`
+  : undefined;
 const permissionEstimateAria = (estimate: { low: number; high: number }) =>
   `Estimated ${permissionEstimateLabel(estimate)}`;
 const permissionClass = (impactLevel?: number) => impactLevel
@@ -176,6 +210,7 @@ const titleId = (plan.id ?? 'setup-plan') + '-title';
       <summary>{summary}</summary>
       <div class="permission-review__content">
         {appliesToLabels.length > 0 && <p class="permission-review__context">Applies to: {appliesToLabels.join(', ')}.</p>}
+        {approvalColumn && permissionEstimateQualifier && <p class="permission-review__context">Approval timing uses a {permissionEstimateQualifier}.</p>}
         <div class="permission-review__table-scroll">
           <table class="permission-review__table" aria-label="Permission review comparison">
             <thead>

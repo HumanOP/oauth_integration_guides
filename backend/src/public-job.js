@@ -15,6 +15,7 @@ export function publicProgressMessage(job) {
     if (/annotat|screenshot/.test(progress)) return 'We’re preparing and annotating the guide screenshots.';
     return 'We’re preparing the guide for its final checks.';
   }
+  if (job.state === 'awaiting_merge' && progress.includes('human review')) return 'The guide needs a review of its setup evidence before publication.';
   if (job.state === 'publishing' || job.state === 'awaiting_merge') return 'The guide passed its checks. We’re finishing publication.';
   if (job.state === 'published') return 'The guide is published.';
   if (job.state === 'failed') return 'We couldn’t finish this guide right now. You can submit another request later.';

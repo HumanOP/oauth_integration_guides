@@ -37,6 +37,10 @@ function attributeText(value) {
     .replaceAll('>', '&gt;');
 }
 
+function walkthroughError(message, rule, expected, target) {
+  return Object.assign(new Error(message), { code: rule, correctable: true, issues: [{rule, expected, target}] });
+}
+
 function renderWalkthrough(images, plan, title) {
   const paths = plan?.paths ?? [];
   const shared = images.filter((image) => image.path === 'shared');
@@ -59,7 +63,8 @@ function renderWalkthrough(images, plan, title) {
   if (paths.length <= 1) {
     const onlyPath = paths[0];
     const steps = images.filter((image) => image.path !== 'shared');
-    if (!steps.length) throw new Error('The primary method has no GuideImage screenshots for its walkthrough');
+    if (!steps.length) throw walkthroughError('The primary method has no GuideImage screenshots for its walkthrough',
+      'WALKTHROUGH_ROUTE_CAPTURE_MISSING', 'Use a screenshot inside a primary route step.', onlyPath?.id);
     if (onlyPath && steps.some((image) => image.path && image.path !== onlyPath.id)) {
       throw new Error(`GuideImage walkthroughPath must match the only setup path (${onlyPath.id})`);
     }
@@ -80,7 +85,8 @@ function renderWalkthrough(images, plan, title) {
       if (steps.length) throw new Error(`Written-only setup path ${path.id} has walkthrough screenshots`);
       return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [] }`;
     }
-    if (!steps.length) throw new Error(`Primary setup path ${path.id} has no GuideImage screenshots`);
+    if (!steps.length) throw walkthroughError(`Primary setup path ${path.id} has no GuideImage screenshots`,
+      'WALKTHROUGH_ROUTE_CAPTURE_MISSING', 'Use an image inside a matching primary route step or mark the route written-only.', path.id);
     return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [${steps.map(stepObject).join(', ')}] }`;
   });
   attrs.push(`steps={[${shared.map(stepObject).join(', ')}]}`, `paths={[${pathEntries.join(',\n    ')}]}`);

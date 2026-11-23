@@ -1,0 +1,142 @@
+import { lstat, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { readGuideSteps, readSetupPlan } from './guide-layout.js';
+
+export const researchEvidenceFilename = '.guide-evidence.json';
+
+const stages = ['navigation', 'provider-setup', 'composio-configuration', 'permissions', 'provider-review', 'connection', 'verification'];
+const outcomes = ['observed', 'documented', 'blocked', 'out-of-scope'];
+const reasons = ['confirmed-access-gate', 'human-verification', 'capture-failed', 'credential-exposure', 'no-ui', 'out-of-scope'];
+const id = value => typeof value === 'string' && value.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+const detail = value => typeof value === 'string' && value.trim().length >= 3 && value.length <= 500 && !/[\r\n]/.test(value);
+const assetName = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}\.svg$/.test(value);
+
+function publicSource(value) {
+  if (typeof value !== 'string' || value.length > 1000) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.search &&
+      url.hostname.includes('.') && !url.hostname.endsWith('.local');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validate relationships, then retain only enumerated outcomes and ordinals.
+ * Panel labels, browser observations and source URLs stay in the job workspace.
+ */
+export async function assessResearchCoverage(workspace, source) {
+  const issues = [];
+  const counts = { observed: 0, documented: 0, blocked: 0, outOfScope: 0, captured: 0 };
+  const report = () => ({ version: 1, requiresReview: issues.length > 0, counts, issues });
+  const issue = (code, route, state, stage, reason) => issues.push({
+    code,
+    ...(route !== undefined && { route }),
+    ...(state !== undefined && { state }),
+    ...(stage && { stage }),
+    ...(reason && { reason }),
+  });
+  const file = path.join(workspace, researchEvidenceFilename);
+  const info = await lstat(file).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!info) {
+    issue('EVIDENCE_HANDOFF_MISSING');
+    return report();
+  }
+  let evidence;
+  try {
+    if (info.isFile() && info.size <= 256 * 1024) evidence = JSON.parse(await readFile(file, 'utf8'));
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
+  if (evidence?.version !== 1 || !Array.isArray(evidence.routes) || evidence.routes.length > 20) {
+    issue('EVIDENCE_HANDOFF_INVALID');
+    return report();
+  }
+
+  const setupPlan = readSetupPlan(source);
+  const paths = setupPlan?.paths ?? [];
+  const comparison = setupPlan?.permissionReview;
+  if (!paths.length) {
+    issue('EVIDENCE_NO_PRIMARY_ROUTE');
+    return report();
+  }
+  const { steps } = readGuideSteps(source.replace(/^---\s*\r?\n[\s\S]*?\r?\n---\s*\r?\n/, ''));
+  if (evidence.routes.some(route => !paths.some(plan => plan.id === route?.id))) issue('EVIDENCE_ROUTE_UNKNOWN');
+  for (const [pathIndex, plan] of paths.entries()) {
+    const route = pathIndex + 1;
+    const matches = evidence.routes.filter(record => record?.id === plan.id);
+    const records = matches[0]?.states;
+    if (matches.length !== 1 || !Array.isArray(records) || !records.length || records.length > 300) {
+      issue('EVIDENCE_ROUTE_STATES_REQUIRED', route);
+      continue;
+    }
+
+    const written = steps.filter(step => step.sectionId === plan.link.href.slice(1));
+    const matchedSteps = new Set(), verifiedStages = new Set(), seenStates = new Set(), seenAssets = new Set();
+    for (const [index, record] of records.entries()) {
+      const state = index + 1;
+      const stage = stages.includes(record?.stage) ? record.stage : undefined;
+      const reason = reasons.includes(record?.reason) ? record.reason : undefined;
+      if (!stage || !id(record.id) || seenStates.has(record.id) || !outcomes.includes(record.outcome) ||
+          !detail(record.surface) || !detail(record.action) || !detail(record.result) ||
+          (record.reason !== undefined && !reason)) {
+        issue('EVIDENCE_STATE_INVALID', route, state, stage);
+        continue;
+      }
+      seenStates.add(record.id);
+      const { outcome, asset, source } = record;
+      if (outcome === 'out-of-scope') {
+        counts.outOfScope++;
+        if (record.stepId || asset || reason !== 'out-of-scope') issue('EVIDENCE_SCOPE_EXCEPTION_INVALID', route, state, stage);
+        continue;
+      }
+      const step = written.find(step => step.id === record.stepId);
+      if (!step) {
+        issue('EVIDENCE_STEP_UNKNOWN', route, state, stage);
+        continue;
+      }
+      matchedSteps.add(step.id);
+      counts[outcome]++;
+      if (asset !== undefined) {
+        const imageStage = ['permissions', 'provider-review'].includes(stage) ? 'provider-setup' : stage;
+        const matchingImage = assetName(asset) && step.screenshots.some(image =>
+          path.posix.basename(image.src) === asset &&
+          (!image.path || ['shared', plan.id].includes(image.path)) &&
+          image.stage === imageStage);
+        if (!matchingImage || seenAssets.has(asset) || outcome !== 'observed' || reason) {
+          issue('EVIDENCE_CAPTURE_MISMATCH', route, state, stage);
+          continue;
+        }
+        seenAssets.add(asset);
+        counts.captured++;
+      } else if (reason === 'no-ui' && ['connection', 'verification'].includes(stage) &&
+                 ['observed', 'documented'].includes(outcome) && publicSource(source)) {
+        // Application-code actions may use a documented operation as evidence.
+      } else {
+        issue('EVIDENCE_STATE_NEEDS_REVIEW', route, state, stage, reason);
+        continue;
+      }
+      verifiedStages.add(stage);
+    }
+
+    for (const [index, step] of written.entries()) {
+      if (!matchedSteps.has(step.id)) issue('EVIDENCE_STEP_MISSING', route, index + 1);
+      for (const image of step.screenshots) {
+        if (!seenAssets.has(path.posix.basename(image.src))) issue('EVIDENCE_IMAGE_UNMAPPED', route, index + 1);
+      }
+    }
+    const required = ['composio-configuration', 'connection', 'verification'];
+    if (plan.requiresProviderSetup !== false) required.push('provider-setup');
+    if (plan.steps.some(step => step.kind === 'provider')) required.push('provider-review');
+    if (comparison?.permissions?.length &&
+        (!comparison.appliesToPathIds?.length || comparison.appliesToPathIds.includes(plan.id))) required.push('permissions');
+    for (const stage of required) {
+      if (!verifiedStages.has(stage)) issue('EVIDENCE_STAGE_UNVERIFIED', route, undefined, stage);
+    }
+  }
+  return report();
+}

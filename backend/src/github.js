@@ -28,7 +28,18 @@ export class GitHub {
     // Authenticate with the GitHub App, then prepare and push a local branch.
     await api('GET','');
     const local=await createLocalBranch(job,files,this.cfg,this.token,dir);
-    const body=`Automated contract checks passed.\n\nThe temporary candidate passed automated checks before this branch was created.\n\nJob: ${this.cfg.jobBase ? `${this.cfg.jobBase.replace(/\/$/,'')}/${job.id}` : job.id}`;
+    const coverage = result.coverage;
+    const reviewSummary = coverage?.requiresReview
+      ? [
+        'Human review required. The worker will leave this pull request open until a reviewer merges or closes it.',
+        '',
+        ...coverage.issues.slice(0, 20).map(({code, route, state, stage, reason}) =>
+          `- \`${code}\`${route ? ` · route ${route}` : ''}${state ? ` · entry ${state}` : ''}${stage ? ` · ${stage}` : ''}${reason ? ` · ${reason}` : ''}`),
+        ...(coverage.issues.length > 20 ? [`- ${coverage.issues.length - 20} more coverage issues are recorded with the local job.`] : []),
+        '',
+      ].join('\n')
+      : '';
+    const body=`Automated format and render checks passed.\n\n${reviewSummary ? `${reviewSummary}\n` : ''}Job: ${this.cfg.jobBase ? `${this.cfg.jobBase.replace(/\/$/,'')}/${job.id}` : job.id}`;
     const pr=await api('POST','/pulls',{title:`Add ${job.name} guide`,body,head:branch,base:this.cfg.branch}); if(pr.head.sha!==local.sha) throw Error('PR head does not match local validated commit'); return {number:pr.number,url:pr.html_url,sha:pr.head.sha};
   }
   async review(job) {
@@ -36,6 +47,7 @@ export class GitHub {
     if(pr.merged) return 'merged'; if(pr.state==='closed') return 'closed';
     // Never merge a changed candidate; it needs a new validation run.
     if(pr.head.sha!==job.head_sha) return 'changed';
+    if (JSON.parse(job.validation || '{}').coverage?.requiresReview) return 'waiting';
     try {await api('PUT',`/pulls/${job.pr_number}/merge`,{sha:job.head_sha,merge_method:'squash'}); return 'merged';} catch(e) {if(/: (405|409|422) /.test(e.message)) return 'waiting'; throw e;}
   }
 }

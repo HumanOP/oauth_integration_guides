@@ -1,5 +1,6 @@
 import { lstat, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { researchEvidenceFilename } from './research-coverage.js';
 
 export const authoredCheckpoint = '.guide-authored-checkpoint.mdx';
 export const maxCheckpointRecoveries = 2;
@@ -14,7 +15,7 @@ export async function recoveryStage(job, workspace) {
   const file = name=>checkpointFile(path.join(workspace,name));
   if (job.checkpoint === 'validated' && await file(`output/${job.slug}/guide.mdx`)) return 'validated';
   if (job.checkpoint === 'authored' && await file(authoredCheckpoint)) return 'authored';
-  if (await file('research-notes.md') || await file('.capture-manifest.json') ||
+  if (await file('research-notes.md') || await file(researchEvidenceFilename) || await file('.capture-manifest.json') ||
       await file(`output/${job.slug}/guide.mdx`)) return 'research';
   for (const folder of ['research','.capture-tmp/records']) {
     const entries=await readdir(path.join(workspace,folder),{withFileTypes:true}).catch(error=>{

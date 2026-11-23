@@ -26,10 +26,10 @@ toc:
 </section>
 `;
 
-test('validated generation proceeds directly to publication without an approval pause',async()=>{
+test('a valid candidate with missing research evidence opens a pull request for human review',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
- const store={update(id,owner,fields){if(fields.state)events.push(fields.state);},heartbeat(){return true;}};
- const github={async publish(){events.push('pr');return {number:1,url:'https://example.test/pr',sha:'sha'};}};
+ const store={update(id,owner,fields){if(fields.state)events.push(fields.state);if(fields.state==='awaiting_merge')assert.match(fields.progress,/human review/);},heartbeat(){return true;}};
+ const github={async publish(_job,_dir,{coverage}){assert.equal(coverage.requiresReview,true);assert.equal(coverage.issues[0].code,'EVIDENCE_HANDOFF_MISSING');events.push('pr');return {number:1,url:'https://example.test/pr',sha:'sha'};}};
  try {await processJob(job,{store,github,config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{events.push('codex');await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{events.push('validate');return {ok:true,sha256:'hash'};},renderCandidate:async()=>{events.push('render');}}); assert.deepEqual(events,['generating','codex','reviewing','validate','render','publishing','validate','pr','awaiting_merge']);} finally {await rm(work,{recursive:true,force:true});}
 });
 test('failed validation never publishes',async()=>{
