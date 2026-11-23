@@ -1,0 +1,605 @@
+---
+title: How to connect Figma to Composio with your own OAuth app or an API key
+order: 1000
+destination: internal
+authMethods:
+  - your-oauth
+  - api-key
+readTime: 10
+draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-own-oauth-app
+    label: Use your own Figma OAuth app
+  - id: create-a-figma-oauth-app
+    label: Create a Figma OAuth app
+  - id: configure-composio-oauth
+    label: Configure Composio OAuth
+  - id: connect-and-verify-oauth
+    label: Connect and verify
+  - id: connect-with-an-api-key
+    label: Connect with an API key
+  - id: create-a-personal-access-token
+    label: Create a personal access token
+  - id: configure-the-api-key-connection
+    label: Configure the API key connection
+  - id: connect-and-verify-api-key
+    label: Connect and verify
+  - id: troubleshoot-figma-connections
+    label: Troubleshoot Figma connections
+  - id: production-readiness
+    label: Production readiness
+---
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import Note from "../../components/ArticleBlocks/Note.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "figma-setup-time",
+  timelineTitle: "Estimated setup time",
+  paths: [
+    {
+      id: "customer-oauth",
+      label: "Use your own Figma OAuth app",
+      link: { label: "Use your own Figma OAuth app", href: "#use-your-own-oauth-app" },
+      steps: [
+        {
+          id: "figma-oauth-step-1",
+          number: "1",
+          title: "Create a Figma OAuth app",
+          kind: "agent",
+          estimate: {
+            low: 5,
+            high: 12,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "You can manage Figma developer apps and already know which team or organization will own the app.",
+              high: "You need to confirm app ownership, branding, or developer access while completing the create flow."
+            },
+            sources: ["https://developers.figma.com/docs/rest-api/oauth-apps/"]
+          },
+          dependency: "Requires access to the Figma developer Apps page and a team or organization to own the app.",
+          parallelizableWith: [],
+          screenshotBlocker: "The configured Playwright capture tool could not capture the Figma portal; official setup steps bridge the screen."
+        },
+        {
+          id: "figma-oauth-step-2",
+          number: "2",
+          title: "Get the Composio Redirect URI",
+          kind: "agent",
+          estimate: {
+            low: 2,
+            high: 5,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "You have selected Figma and OAuth 2.0 in the intended Composio project.",
+              high: "You need to confirm the project or locate the custom-credentials option."
+            },
+            sources: ["https://docs.composio.dev/reference/api-reference/auth-configs"]
+          },
+          dependency: "After creating the Figma app; keep the Composio Auth Config form open while you register its Redirect URI in Figma.",
+          parallelizableWith: [],
+          screenshotBlocker: "The configured Playwright capture tool failed on the Composio Auth Config form; use the current project form labels."
+        },
+        {
+          id: "figma-oauth-step-3",
+          number: "3",
+          title: "Configure and publish the Figma OAuth app",
+          kind: "agent",
+          estimate: {
+            low: 8,
+            high: 20,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The callback and minimum required scopes are known, and you can publish privately.",
+              high: "You need to prepare public-app testing instructions, reviewer access, scope rationales, or branding."
+            },
+            sources: [
+              "https://developers.figma.com/docs/rest-api/oauth-apps/",
+              "https://developers.figma.com/docs/rest-api/scopes/"
+            ]
+          },
+          dependency: "Requires the one-time Client Secret and the exact Redirect URI copied from the Composio form.",
+          parallelizableWith: [],
+          screenshotBlocker: "The configured Playwright capture tool could not capture the Figma OAuth settings; official Figma instructions bridge the screens."
+        },
+        {
+          id: "figma-public-review",
+          number: "Public app review",
+          title: "Figma public-app review",
+          kind: "provider",
+          estimate: {
+            low: 14,
+            high: 56,
+            unit: "calendar-day",
+            mode: "elapsed",
+            evidence: "provider-community-report",
+            confidence: "low",
+            factors: {
+              low: "Recent Figma support replies confirmed public app submissions remained in queue after about two weeks.",
+              high: "Some applicants reported waits beyond a month; eight weeks is a broad planning ceiling while Figma publishes no current ETA."
+            },
+            sources: [
+              "https://forum.figma.com/report-a-problem-6/oauth-app-review-time-59362",
+              "https://forum.figma.com/report-a-problem-6/how-long-does-figma-oauth-app-approval-usually-take-and-is-there-any-way-to-speed-up-the-review-process-53759",
+              "https://developers.figma.com/docs/rest-api/oauth-apps/"
+            ]
+          },
+          dependency: "Starts after you submit a public Figma OAuth app for review. Private apps do not have this review.",
+          parallelizableWith: ["Create the Composio Figma OAuth Auth Config"],
+          appliesWhen: "For public apps that must connect Figma users outside the app-owning team or organization."
+        },
+        {
+          id: "figma-oauth-step-4",
+          number: "4",
+          title: "Create the Composio Figma OAuth Auth Config",
+          kind: "agent",
+          estimate: {
+            low: 4,
+            high: 10,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The provider Client ID, Client Secret, and required scopes are ready.",
+              high: "You need to replace default scopes or confirm a toolkit scope is available in the selector."
+            },
+            sources: [
+              "https://docs.composio.dev/reference/api-reference/auth-configs",
+              "https://developers.figma.com/docs/rest-api/scopes/"
+            ]
+          },
+          dependency: "After saving the Figma OAuth settings and registering the Composio Redirect URI.",
+          parallelizableWith: ["Figma public-app review"],
+          screenshotBlocker: "The configured Playwright capture tool failed on the Composio Auth Config form; use the current project form labels."
+        },
+        {
+          id: "figma-oauth-step-5",
+          number: "5",
+          title: "Start authorization for an application user",
+          kind: "agent",
+          estimate: {
+            low: 1,
+            high: 4,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The Auth Config ID and stable application user ID are available.",
+              high: "You need to wire the Connect Link into your application's sign-in flow."
+            },
+            sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"]
+          },
+          dependency: "After the Auth Config is enabled; public apps must also be approved before general users authorize.",
+          parallelizableWith: [],
+          screenshotBlocker: "This application-code action has no provider UI screen; Composio's SDK docs provide the connection entry point."
+        },
+        {
+          id: "figma-oauth-step-6",
+          number: "6",
+          title: "Authorize the Figma account",
+          kind: "manual",
+          estimate: {
+            low: 2,
+            high: 10,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The account owner is already signed in and approves the requested access.",
+              high: "Figma sign-in, MFA, account selection, or a consent review takes longer."
+            },
+            sources: ["https://developers.figma.com/docs/rest-api/oauth-apps/"]
+          },
+          dependency: "After your application returns a Composio Connect Link to the person who owns the Figma account.",
+          parallelizableWith: [],
+          screenshotBlocker: "The account owner's consent screen was not opened; Figma's OAuth guide documents the browser approval handoff."
+        },
+        {
+          id: "figma-oauth-step-7",
+          number: "7",
+          title: "Verify the connected Figma account",
+          kind: "agent",
+          estimate: {
+            low: 2,
+            high: 5,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The Connected Account is active and the read-only current-user action is available.",
+              high: "You need to distinguish a wrong application user, Auth Config, or Figma account."
+            },
+            sources: [
+              "https://developers.figma.com/docs/rest-api/users-endpoints/",
+              "https://docs.composio.dev/reference/sdk-reference/typescript/tools"
+            ]
+          },
+          dependency: "After the account owner approves the Figma OAuth request.",
+          parallelizableWith: [],
+          screenshotBlocker: "This verification runs in application code; no provider UI screen is needed for the read-only check."
+        }
+      ]
+    },
+    {
+      id: "personal-access-token",
+      label: "Connect with a Figma personal access token",
+      walkthrough: "written-only",
+      link: { label: "Connect with an API key", href: "#connect-with-an-api-key" },
+      steps: [
+        {
+          id: "figma-key-step-1",
+          number: "1",
+          title: "Create a Figma personal access token",
+          kind: "manual",
+          estimate: {
+            low: 4,
+            high: 10,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "You can open Figma account settings and already know the minimum required scopes.",
+              high: "You need to find the Security settings or compare extra scopes with your use case."
+            },
+            sources: ["https://developers.figma.com/docs/rest-api/personal-access-tokens/"]
+          },
+          dependency: "Requires the Figma account owner whose files and resources the integration will access.",
+          parallelizableWith: [],
+          screenshotBlocker: "The configured Playwright capture tool could not capture Figma settings; the official token guide gives the current path."
+        },
+        {
+          id: "figma-key-step-2",
+          number: "2",
+          title: "Create the Composio Figma API Key Auth Config",
+          kind: "agent",
+          estimate: {
+            low: 2,
+            high: 5,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "You can access the intended Composio project and choose Figma's API Key method.",
+              high: "You need to confirm the project or check the API key's required fields."
+            },
+            sources: [
+              "https://docs.composio.dev/toolkits/figma",
+              "https://docs.composio.dev/reference/api-reference/auth-configs"
+            ]
+          },
+          dependency: "The Auth Config is created in the Composio project used by the application.",
+          parallelizableWith: [],
+          screenshotBlocker: "The configured Playwright capture tool failed on the Composio Auth Config form; follow the current API Key option."
+        },
+        {
+          id: "figma-key-step-3",
+          number: "3",
+          title: "Start the API key connection for an application user",
+          kind: "agent",
+          estimate: {
+            low: 1,
+            high: 4,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The API Key Auth Config ID and application user ID are ready.",
+              high: "You need to add a Connect Link to the application's settings or onboarding flow."
+            },
+            sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"]
+          },
+          dependency: "After creating the API Key Auth Config.",
+          parallelizableWith: [],
+          screenshotBlocker: "This application-code action has no provider UI screen; Composio's SDK docs provide the connection entry point."
+        },
+        {
+          id: "figma-key-step-4",
+          number: "4",
+          title: "Enter the Figma token in Composio",
+          kind: "manual",
+          estimate: {
+            low: 1,
+            high: 5,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The token is in a secure temporary location and the account owner is signed in to the Connect Link.",
+              high: "The owner needs to retrieve the one-time token or confirm which Figma account it represents."
+            },
+            sources: [
+              "https://developers.figma.com/docs/rest-api/personal-access-tokens/",
+              "https://docs.composio.dev/docs/tools-direct/authenticating-tools"
+            ]
+          },
+          dependency: "After your application returns the Composio Connect Link to the person responsible for the Figma token.",
+          parallelizableWith: [],
+          screenshotBlocker: "The hosted API key entry screen was not opened; Composio documents API key collection through Connect Links."
+        },
+        {
+          id: "figma-key-step-5",
+          number: "5",
+          title: "Verify the connected Figma account",
+          kind: "agent",
+          estimate: {
+            low: 2,
+            high: 5,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: {
+              low: "The Connected Account is active and the token includes current_user:read.",
+              high: "The token scope or selected Figma account needs to be corrected."
+            },
+            sources: [
+              "https://developers.figma.com/docs/rest-api/users-endpoints/",
+              "https://docs.composio.dev/reference/sdk-reference/typescript/tools"
+            ]
+          },
+          dependency: "After the account owner submits the Figma token through the Connect Link.",
+          parallelizableWith: [],
+          screenshotBlocker: "This verification runs in application code; no provider UI screen is needed for the read-only check."
+        }
+      ]
+    }
+  ],
+  permissionReview: {
+    id: "figma-public-app-review",
+    summary: "Compare Figma scopes",
+    appliesToPathIds: ["customer-oauth", "personal-access-token"],
+    note: "Figma reviews public apps as a whole and publishes no per-scope wait. Ratings are editorial; choose OAuth scopes in Figma and its Composio Auth Config, or PAT scopes in Security settings. Scopes do not grant resource access. `file_code_connect:write` appears in plan-token endpoint exclusions but not the current OAuth/PAT scope table; check its token category and availability.",
+    references: [
+      { label: "Figma REST API scopes", href: "https://developers.figma.com/docs/rest-api/scopes/" },
+      { label: "Figma OAuth app publishing", href: "https://developers.figma.com/docs/rest-api/oauth-apps/" },
+      { label: "Figma plan access tokens", href: "https://developers.figma.com/docs/rest-api/plan-access-tokens/" }
+    ],
+    permissions: [
+      { id: "current-user-read", name: "current_user:read", description: "Read the authenticated user's name, email, and profile image. Required by GET /v1/me for connection identity verification.", impactLevel: 1 },
+      { id: "file-code-connect-write", name: "file_code_connect:write", description: "Named by Figma as an endpoint scope excluded for REST plan access tokens; it is not listed in the current OAuth/PAT scope table, so verify its availability for the token category you use.", impactLevel: 4 },
+      { id: "file-comments-read", name: "file_comments:read", description: "Read comments for files the account can access.", impactLevel: 2 },
+      { id: "file-comments-write", name: "file_comments:write", description: "Post or delete file comments and comment reactions; unavailable to plan access tokens.", impactLevel: 3 },
+      { id: "file-content-read", name: "file_content:read", description: "Read file contents, including nodes and editor type.", impactLevel: 3 },
+      { id: "file-duplicate-write", name: "file_duplicate:write", description: "Duplicate files into folders; private OAuth apps on Enterprise plans only.", impactLevel: 4 },
+      { id: "file-dev-resources-read", name: "file_dev_resources:read", description: "Read developer resources attached to files.", impactLevel: 2 },
+      { id: "file-dev-resources-write", name: "file_dev_resources:write", description: "Write developer resources to files.", impactLevel: 3 },
+      { id: "file-metadata-read", name: "file_metadata:read", description: "Read metadata about files.", impactLevel: 2 },
+      { id: "file-variables-read", name: "file_variables:read", description: "Read variables in files; Enterprise plan only.", impactLevel: 3 },
+      { id: "file-variables-write", name: "file_variables:write", description: "Write variables and collections in files; Enterprise plan only and unavailable to plan access tokens.", impactLevel: 4 },
+      { id: "file-versions-read", name: "file_versions:read", description: "Read version history for files the account can access.", impactLevel: 3 },
+      { id: "files-read", name: "files:read", description: "Deprecated broad read scope for files, folders, users, versions, comments, components, styles, and webhooks; prefer only the granular scopes needed.", impactLevel: 4 },
+      { id: "folder-metadata-read", name: "folder_metadata:read", description: "Read folder metadata; replaces project_metadata:read.", impactLevel: 2 },
+      { id: "folders-read", name: "folders:read", description: "List folders and their files; replaces projects:read.", impactLevel: 2 },
+      { id: "folders-write", name: "folders:write", description: "Create folders; private OAuth apps on Enterprise plans only.", impactLevel: 4 },
+      { id: "library-analytics-read", name: "library_analytics:read", description: "Read design system analytics; Enterprise plan only.", impactLevel: 3 },
+      { id: "library-assets-read", name: "library_assets:read", description: "Read data for individual published components and styles.", impactLevel: 2 },
+      { id: "library-content-read", name: "library_content:read", description: "Read published components and styles of files.", impactLevel: 2 },
+      { id: "org-activity-log-read", name: "org:activity_log_read", description: "Read organization activity logs; Enterprise plan and organization admin required.", impactLevel: 5 },
+      { id: "org-ai-metering-usage-read", name: "org:ai_metering_usage_read", description: "Read organization AI usage; Enterprise plan and organization admin required.", impactLevel: 4 },
+      { id: "org-developer-log-read", name: "org:developer_log_read", description: "Read organization developer logs; Enterprise with Governance+ and organization admin required.", impactLevel: 5 },
+      { id: "org-discovery-read", name: "org:discovery_read", description: "Read organization text-event data; Enterprise with Governance+ and organization admin required.", impactLevel: 5 },
+      { id: "project-metadata-read", name: "project_metadata:read", description: "Deprecated scope for metadata of projects, now called folders; use folder_metadata:read.", impactLevel: 2 },
+      { id: "projects-read", name: "projects:read", description: "Deprecated scope to list projects and their files; use folders:read.", impactLevel: 2 },
+      { id: "selections-read", name: "selections:read", description: "Read the most recent selection in files the account can access.", impactLevel: 2 },
+      { id: "team-library-content-read", name: "team_library_content:read", description: "Read published components and styles of teams.", impactLevel: 3 },
+      { id: "team-members-write", name: "team_members:write", description: "Invite members to teams; private OAuth apps on Enterprise plans only.", impactLevel: 4 },
+      { id: "teams-read", name: "teams:read", description: "Read team metadata; private OAuth apps on Professional, Organization, or Enterprise plans only.", impactLevel: 3 },
+      { id: "teams-write", name: "teams:write", description: "Create teams; private OAuth apps on Enterprise plans only.", impactLevel: 4 },
+      { id: "webhooks-read", name: "webhooks:read", description: "Read webhook metadata.", impactLevel: 3 },
+      { id: "webhooks-write", name: "webhooks:write", description: "Create and manage webhooks.", impactLevel: 4 },
+      { id: "file-read", name: "file_read", description: "Deprecated OAuth 2 scope; migrate to the granular scopes required by your app.", impactLevel: 5 }
+    ]
+  }
+};
+
+<p>We’ll connect Figma through your own OAuth app or a personal access token, then verify which Figma account Composio can reach.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Figma to Composio with your own OAuth app or an API key"
+  mode="preview"
+  steps={[]}
+  paths={[{ id: "customer-oauth", label: "Use your own Figma OAuth app", href: "#use-your-own-oauth-app", steps: [{ image: "/images/article/figma/composio-project-start.svg", alt: "Composio project Getting Started page with the Auth Configs navigation item highlighted", title: "Composio: Open project Auth Configs", actor: "agent" }] },
+    { id: "personal-access-token", label: "Connect with an API key", href: "#connect-with-an-api-key", steps: [] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li><strong>Your own OAuth app:</strong> Use this route when your application connects individual Figma users or needs the scopes and rate-limit control of a customer-owned app.</li>
+  <li><strong>API key:</strong> Choose this route only when a person is connecting their own Figma account with a personal access token. Figma ties that token to one person and allows an expiration of up to 90 days; use OAuth for customer-facing, multi-user consent.</li>
+  <li>Have access to the Composio project where you will create the Figma Auth Config and the server-side application that will start connections.</li>
+  <li>For OAuth, have permission to create an app owned by the intended Figma team or organization. The owner cannot be changed after creation.</li>
+  <li>Use a stable, immutable ID from your own user database for each application user. Composio stores connections under that ID.</li>
+</ul>
+<p>Select a route in the timeline below; each route label links to its written procedure.</p>
+<SetupPlan plan={setupPlan} view="timeline" />
+<p>If you only need a quick test and do not need to own the OAuth app, Composio also offers managed OAuth for Figma; see <a href="https://docs.composio.dev/docs/authentication">Composio authentication</a>.</p>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own Figma OAuth app</h2>
+<p>Use this route when your production integration needs to request access from each Figma user. Figma's OAuth app can be private to its owner team or organization, or public for users across Figma. The app's credentials and the Composio Auth Config belong to the Composio project that will create the connections.</p>
+<ul>
+  <li><a href="#create-a-figma-oauth-app">Create and publish the Figma app</a></li>
+  <li><a href="#configure-composio-oauth">Configure Composio</a></li>
+  <li><a href="#connect-and-verify-oauth">Connect and verify</a></li>
+</ul>
+
+<h3 id="create-a-figma-oauth-app">Create a Figma OAuth app</h3>
+<div className="guide-step-list">
+<GuideStep id="figma-oauth-step-1" title="Step 1: Create a Figma OAuth app" actor="agent">
+<p>Open <a href="https://www.figma.com/developers/apps">Figma's developer Apps page</a> and choose <strong>Create a new app</strong>. Enter an app name and choose the team or organization that will own it; this ownership cannot be changed later. Accept the Figma Developer Terms if the account is authorized to do so, then choose <strong>Create app</strong>.</p>
+<Note label="ACCESS REQUIRED:" text="You need permission to create Figma OAuth apps and select the owning team or organization; ask its admin for access if it is not available." />
+<p>Copy the Client ID and Client Secret into your approved secret manager before closing the creation dialog. Figma shows the Client Secret only once. The app starts in <strong>Draft</strong>; the app creator and plan admins can test it, but it cannot make requests for other users while it stays in draft.</p>
+<p>See <a href="https://developers.figma.com/docs/rest-api/oauth-apps/">Figma's OAuth app setup</a> for the current portal flow.</p>
+</GuideStep>
+
+<GuideStep id="figma-oauth-step-2" title="Step 2: Get the Composio Redirect URI" actor="agent">
+<p>In your intended Composio project, open <strong>Auth Configs</strong>, choose <strong>Create</strong>, search for and select <strong>Figma</strong>, name the Auth Config, and choose <strong>OAuth 2.0</strong>. Select <strong>Your Own Credentials</strong> to open the custom OAuth form. Copy the generated <strong>Redirect URI</strong> and leave the form open while you add it to the Figma app.</p>
+<GuideImage src="/images/article/figma/composio-project-start.svg" alt="Composio project Getting Started page with the Auth Configs navigation item highlighted" walkthroughTitle="Composio: Open project Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="customer-oauth" />
+<Note label="ACCESS REQUIRED:" text="You need a Composio project role that can create Auth Configs; ask a project admin to grant it if the control is unavailable." />
+<p>Use the Redirect URI shown in this form for this Auth Config. Do not substitute an example callback or a URI from another project.</p>
+</GuideStep>
+
+<GuideStep id="figma-oauth-step-3" title="Step 3: Configure and publish the Figma OAuth app" actor="agent">
+<p>Return to <strong>My Apps</strong> in Figma and open your draft app. In <strong>OAuth credentials</strong>, add the exact Composio Redirect URI to <strong>Redirect URLs</strong>. In <strong>OAuth scopes</strong>, select only the scopes required by your Figma actions. For the identity check in Step 7, include <code>current_user:read</code>; add <code>file_content:read</code> if your integration reads file contents. The scope reference below lists Figma's current inventory and restrictions.</p>
+<p>On the <strong>Publish</strong> page, choose <strong>Private</strong> for users in the team or organization that owns the app; Figma says private apps do not require its review. Choose <strong>Public</strong> only when users outside that team or organization must authorize the app. For a public app, add a description and reviewer testing instructions, then choose <strong>Submit for review</strong>. It cannot authorize general users until Figma approves it; keep Composio configuration work going while review is pending. If you add new OAuth scopes later, update both the provider app and the Composio Auth Config, then have users authorize again for the added access.</p>
+<p>Figma's <a href="https://developers.figma.com/docs/rest-api/oauth-apps/">OAuth app guide</a> documents these publish states. Its community support recently confirmed that public apps may remain queued for weeks and gave no fixed ETA; treat the range below as planning guidance, not a commitment.</p>
+<SetupPlan plan={setupPlan} view="permission-review" />
+</GuideStep>
+</div>
+<p>Your Figma app now has the Composio callback registered. Return to the open Composio form with the Client ID, the securely saved Client Secret, and the same required scopes.</p>
+
+<h3 id="configure-composio-oauth">Configure Composio OAuth</h3>
+<div className="guide-step-list">
+<GuideStep id="figma-oauth-step-4" title="Step 4: Create the Composio Figma OAuth Auth Config" actor="agent">
+<p>In the open Auth Config form, enter the Figma Client ID and Client Secret. Keep the Base URL at <code>https://api.figma.com</code> for the standard Figma REST API. Set Composio's requested scopes to the minimum scope set you selected in Figma, then save the Auth Config. If a required Figma scope is not selectable in Composio, confirm toolkit support before connecting users. Remove deprecated <code>file_read</code> and replace deprecated scopes only when the corresponding current endpoint scope is needed. The observed Composio form preselected a legacy-oriented list, so review every selected scope rather than saving defaults unchanged.</p>
+<p>The Figma app's <strong>Redirect URLs</strong> entry and Composio's <strong>Redirect URI</strong> must match exactly. Copy the Auth Config ID after saving; your application will use it to create connection links.</p>
+<p>Composio keeps OAuth tokens with the Connected Account and refreshes them; your application should not receive or store provider tokens. See <a href="https://docs.composio.dev/reference/api-reference/auth-configs">Composio Auth Configs</a>.</p>
+</GuideStep>
+</div>
+<p>The Figma OAuth app and Composio Auth Config are saved in their respective systems. Use the Auth Config ID and your application's stable user ID to start each user's connection.</p>
+
+<h3 id="connect-and-verify-oauth">Connect and verify</h3>
+<div className="guide-step-list">
+<GuideStep id="figma-oauth-step-5" title="Step 5: Start authorization for an application user" actor="agent">
+<p>From your server, use the saved Auth Config ID and the stable ID for the application user who is connecting Figma. Return the resulting Composio Connect Link to that signed-in user through your application; keep the Composio API key on the server.</p>
+<CodeBlock code={`import { Composio } from "@composio/core";
+
+const composio = new Composio({ apiKey: process.env.COMPOSIO_API_KEY });
+const userId = "<stable-application-user-id>";
+const authConfigId = "<figma-auth-config-id>";
+
+const connection = await composio.connectedAccounts.link(userId, authConfigId, {
+  callbackUrl: "https://your-app.example.com/settings/connections"
+});
+// Send connection.redirectUrl to this signed-in user through your application.`} />
+<p>Use the Connect Link from the request that belongs to this user and Auth Config. Composio's <a href="https://docs.composio.dev/docs/tools-direct/authenticating-tools">hosted authentication guide</a> documents this connection entry point.</p>
+</GuideStep>
+
+<GuideStep id="figma-oauth-step-6" title="Step 6: Authorize the Figma account" actor="manual">
+<p>Open the Connect Link in a normal browser. The Figma account owner signs in, checks the app name and requested scopes, and approves only if the account and access are correct. Figma does not support its OAuth flow inside an embedded WebView. The resulting grant belongs to the Figma account that approved the request.</p>
+<p>For a public app, wait until Figma shows that the app is approved before sending Connect Links to general users. Figma notifies the app owner after review; private apps can be used within the owning team or organization after publishing.</p>
+<p>Read <a href="https://developers.figma.com/docs/rest-api/oauth-apps/">Figma's user authorization steps</a> for the consent flow.</p>
+</GuideStep>
+
+<GuideStep id="figma-oauth-step-7" title="Step 7: Verify the connected Figma account" actor="agent">
+<p>After Composio reports the Connected Account as <strong>ACTIVE</strong>, use the same application user ID and that Connected Account ID to run the read-only <code>FIGMA_GET_CURRENT_USER</code> action. It requires <code>current_user:read</code>. Compare the returned Figma <code>id</code> with the expected Figma ID if the user already linked an account; for first-time linking, record that the returned ID identifies the account that granted access.</p>
+<CodeBlock code={`const result = await composio.tools.execute("FIGMA_GET_CURRENT_USER", {
+  userId,
+  connectedAccountId: "<connected-account-id>",
+  version: "20261101_00",
+  arguments: {}
+});
+// Check the returned Figma user object's stable id.`} />
+<p>Figma documents <code>GET /v1/me</code> as requiring <code>current_user:read</code>, and documents the returned user <code>id</code> as stable. See <a href="https://developers.figma.com/docs/rest-api/users-endpoints/">the endpoint</a> and <a href="https://developers.figma.com/docs/rest-api/users-types/">the user object</a>.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="connect-with-an-api-key">
+<h2 id="connect-with-an-api-key">Connect with an API key</h2>
+<p>Use this route when one person is connecting their own Figma account with a personal access token (PAT). A PAT acts as its creator, so it is not a substitute for OAuth consent from each customer in a multi-user application. Figma allows PAT expiration up to 90 days; plan your reconnection before it expires. The steps below use personal access tokens. Figma also has plan access tokens for Organization and Enterprise automation; confirm with Composio that its Figma API Key route supports that token type before using one.</p>
+<ul>
+  <li><a href="#create-a-personal-access-token">Create the Figma token</a></li>
+  <li><a href="#configure-the-api-key-connection">Configure Composio</a></li>
+  <li><a href="#connect-and-verify-api-key">Connect and verify</a></li>
+</ul>
+
+<h3 id="create-a-personal-access-token">Create a personal access token</h3>
+<div className="guide-step-list">
+<GuideStep id="figma-key-step-1" title="Step 1: Create a Figma personal access token" actor="manual">
+<p>As the Figma account owner, open the file browser account menu, choose <strong>Settings</strong>, then <strong>Security</strong>. Under <strong>Personal access tokens</strong>, choose <strong>Generate new token</strong>, set an expiration, and select the scopes required by your Figma actions. Include <code>current_user:read</code> for the verification step.</p>
+<Note label="ACCESS REQUIRED:" text="The Figma account owner must be able to create personal access tokens in Security settings; ask that owner to generate the token if you lack access." />
+<p>Choose <strong>Generate token</strong> and store the token in your approved secret manager before closing the dialog. Figma displays the token only once. Do not paste it into source code, a model prompt, or this guide.</p>
+<p>Figma says PATs act as their creator, can expire within 90 days, and can be revoked immediately in Security settings. If a later action needs an additional scope, create a replacement token with that scope and reconnect it. See <a href="https://developers.figma.com/docs/rest-api/personal-access-tokens/">Figma's personal access token guide</a>.</p>
+</GuideStep>
+</div>
+
+<h3 id="configure-the-api-key-connection">Configure the API key connection</h3>
+<div className="guide-step-list">
+<GuideStep id="figma-key-step-2" title="Step 2: Create the Composio Figma API Key Auth Config" actor="agent">
+<p>In the Composio project used by your application, open <strong>Auth Configs</strong>, choose <strong>Create</strong>, select <strong>Figma</strong>, name the config, then choose <strong>API Key</strong>. Save the config and copy its Auth Config ID. Figma's token scopes are selected in Figma Security settings; the API Key route does not use the OAuth scope chooser.</p>
+<p>The Composio Figma catalog lists API Key as a supported authentication method. This procedure uses a Figma PAT, whose official REST API header is <code>X-Figma-Token</code>; confirm the Connect Link asks for the expected Figma token before submitting it.</p>
+</GuideStep>
+</div>
+<p>The API Key Auth Config is ready. Use its ID and the stable application user ID to create a hosted connection link for the person who owns the PAT.</p>
+
+<h3 id="connect-and-verify-api-key">Connect and verify</h3>
+<div className="guide-step-list">
+<GuideStep id="figma-key-step-3" title="Step 3: Start the API key connection for an application user" actor="agent">
+<p>From your server, call Composio's <code>connectedAccounts.link()</code> with the API Key Auth Config ID and the stable application user ID. Return the Connect Link to the Figma account owner through your application; keep the Composio API key on the server.</p>
+<CodeBlock code={`const connection = await composio.connectedAccounts.link(userId, authConfigId, {
+  callbackUrl: "https://your-app.example.com/settings/connections"
+});
+// Send connection.redirectUrl to this signed-in user through your application.`} />
+</GuideStep>
+
+<GuideStep id="figma-key-step-4" title="Step 4: Enter the Figma token in Composio" actor="manual">
+<p>The Figma account owner opens the Connect Link and enters the PAT in Composio's hosted form. Confirm the link is for the correct Figma integration and application user before submitting. Composio stores the connected credential; your application and the model should not handle the token value.</p>
+<p>If the user closes the link before submitting, create a new link for the same user and Auth Config. Do not place the PAT in a URL or query parameter.</p>
+</GuideStep>
+
+<GuideStep id="figma-key-step-5" title="Step 5: Verify the connected Figma account" actor="agent">
+<p>Check that the Connected Account is <strong>ACTIVE</strong>, then run <code>FIGMA_GET_CURRENT_USER</code> for the same application user and Connected Account ID. Confirm the returned stable Figma <code>id</code> belongs to the person who created the PAT. The action requires <code>current_user:read</code>.</p>
+<CodeBlock code={`const result = await composio.tools.execute("FIGMA_GET_CURRENT_USER", {
+  userId,
+  connectedAccountId: "<connected-account-id>",
+  version: "20261101_00",
+  arguments: {}
+});`} />
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="troubleshoot-figma-connections">
+<h2 id="troubleshoot-figma-connections">Troubleshoot Figma connections</h2>
+<ul>
+  <li>If authorization fails, confirm the OAuth app is published for the user group you are connecting: a draft app is limited to its creator and admins, a private app to its owner team or organization, and a public app to users only after approval. Also confirm the Figma Redirect URL exactly matches Composio's generated Redirect URI.</li>
+  <li>If <code>FIGMA_GET_CURRENT_USER</code> returns a permission error, check that the selected OAuth scopes or PAT scopes include <code>current_user:read</code>, then reauthorize with that scope if it was added later.</li>
+  <li>If a file action returns <code>403</code>, check both the required scope and whether the connected Figma account can access that file through its team, folder, or sharing settings. A scope does not grant resource membership.</li>
+  <li>If Figma returns <code>429</code>, confirm the response is from Figma, reduce request volume, add backoff, and retry after the provider limit resets. Composio recommends customer-owned credentials for production traffic where you need control over scope and rate-limit exposure; see <a href="https://developers.figma.com/docs/rest-api/errors/">Figma's rate limits</a> and <a href="https://docs.composio.dev/kb/guide/toolkits-figma">Composio's Figma guidance</a>.</li>
+  <li>If <code>FIGMA_EXTRACT_DESIGN_TOKENS</code> fails only when <code>include_variables</code> is enabled, check whether the Figma account has Enterprise access and <code>file_variables:read</code>. If you do not need variables, set <code>include_variables</code> to <code>false</code>.</li>
+</ul>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+  <li>Keep your Figma Client Secret and Composio API key in server-side secret storage. Composio keeps connected account credentials and refreshes OAuth tokens; do not expose provider tokens to the browser or model.</li>
+  <li>Use a stable application user ID for both connection creation and tool execution. A connection created under another ID or Composio project is not available to the intended user's session.</li>
+  <li>For a public OAuth app, wait for Figma approval before letting users outside the owner team or organization connect. Submit accurate reviewer steps and provide any access the reviewer needs. Private app publishing does not require Figma review.</li>
+  <li>For PAT connections, track the token's selected expiry and reconnect before it expires. Review its last-used time in Figma Security settings and revoke it immediately if you do not recognize the activity.</li>
+  <li>For every action, request only the Figma scopes it needs. If the Composio selector offers legacy scopes, compare them with Figma's current <a href="https://developers.figma.com/docs/rest-api/scopes/">scope catalog</a> before saving; remove deprecated <code>file_read</code> and use granular scopes.</li>
+  <li>Follow <a href="https://docs.composio.dev/docs/production-readiness">Composio's production-readiness guidance</a> for broader environment separation, least-privilege tool access, and connection lifecycle handling.</li>
+</ul>
+</section>
