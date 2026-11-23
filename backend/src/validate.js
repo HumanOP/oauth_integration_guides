@@ -15,6 +15,60 @@ function hasInstructionText(node) {
 
 const contract=path.join(repo,'packages/guide-contract/v1');
 const guideActors=new Set(['manual','agent','mixed','review']);
+const followUpSections=new Set(['troubleshooting','production-readiness']);
+export function validateReviewEstimateLinks(plan) {
+  const errors=[];
+  const review=plan?.permissionReview;
+  const routes=plan?.paths ?? [];
+  if (!review) {
+    for (const route of routes) for (const step of route.steps ?? []) {
+      if (step.reviewEstimateRef) errors.push(`Review estimate reference in ${route.id} has no permission review.`);
+      if (step.unknownEstimate && step.kind !== 'provider') errors.push(`Unknown duration is only valid for provider wait "${step.title}".`);
+    }
+    return errors;
+  }
+  const sets=review.estimateSets ?? [];
+  const setById=new Map();
+  const linkedSets=new Set();
+  for (const estimateSet of sets) {
+    if (setById.has(estimateSet.id) || estimateSet.id === review.id) errors.push(`Duplicate permission review estimate identifier "${estimateSet.id}".`);
+    setById.set(estimateSet.id,estimateSet);
+    const permissionIndexes=estimateSet.permissionIds.map(id=>review.permissions.findIndex(permission=>permission.id===id));
+    if (permissionIndexes.some(index=>index<0)) errors.push(`Permission review estimate set "${estimateSet.id}" references an unknown permission.`);
+    else if (permissionIndexes.some((index,i)=>i>0&&index<=permissionIndexes[i-1])) errors.push(`Permission review estimate set "${estimateSet.id}" must list a canonical ordered permission subset.`);
+    const missing=estimateSet.permissionIds.filter(id=>!review.permissions.find(permission=>permission.id===id)?.approvalEstimate);
+    if (missing.length) errors.push(`Estimate set "${estimateSet.id}" needs approvalEstimate for every listed permission. Missing: ${missing.join(', ')}.`);
+    const applicable=estimateSet.appliesToPathIds ?? review.appliesToPathIds ?? [];
+    for (const pathId of applicable) {
+      if (!routes.some(path=>path.id===pathId)) errors.push(`Estimate set "${estimateSet.id}" references unknown path "${pathId}".`);
+      else if (review.appliesToPathIds?.length && !review.appliesToPathIds.includes(pathId)) errors.push(`Estimate set "${estimateSet.id}" is outside the permission review's applicable paths.`);
+    }
+  }
+  for (const route of plan.paths ?? []) for (const step of route.steps ?? []) {
+    if (step.unknownEstimate && step.kind !== 'provider') errors.push(`Unknown duration is only valid for provider wait "${step.title}".`);
+    if (!step.reviewEstimateRef) continue;
+    const estimateSet=setById.get(step.reviewEstimateRef);
+    const legacy=step.reviewEstimateRef===review.id&&review.estimateModel;
+    if (!estimateSet && !legacy) {
+      errors.push(`Invalid reviewEstimateRef in ${route.id} for step "${step.title}".`);
+      continue;
+    }
+    if (step.kind!=='provider') errors.push(`Review estimate in ${route.id} must refer to a provider wait step.`);
+    else if (estimateSet) linkedSets.add(estimateSet.id);
+    if (legacy) {
+      const missing=review.permissions.filter(permission=>!permission.approvalEstimate).map(permission=>permission.name);
+      if (missing.length) errors.push(`Legacy review estimate in ${route.id} needs approvalEstimate for every permission in ${review.id}. Missing: ${missing.join(', ')}.`);
+    }
+    const applicable=estimateSet?.appliesToPathIds ?? review.appliesToPathIds ?? [];
+    if (applicable.length && !applicable.includes(route.id)) errors.push(`Review estimate "${step.reviewEstimateRef}" is not applicable to path "${route.id}".`);
+    if (estimateSet && !review.estimateModel) errors.push(`Estimate set "${estimateSet.id}" needs a shared estimateModel.`);
+  }
+  if (sets.length && !review.references?.length) errors.push(`Permission review "${review.id}" estimate sets need at least one visible source reference.`);
+  for (const estimateSet of sets) {
+    if (!linkedSets.has(estimateSet.id)) errors.push(`Permission review estimate set "${estimateSet.id}" needs a linked provider wait.`);
+  }
+  return errors;
+}
 export async function validatePackage(dir,slug) {
   const errors=[], issues=[];
   const fail=(message, rule, expected, target)=> {
@@ -141,25 +195,21 @@ export async function validatePackage(dir,slug) {
     try {
       const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8')));
       if(!validate(setupPlanValue)) {
-        fail(`Setup plan: ${ajv.errorsText(validate.errors)}`, 'SETUP_PLAN_SCHEMA', 'Match the setup plan schema.', setupPlan);
+        const legendOverride=error=>error.instancePath==='' && error.keyword==='additionalProperties' && error.params.additionalProperty==='legend';
+        if(validate.errors.some(legendOverride)) {
+          fail('Remove setupPlan.legend. The shared timeline supplies the legend labels.', 'SETUP_LEGEND_OVERRIDE', 'Omit setupPlan.legend and explain actor requirements in the relevant steps.', 'setupPlan.legend');
+        }
+        const otherErrors=validate.errors.filter(error=>!legendOverride(error));
+        if(otherErrors.length) fail(`Setup plan: ${ajv.errorsText(otherErrors)}`, 'SETUP_PLAN_SCHEMA', 'Match the setup plan schema.', 'setupPlan');
         setupPlanValue=null;
       }
       else {
-        const review = setupPlanValue.permissionReview;
-        const missingEstimates = review?.permissions.filter(permission => !permission.approvalEstimate) ?? [];
+        for (const error of validateReviewEstimateLinks(setupPlanValue)) fail(`Setup plan: ${error}`,'REVIEW_ESTIMATE_LINK','Use a canonical, fully estimated permission subset for linked provider waits.','setupPlan');
         for (const route of setupPlanValue.paths ?? []) {
           for (const step of route.steps) {
             const mode = step.kind === 'provider' ? 'elapsed' : 'active';
             if (step.estimate && step.estimate.mode !== mode) {
               fail(`Timeline step "${step.title}" in ${route.id} must use a ${mode} estimate.`);
-            }
-          }
-          for (const step of route.steps.filter(step => step.reviewEstimateRef)) {
-            if (!review?.estimateModel || step.reviewEstimateRef !== review.id || step.kind !== 'provider' ||
-                (review.appliesToPathIds?.length && !review.appliesToPathIds.includes(route.id))) {
-              fail(`Invalid reviewEstimateRef in ${route.id} for step "${step.title}".`);
-            } else if (missingEstimates.length) {
-              fail(`Review estimate in ${route.id} needs approvalEstimate for every permission in ${review.id}. Missing: ${missingEstimates.map(permission => permission.name).join(', ')}.`);
             }
           }
         }
@@ -188,6 +238,18 @@ export async function validatePackage(dir,slug) {
 
   const primaryPaths=Array.isArray(setupPlanValue?.paths)?setupPlanValue.paths:[];
   const primarySections=new Set(primaryPaths.map(method=>method?.link?.href?.slice(1)));
+  const routeSections=new Set([...primarySections, ...structure.steps.map(step=>step.sectionId)]
+    .filter(id=>!followUpSections.has(id)));
+  const firstFollowUp=headingTargets.find(heading=>heading.level===2 && followUpSections.has(heading.id));
+  if(firstFollowUp) {
+    const laterRoute=headingTargets.find(heading=>heading.level===2 && heading.index>firstFollowUp.index && routeSections.has(heading.id));
+    if(laterRoute) fail(`Put #${firstFollowUp.id} after the setup routes, including #${laterRoute.id}.`,
+      'FOLLOW_UP_SECTION_ORDER', 'Place Troubleshooting and Production readiness after the setup routes.', firstFollowUp.id);
+  }
+  for(const id of primarySections) {
+    if(followUpSections.has(id)) fail(`The setup timeline cannot target follow-up section #${id}.`,
+      'FOLLOW_UP_SECTION_ROUTE', 'Link the timeline to a setup route before the follow-up sections.', id);
+  }
   const stepsBySection=new Map();
   const stepIds=new Set(headingTargets.map(target=>target.id));
   for (const step of structure.steps) {
@@ -202,12 +264,19 @@ export async function validatePackage(dir,slug) {
     if (!step.sectionId || !headingTargets.some(target=>target.level===2&&target.id===step.sectionId)) {
       fail(`GuideStep ${step.id} must belong to a labeled route section.`);
     }
+    if (followUpSections.has(step.sectionId)) {
+      fail(`GuideStep ${step.id} belongs to a setup route, outside #${step.sectionId}.`,
+        'FOLLOW_UP_SECTION_STEP', 'Move numbered setup actions into the applicable route and link to them from the follow-up section.', step.id);
+    }
     const primary=primarySections.has(step.sectionId);
     if (step.variant!==(primary?'primary':'secondary')) {
-      fail(`GuideStep ${step.id} must use the ${primary?'primary':'secondary'} variant for route #${step.sectionId}.`);
+      const variant=primary?'primary':'secondary';
+      fail(`GuideStep ${step.id} must use the ${variant} variant for route #${step.sectionId}.`, 'STEP_ROUTE_VARIANT',
+        `Use the ${variant} layout for these route steps.`, step.id);
     }
     const details=step.children.filter(node=>node.attributes?.some(attr=>attr.name==='slot'&&attr.value==='details'));
-    if (details.length>1||primary&&details.length) fail(`GuideStep ${step.id} may use one details slot in a secondary route.`);
+    if (details.length>1||primary&&details.length) fail(`GuideStep ${step.id} may use one details slot in a secondary route.`,
+      'STEP_DISCLOSURE_SLOT', primary?'Put the instructions and images in the primary step body.':'Use one supporting details slot.', step.id);
     const core=step.children.filter(node=>!details.includes(node));
     if (!core.some(hasInstructionText)) fail(`GuideStep ${step.id} needs a visible instruction in its default slot.`);
     if (details.some(node=>!node.children?.length)) fail(`GuideStep ${step.id} has an empty details slot.`);

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { config, repo } from './config.js';
 import { CodexAppServer } from './codex-app-server.js';
-import { log } from './logger.js';
+import { guideLog, log } from './logger.js';
 import { guideTelemetry } from './worker-telemetry.js';
 import { detectMacSleep } from './macos-sleep.js';
 import { authoredCheckpoint, checkpointFile, maxCheckpointRecoveries, recoveryStage } from './guide-checkpoint.js';
@@ -15,6 +15,7 @@ import { buildScreenshotCaptures } from './screenshot-capture.js';
 import { buildWalkthrough } from './build-walkthrough.js';
 import { renderCandidate as renderPublishedCandidate } from './candidate-render.js';
 import { blockedHandoffFilename, reviewCandidate, recordReviewFailure } from './candidate-review.js';
+import { researchEvidenceFilename, assessResearchCoverage } from './research-coverage.js';
 import { browserSessionFilename, captureThreadConfig, noSavedBrowserSession, playwrightClient } from './playwright-capture-mcp.js';
 const store=new Store(config.db), github=new GitHub(config), owner=randomUUID();
 const CODEX_ENV_KEYS=['PATH','HOME','TMPDIR','TMP','TEMP','LANG','LC_ALL','TERM','CODEX_HOME'];
@@ -66,6 +67,7 @@ export async function runCodex(job,dir,{onStart=()=>{},onProgress=()=>{},onSessi
     await rm(path.join(dir,'.capture-manifest.json'),{force:true});
     await rm(path.join(dir,'.capture-manifest.example.json'),{force:true});
     await rm(path.join(dir,blockedHandoffFilename),{recursive:true,force:true});
+    await rm(path.join(dir,researchEvidenceFilename),{force:true});
     await mkdir(path.join(dir,'output'),{recursive:true});
   }
   const contract=path.join(repo,'packages/guide-contract/v1');
@@ -85,9 +87,10 @@ export async function runCodex(job,dir,{onStart=()=>{},onProgress=()=>{},onSessi
   const files=[['packages/guide-contract/v1/AGENT_INSTRUCTIONS.md',instructions],['packages/guide-contract/v1/guide-spec.yaml',spec],['packages/guide-contract/v1/guide-frontmatter.schema.json',front],['packages/guide-contract/v1/setup-plan.schema.json',setup],['packages/guide-contract/v1/example/guide.mdx',exampleGuide],['packages/guide-contract/v1/example/setup-plan.mdx',exampleSetup],['packages/screenshot-capture-system/manifest.example.json',captureManifest]];
   const prompt=`Create an authentication guide for the Composio toolkit ${JSON.stringify(job.name)} (canonical id ${JSON.stringify(job.provider_id)}, output slug ${JSON.stringify(job.slug)}). This is a ${job.kind} job.
 
-${job.recovery_count ? 'RECOVERY: Continue the same job from the research notes, draft and capture manifest already in this workspace. Keep successful capture receipts and draft sections. Open the current provider or Composio screen and verify whether any prior state-changing action already succeeded before repeating it. Complete the missing work only.\n\n' : 'Save research findings and capture receipts incrementally in the job workspace so completed work survives an interruption.\n\n'}JOB OUTPUT:
+${job.recovery_count ? 'RECOVERY: Continue the same job from the research evidence, notes, draft and capture manifest already in this workspace. Keep successful capture receipts and draft sections. Open the current provider or Composio screen and verify whether any prior state-changing action already succeeded before repeating it. Complete the missing work only.\n\n' : 'Save research findings and capture receipts incrementally in the job workspace so completed work survives an interruption.\n\n'}JOB OUTPUT:
 - Draft: output/${job.slug}/guide.mdx. Set frontmatter order to 1000 and draft to true. For a terminal blocker, follow the authoring contract's blocked handoff instead.
 - Capture manifest: .capture-manifest.json at the job workspace root. The backend writes the referenced SVGs to output/${job.slug}/images/.
+- Research evidence: ${researchEvidenceFilename} at the job workspace root. Save reached states and exceptions incrementally using the authoring contract.
 - Use only this job workspace and the configured research and browser tools.
 
 Leave the browser open at the end of authoring and repair turns. The backend renders the referenced captures, builds the walkthrough and its TOC entry, and validates the guide. If it returns a repair request, fix the affected files in this session. Close the browser when the backend requests final cleanup.
@@ -118,7 +121,8 @@ ${captureManifest}`;
   const manifest={command:{executable,args:['app-server','--stdio'],cwd:repo,protocol:'JSON-RPC app-server; persistent thread/start or thread/resume, then turn/start; no --ephemeral'},model:'gpt-6-luna',reasoningEffort:'high',inputs:files.map(([file,content])=>({file,sha256:createHash('sha256').update(content).digest('hex')})),output:`Codex authors output/${job.slug}/guide.mdx and temporary captures/manifest; backend creates annotated SVGs in output/${job.slug}/images/ and builds the walkthrough.`,environmentKeys:Object.keys(codexEnvironment()),logFile:`backend/.local/guide-jobs/${job.id}/codex-events.jsonl`,threadId:null,activeTurnId:null,warnings:[],note:'No backend .env values are passed to Codex. The persistent app-server thread is saved so the worker can resume cleanup after restart.'};
   if (useCaptureAdapter) manifest.browserTransport = 'capture-step-v1';
   onStart(manifest);
-  const telemetry=guideTelemetry({jobId:job.id,logger:log});
+  const report=guideLog(job);
+  const telemetry=guideTelemetry({report});
   let threadId=null,activeTurnId=null,browserClosed=false,turnCompleted=false,lastAgentMessage='';
   let previousProgressAt=0, failed=false;
   const persistEvent=event=>{
@@ -207,7 +211,7 @@ ${captureManifest}`;
           if(await shouldStop())throw Object.assign(new Error('The worker lease was lost during candidate review.'),{cleanupPending:true});
           try{await validateCandidate();break;}
           catch(error){
-            await recordReviewFailure(dir,error,attempt,log);
+            await recordReviewFailure(dir,error,attempt,report);
             if(!error.correctable||attempt>=2)throw error;
             attempt++;
             manifest.repairAttempts=attempt;
@@ -257,7 +261,7 @@ ${captureManifest}`;
     if (ownsJob()) await writeFile(path.join(dir,'codex-events.jsonl'),telemetry.lines(failed || process.env.GUIDE_DEBUG_JOB_ID===job.id)).catch(()=>{});
     if(threadId&&browserClosed&&turnCompleted&&ownsJob()){
       try {await appServer.deleteThread(threadId);onThreadReleased(threadId);manifest.threadId=null;}
-      catch(error){log.warn(`[guide-worker] job=${job.id} could not remove the completed Codex thread: ${error.message}`);}
+      catch {report('warn','Cleanup','Could not remove completed Codex thread.');}
     }
   }
 }
@@ -266,9 +270,12 @@ export async function processJob(job, deps = {}) {
   const render = deps.renderCandidate ?? ((workspace, slug, candidate) =>
     renderPublishedCandidate(workspace, slug, candidate, { branch: settings.branch ?? config.branch }));
   const dir=path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false,session=null,cleanupPromise=null,checked=null,terminalFailure=false;
-  const validationRecord=result=>JSON.stringify({ok:true,errors:[],sha256:result.sha256,rendered:true});
+  const validationRecord=result=>JSON.stringify({ok:true,errors:[],sha256:result.sha256,rendered:true,coverage:result.coverage});
+  const report=guideLog(job);
+  let reviewAttempts=0;
   const validateCandidate=async()=>{
     await assertLease();
+    reviewAttempts++;
     checked=await reviewCandidate(dir,job.slug,{buildCaptures,makeWalkthrough,inspect,renderCandidate:render,onAuthored:async source=>{
       await assertLease();
       const backup=path.join(dir,authoredCheckpoint);
@@ -284,14 +291,15 @@ export async function processJob(job, deps = {}) {
     },onStage:stage=>{
       if (!leaseIsCurrent()) throw leaseLost();
       db.update(job.id,leaseOwner,{...(stage==='authored-layout'?{state:'reviewing'}:{}),progress:`Preparing the guide: ${stage}.`});
-      log.info(`[guide-worker] job=${job.id} state=reviewing phase=${stage}`);
+      report('debug','Review',`Checking ${stage}`);
     }});
+    report('info','Review',reviewAttempts===1?'Passed':'Passed after repair');
     await assertLease();
     db.update(job.id,leaseOwner,{checkpoint:'validated',validation:validationRecord(checked)});
     return checked;
   };
-  const recordBrowserClosed=()=>{try{if (!lost && !leaseIsCurrent()) return; db.update(job.id,leaseOwner,{browser_closed_at:Date.now(),progress:'The browser session is closed.'});}catch(error){log.warn(`[guide-worker] job=${job.id} could not persist browser-close confirmation: ${error.message}`);}};
-  const recordTurnCompleted=(_threadId,turnId)=>{try{if (!lost && !leaseIsCurrent()) return; db.update(job.id,leaseOwner,{active_turn_id:turnId||null,cleanup_turn_completed_at:Date.now()});}catch(error){log.warn(`[guide-worker] job=${job.id} could not persist turn completion: ${error.message}`);}};
+  const recordBrowserClosed=()=>{try{if (!lost && !leaseIsCurrent()) return; db.update(job.id,leaseOwner,{browser_closed_at:Date.now(),progress:'The browser session is closed.'});}catch {report('warn','Cleanup','Could not record browser-close confirmation.');}};
+  const recordTurnCompleted=(_threadId,turnId)=>{try{if (!lost && !leaseIsCurrent()) return; db.update(job.id,leaseOwner,{active_turn_id:turnId||null,cleanup_turn_completed_at:Date.now()});}catch {report('warn','Cleanup','Could not record turn completion.');}};
   const ensureCleanup=()=>{
     if(cleanupPromise)return cleanupPromise;
     if(!session)return Promise.resolve(null);
@@ -306,11 +314,11 @@ export async function processJob(job, deps = {}) {
     lost=true;
     try {
       if (db.beginCleanup(job.id,leaseOwner,settings.leaseMs)) {
-        log.warn(`[guide-worker] job=${job.id} state=cleanup_pending lease lost; steering its Codex thread to close the browser`);
-        if(session) void ensureCleanup().catch(error=>log.error(`[guide-worker] job=${job.id} browser cleanup remains pending: ${error.message}`));
-      } else log.warn(`[guide-worker] job=${job.id} lease ownership changed; the recovery worker will resume the saved Codex thread`);
+        report('warn','Recovery','Lease lost. Closing the browser before retrying.');
+        if(session) void ensureCleanup().catch(()=>report('error','Cleanup','Browser closure remains unconfirmed.'));
+      } else report('warn','Recovery','Lease ownership changed. The recovery worker will resume the saved thread.');
     } catch(error) {
-      log.error(`[guide-worker] job=${job.id} could not start lease cleanup: ${error.message}`);
+      report('error','Recovery','Could not start cleanup after losing the lease.');
     }
   }
   function renewLease() {
@@ -327,16 +335,16 @@ export async function processJob(job, deps = {}) {
         const sleep=sleepDetector({leaseUntil:current.lease_until,leaseMs:settings.leaseMs,observedAt:now});
         if (sleep && db.renewExpiredLease(job.id,leaseOwner,current.lease_until,settings.leaseMs)) {
           leaseUntil=now+settings.leaseMs;
-          log.info(`[guide-worker] job=${job.id} lease renewed after macOS sleep (${sleep.wokeAt-sleep.asleepAt}ms)`);
+          report('info','Recovery',`Lease renewed after macOS sleep · ${Math.round((sleep.wokeAt-sleep.asleepAt)/1000)}s asleep`);
           wakeCheck=Promise.resolve().then(()=>session?.recheckAfterWake?.()).catch(()=>{
-            log.warn(`[guide-worker] job=${job.id} could not verify the Codex turn after macOS wake`);
+            report('warn','Recovery','Could not verify the Codex turn after macOS woke.');
             handleLeaseLoss();
           });
           return true;
         }
       }
     } catch(error) {
-      log.error(`[guide-worker] job=${job.id} lease heartbeat failed: ${error.message}`);
+      report('error','Recovery','Lease heartbeat failed.');
     }
     handleLeaseLoss();
     return false;
@@ -362,11 +370,11 @@ export async function processJob(job, deps = {}) {
     const checkpoint=await checkpointFile(path.join(dir,blockedHandoffFilename)) ? null : await recoveryStage(saved,dir);
     if (checkpoint && db.requeueCheckpoint) {
       if (!db.requeueCheckpoint(job.id,leaseOwner,checkpoint,maxCheckpointRecoveries)) return false;
-      log.info(`[guide-worker] job=${job.id} checkpoint=${checkpoint} queued for recovery`);
+      report('info','Recovery',`Browser closed · queued from ${checkpoint} checkpoint`);
       return true;
     }
     if (!db.completeCleanup(job.id,leaseOwner)) return false;
-    log.info(`[guide-worker] job=${job.id} state=failed cleanup verified; a fresh request can start a retry`);
+    report('warn','Recovery','Browser closed · interrupted job ended · a fresh request can retry');
     return true;
   }
   const timer=setInterval(renewLease,settings.leaseMs/3);
@@ -374,9 +382,9 @@ export async function processJob(job, deps = {}) {
   try {
     await mkdir(path.join(dir,'output',job.slug),{recursive:true});
     await assertLease();
-    log.info(`[guide-worker] job=${job.id} provider=${job.provider_id} state=researching started`);
+    report('info','Job','Started');
     if(job.state==='cleanup_pending') {
-      log.info(`[guide-worker] job=${job.id} state=cleanup_pending resuming thread=${job.thread_id||'missing'}`);
+      report('info','Cleanup','Resuming browser cleanup');
       if (await finishInterruption()) return;
       if(!job.thread_id) throw Object.assign(new Error('This expired job has no saved Codex thread to close its browser session.'),{cleanupPending:true});
       await runGenerator(job,dir,{cleanupOnly:true,ownsJob,onStart:()=>{},onProgress:message=>{try{db.update(job.id,leaseOwner,{progress:message});}catch{}},onSession:async(value,threadId)=>{session=value;db.update(job.id,leaseOwner,{thread_id:threadId});},onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null})});
@@ -391,36 +399,47 @@ export async function processJob(job, deps = {}) {
         try {
           await validateCandidate();
         } catch(error) {
-          await recordReviewFailure(dir,error,0,log);
+          await recordReviewFailure(dir,error,0,report);
           if (lost || !error.correctable) throw error;
         }
       }
       if (!checked) {
-      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'}); log.info(`[guide-worker] job=${job.id} state=generating starting Codex`); const execution=await runGenerator(job,dir,{onStart:manifest=>{db.update(job.id,leaseOwner,{execution:manifest,progress:'Codex started. Research and guide generation are in progress.'});log.info(`[guide-worker] job=${job.id} Codex thread started thread=${manifest.threadId||'pending'}`);},onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId,browser_closed_at:null,cleanup_turn_completed_at:null});},validateCandidate,shouldStop,ownsJob,onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId,browser_closed_at:null,cleanup_turn_completed_at:null});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>{try{db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null});}catch{}},onProgress:(progress,manifest)=>{try{db.update(job.id,leaseOwner,{progress,execution:manifest});}catch{}}}); if(execution&&typeof execution==='object') {try{db.update(job.id,leaseOwner,{execution});}catch{}} if(lost){if(cleanupPromise)await cleanupPromise; if(!await finishInterruption())throw Object.assign(new Error('Lease was lost; browser cleanup remains pending.'),{cleanupPending:true});return;}
+      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'});  const execution=await runGenerator(job,dir,{onStart:manifest=>{db.update(job.id,leaseOwner,{execution:manifest,progress:'Codex started. Research and guide generation are in progress.'});},onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId,browser_closed_at:null,cleanup_turn_completed_at:null});},validateCandidate,shouldStop,ownsJob,onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId,browser_closed_at:null,cleanup_turn_completed_at:null});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>{try{db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null});}catch{}},onProgress:(progress,manifest)=>{try{db.update(job.id,leaseOwner,{progress,execution:manifest});}catch{}}}); if(execution&&typeof execution==='object') {try{db.update(job.id,leaseOwner,{execution});}catch{}} if(lost){if(cleanupPromise)await cleanupPromise; if(!await finishInterruption())throw Object.assign(new Error('Lease was lost; browser cleanup remains pending.'),{cleanupPending:true});return;}
       }
       // Injected generators may leave review to the caller; the real generator reviews before closure.
       if(!checked) {
         try {await validateCandidate();}
-        catch(error){await recordReviewFailure(dir,error,0,log);throw error;}
+        catch(error){await recordReviewFailure(dir,error,0,report);throw error;}
       }
       await assertLease();
       const validation=validationRecord(checked);
-      db.update(job.id,leaseOwner,{state:'publishing',validation,progress:'Automated checks passed. Preparing the GitHub branch and pull request.'}); log.info(`[guide-worker] job=${job.id} state=publishing validation passed`); job.validation=validation;
+      db.update(job.id,leaseOwner,{state:'publishing',validation,progress:'Automated checks passed. Preparing the GitHub branch and pull request.'});  job.validation=validation;
     }
     await assertLease();
     const result=await inspect(output,job.slug); const validated=JSON.parse(job.validation || '{}');
     if (!validated.ok || validated.sha256!==result.sha256) throw Error('Candidate changed after validation');
-    if (validated.rendered !== true) {
-      await render(dir,job.slug,result);
+    const coverage = validated.coverage ?? await assessResearchCoverage(dir,result.source ?? await readFile(path.join(output,'guide.mdx'),'utf8'));
+    if (validated.rendered !== true || !validated.coverage) {
+      if (validated.rendered !== true) await render(dir,job.slug,result);
       await assertLease();
-      job.validation=JSON.stringify({...validated,rendered:true});
+      job.validation=JSON.stringify({...validated,rendered:true,coverage});
       db.update(job.id,leaseOwner,{validation:job.validation,progress:'The candidate rendered successfully in the Astro frontend.'});
     }
     await assertLease();
-    const pr=await service.publish(job,output,result); await assertLease(); db.update(job.id,leaseOwner,{state:'awaiting_merge',pr_number:pr.number,pr_url:pr.url,head_sha:pr.sha,progress:'Pull request opened. Waiting for GitHub checks and automatic merge.',thread_id:null,active_turn_id:null}); log.info(`[guide-worker] job=${job.id} state=awaiting_merge pr=${pr.number}`); await rm(dir,{recursive:true,force:true});
+    const pr = await service.publish(job,output,{...result,coverage});
+    await assertLease();
+    const progress = coverage.requiresReview
+      ? 'Pull request opened for human review because setup evidence is incomplete.'
+      : 'Pull request opened. Waiting for GitHub checks and automatic merge.';
+    db.update(job.id,leaseOwner,{state:'awaiting_merge',pr_number:pr.number,pr_url:pr.url,head_sha:pr.sha,progress,thread_id:null,active_turn_id:null});
+    report('info','Publication',`PR #${pr.number} · ${coverage.requiresReview?'human review required':'awaiting merge'} · ${coverage.counts.captured} captured · ${coverage.counts.blocked} blocked · ${coverage.issues.length} coverage issues`);
+    for (const {code,route,state,stage,reason} of coverage.issues.slice(0,5)) {
+      report('warn','Publication',[code,route&&`route ${route}`,state&&`entry ${state}`,stage,reason].filter(Boolean).join(' · '));
+    }
+    await rm(dir,{recursive:true,force:true});
   } catch(e) {
     terminalFailure=!lost&&!e.cleanupPending&&!e.checkpointRecoverable;
-    log.error(`[guide-worker] job=${job.id} ${e.cleanupPending||lost||e.checkpointRecoverable?'state=cleanup_pending':'state=failed'} ${e.stage ? `${e.stage} ${e.code || 'INVALID_CANDIDATE'}` : e.message}`);
+    report(terminalFailure?'error':'warn','Job', [terminalFailure?'Failed':'Interrupted; cleanup required', e.stage, e.code, reviewAttempts>1&&`${reviewAttempts-1} review retries`, db.getJob?.(job.id)?.browser_closed_at&&'browser closed'].filter(Boolean).join(' · '));
     try {
       if(lost) {
         if(cleanupPromise) await cleanupPromise;
@@ -431,7 +450,7 @@ export async function processJob(job, deps = {}) {
         if(db.getJob?.(job.id)?.state!=='cleanup_pending')db.beginCleanup(job.id,leaseOwner,settings.leaseMs);else db.releaseCleanupLease(job.id,leaseOwner,settings.leaseMs);
         await finishInterruption();
       } else db.update(job.id,leaseOwner,{state:'failed',error:e.message.slice(0,4000),progress:'The job failed. You can request this guide again.',active_turn_id:null});
-    } catch(err) {log.error(err.message);}
+    } catch {report('error','Job','Could not record the final job state.');}
   } finally {
     clearInterval(timer);
     // Final failure must not retain SVGs embedding failed-run screenshots either.
@@ -447,7 +466,26 @@ export async function processJob(job, deps = {}) {
     }
   }
 }
-async function pollReviews() {for(const job of store.awaiting()) {try {const state=await github.review(job); if(state==='merged') {store.transaction(()=>{store.upsertPublished({provider_id:job.provider_id,slug:job.slug,title:job.name,url:`${config.publicBase}/auth/${job.slug}`});store.finish(job.id,'published');});log.info(`[guide-worker] job=${job.id} state=published`);} else if(state==='closed'||state==='changed') {store.finish(job.id,'failed',`Pull request ${state}; create a controlled retry after investigation`);log.error(`[guide-worker] job=${job.id} state=failed reason=PR_${state}`);}} catch(e) {log.error(`[guide-worker] job=${job.id} PR ${job.pr_number}: ${e.message}`);}}}
+async function pollReviews() {
+  for (const job of store.awaiting()) {
+    const report=guideLog(job);
+    try {
+      const state=await github.review(job);
+      if(state==='merged') {
+        store.transaction(()=>{
+          store.upsertPublished({provider_id:job.provider_id,slug:job.slug,title:job.name,url:`${config.publicBase}/auth/${job.slug}`});
+          store.finish(job.id,'published');
+        });
+        report('info','Publication',`Published · PR #${job.pr_number}`);
+      } else if(state==='closed'||state==='changed') {
+        store.finish(job.id,'failed',`Pull request ${state}; create a controlled retry after investigation`);
+        report('error','Publication',`PR #${job.pr_number} ${state} · job ended`);
+      }
+    } catch {
+      report('warn','Publication',`Could not check PR #${job.pr_number} · will retry`);
+    }
+  }
+}
 const DAY=24*60*60*1000;
 export async function cleanupWorkspaces({db=store,work=config.work,now=Date.now()}={}) {
   let entries; try {entries=await readdir(work,{withFileTypes:true});} catch(e) {if(e.code==='ENOENT')return; throw e;}

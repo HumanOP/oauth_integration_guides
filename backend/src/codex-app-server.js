@@ -216,7 +216,7 @@ export class CodexAppServer {
       }).catch(() => {
         // History may not yet be flushed after turn/start. The live completion
         // event remains authoritative; a history read failure cannot end a turn.
-        this.logger.warn?.(`Codex thread history is not available yet; waiting for live completion thread=${threadId} turn=${turnId}`);
+        this.logger.debug?.('Codex thread history is not available yet. Waiting for the live completion event.');
       });
     });
   }

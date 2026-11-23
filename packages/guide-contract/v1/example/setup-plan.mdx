@@ -31,7 +31,7 @@ export const setupPlan = {
           number: "2",
           title: "Provider app review",
           kind: "provider",
-          reviewEstimateRef: "oauth-permission-review",
+          reviewEstimateRef: "public-app-scopes",
           dependency: "Starts after the public app is submitted; the approval range is a low-confidence planning estimate.",
           parallelizableWith: ["Create the Composio Auth Config"],
         },
@@ -93,6 +93,9 @@ export const setupPlan = {
     id: "oauth-permission-review",
     summary: "Want to compare permissions and approval time?",
     appliesToPathIds: ["public-oauth"],
+    estimateSets: [
+      { id: "public-app-scopes", label: "Public app scopes", permissionIds: ["profile-read", "files-write"], appliesToPathIds: ["public-oauth"] },
+    ],
     estimateModel: {
       aggregation: "catalog-range",
       unit: "calendar-day",

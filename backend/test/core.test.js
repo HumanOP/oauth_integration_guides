@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store.js';
 import { inputValue, resolveProvider } from '../src/catalog.js';
-import { validatePackage } from '../src/validate.js';
+import { validatePackage, validateReviewEstimateLinks } from '../src/validate.js';
 import { buildWalkthrough } from '../src/build-walkthrough.js';
 import { inspectAuthoredGuideLayout } from '../src/guide-layout.js';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -10,6 +10,35 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 const provider={id:'canva',slug:'canva',name:'Canva'};
 const validSvg='<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><image x="0" y="0" width="1600" height="900" href="data:image/png;base64,AAAA"/></svg>';
+test('provider wait estimates link to canonical permission subsets and allow explicit unknown independent waits',()=>{
+ const plan={
+  paths:[{id:'public-oauth',steps:[
+   {kind:'provider',title:'Public review',reviewEstimateRef:'public-scopes'},
+   {kind:'provider',title:'Separate security review',unknownEstimate:true},
+  ]}],
+  permissionReview:{id:'review',appliesToPathIds:['public-oauth'],estimateModel:{},references:[{href:'https://provider.example/docs'}],
+   permissions:[
+    {id:'profile',approvalEstimate:{low:2,high:5}},
+    {id:'files',approvalEstimate:{low:5,high:10}},
+    {id:'admin',approvalEstimate:{low:7,high:14}},
+   ],
+   estimateSets:[{id:'public-scopes',permissionIds:['profile','files'],appliesToPathIds:['public-oauth']}],
+  },
+ };
+ assert.deepEqual(validateReviewEstimateLinks(plan),[]);
+ plan.permissionReview.estimateSets[0].permissionIds=['files','profile'];
+ assert.match(validateReviewEstimateLinks(plan).join(' '),/canonical ordered permission subset/);
+ plan.permissionReview.estimateSets[0].permissionIds=['profile','missing'];
+ assert.match(validateReviewEstimateLinks(plan).join(' '),/unknown permission/);
+ plan.permissionReview.estimateSets[0].permissionIds=['profile','admin'];
+ plan.paths[0].id='managed-oauth';
+ assert.match(validateReviewEstimateLinks(plan).join(' '),/not applicable to path/);
+ const legacy={paths:[{id:'public-oauth',steps:[{kind:'provider',title:'Review',reviewEstimateRef:'legacy-review'}]}],permissionReview:{id:'legacy-review',estimateModel:{},permissions:[{id:'one',name:'one',approvalEstimate:{low:1,high:2}},{id:'two',name:'two'}]}};
+ assert.match(validateReviewEstimateLinks(legacy).join(' '),/every permission in legacy-review/);
+ const malformedUnknown={paths:[{id:'public-oauth',steps:[{kind:'agent',title:'Action',unknownEstimate:true}]}]};
+ assert.match(validateReviewEstimateLinks(malformedUnknown).join(' '),/only valid for provider wait/);
+ assert.match(validateReviewEstimateLinks({paths:[{id:'public-oauth',steps:[{kind:'provider',title:'Wait',reviewEstimateRef:'missing'}]}]}).join(' '),/has no permission review/);
+});
 test('requests share jobs, enforce one worker, and create bounded fresh retries',()=>{
  const s=new Store(':memory:'); const a=s.request(provider), b=s.request(provider); assert.equal(a.job.id,b.job.id); assert.notEqual(a.requestId,b.requestId);
  const job=s.claim('a',100000); assert.equal(job.id,a.job.id); assert.equal(s.claim('b',100000),null); assert.equal(s.heartbeat(job.id,'b',10000),false); s.update(job.id,'a',{state:'failed',error:'Validation failed: Missing screenshots'}); const retry=s.request(provider); assert.equal(retry.status,'requested'); assert.notEqual(retry.job.id,job.id); assert.equal(retry.job.kind,'retry'); assert.equal(s.claim('b',10000).id,retry.job.id);
@@ -92,6 +121,34 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.ok(complete.images.includes('08-managed-config.svg'));
   assert.match(complete.source,/export const sectionOutline = true;/);
   assert.doesNotMatch(complete.source,/aria-label="Step icon legend"/);
+
+  const withLegend=complete.source.replace('export const setupPlan = {', 'export const setupPlan = { legend: { agent: "A long explanation instead of a shared label." },');
+  await writeFile(path.join(dir,'guide.mdx'),withLegend);
+  assert.ok((await validatePackage(dir,'example')).issues.some(issue=>issue.rule==='SETUP_LEGEND_OVERRIDE'&&issue.target==='setupPlan.legend'));
+
+  for (const [id,label] of [['troubleshooting','Troubleshooting'],['production-readiness','Production readiness']]) {
+    const toc=`  - id: ${id}\n    label: ${label}\n`;
+    const start=`<section className="guide-content-section" aria-labelledby="${id}">\n<h2 id="${id}">${label}</h2>\n`;
+    const followUp=`${start}<ol><li>Check the documented requirements.</li></ol>\n</section>\n`;
+    const withFollowUp=complete.source.replace('\n---\n',`\n${toc}---\n`)+`\n${followUp}`;
+    await writeFile(path.join(dir,'guide.mdx'),withFollowUp);
+    assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
+
+    const misplacedStep=`<div className="guide-step-list">
+<GuideStep id="follow-up-action" title="Step 9: Submit for review" actor="manual" variant="secondary">
+<p>Submit the application for review.</p>
+</GuideStep>
+</div>
+`;
+    await writeFile(path.join(dir,'guide.mdx'),withFollowUp.replace(start,start+misplacedStep));
+    assert.ok((await validatePackage(dir,'example')).issues.some(issue=>issue.rule==='FOLLOW_UP_SECTION_STEP'&&issue.target==='follow-up-action'));
+
+    const laterRoute='<section className="guide-content-section" aria-labelledby="use-managed-oauth">';
+    const premature=complete.source.replace('  - id: use-managed-oauth',toc+'  - id: use-managed-oauth')
+      .replace(laterRoute,`${followUp}\n${laterRoute}`);
+    await writeFile(path.join(dir,'guide.mdx'),premature);
+    assert.ok((await validatePackage(dir,'example')).issues.some(issue=>issue.rule==='FOLLOW_UP_SECTION_ORDER'&&issue.target===id));
+  }
 
   await writeFile(path.join(dir,'guide.mdx'),complete.source.replace('title="Step 1: Create a managed Auth Config" actor="agent" variant="secondary"', 'title="Step 1: Create a managed Auth Config" actor="agent"'));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/must use the secondary variant/);

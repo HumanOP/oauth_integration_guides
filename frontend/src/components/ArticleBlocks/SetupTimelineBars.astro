@@ -14,14 +14,15 @@ interface TimelineEstimate {
   factors: { low: string; high: string };
   sources: string[];
   display?: string;
-  scopeApprovalDays?: number[];
+  qualifier?: string;
 }
 
 interface TimelineStep {
   number: string;
   title: string;
   kind: TimelineKind;
-  estimate: TimelineEstimate;
+  estimate?: TimelineEstimate;
+  unknownEstimate?: true;
   dependency: string;
   parallelizableWith: string[];
   appliesWhen?: string;
@@ -37,7 +38,6 @@ interface TimelinePath {
 interface SetupTimelineConfig {
   id?: string;
   showLegend?: boolean;
-  legend?: { agent?: string; manual?: string; mixed?: string; provider?: string };
   paths: TimelinePath[];
 }
 
@@ -59,10 +59,10 @@ for (const path of paths) {
     if (!step.number || !step.title || !supportedKinds.includes(step.kind)) {
       throw new Error(`Setup timeline path "${path.id}" has a step missing its number, title, or valid owner kind.`);
     }
-    if (!estimate || !Number.isFinite(estimate.low) || !Number.isFinite(estimate.high) || estimate.low < 0 || estimate.high < estimate.low || !supportedUnits.includes(estimate.unit)) {
+    if ((!estimate && !step.unknownEstimate) || (estimate && (!Number.isFinite(estimate.low) || !Number.isFinite(estimate.high) || estimate.low < 0 || estimate.high < estimate.low || !supportedUnits.includes(estimate.unit)))) {
       throw new Error(`Setup timeline step "${step.number}: ${step.title}" has an invalid time range or unit.`);
     }
-    if (!['active', 'elapsed'].includes(estimate.mode) || !supportedEvidence.includes(estimate.evidence) || !['low', 'medium', 'high'].includes(estimate.confidence) || !estimate.factors?.low || !estimate.factors?.high || !Array.isArray(estimate.sources) || !step.dependency || !Array.isArray(step.parallelizableWith)) {
+    if ((estimate && (!['active', 'elapsed'].includes(estimate.mode) || !supportedEvidence.includes(estimate.evidence) || !['low', 'medium', 'high'].includes(estimate.confidence) || !estimate.factors?.low || !estimate.factors?.high || !Array.isArray(estimate.sources))) || !step.dependency || !Array.isArray(step.parallelizableWith)) {
       throw new Error(`Setup timeline step "${step.number}: ${step.title}" is missing evidence, confidence, estimate factors, sources, dependency, or parallelization data.`);
     }
   }
@@ -78,7 +78,8 @@ const units = {
 
 const rangeText = (low: number, high: number) => low === high ? String(low) : `${low}–${high}`;
 
-const durationText = (estimate: TimelineEstimate) => {
+const durationText = (estimate?: TimelineEstimate) => {
+  if (!estimate) return 'Unknown duration';
   if (estimate.display) return estimate.display;
   const { label } = units[estimate.unit];
   return `${rangeText(estimate.low, estimate.high)} ${label}`;
@@ -87,6 +88,7 @@ const durationText = (estimate: TimelineEstimate) => {
 const activeTime = (steps: TimelineStep[]) => {
   if (!steps.length) return null;
   const minutes = steps.reduce(({ low, high }, { estimate }) => {
+    if (!estimate) return { low, high };
     const multiplier = units[estimate.unit].minutes;
     return { low: low + estimate.low * multiplier, high: high + estimate.high * multiplier };
   }, { low: 0, high: 0 });
@@ -97,7 +99,8 @@ const activeTime = (steps: TimelineStep[]) => {
 };
 
 // Compressed log scale keeps short active steps visible beside long waits.
-const weightFor = (estimate: TimelineEstimate) => {
+const weightFor = (estimate?: TimelineEstimate) => {
+  if (!estimate) return 1;
   const midpoint = ((estimate.low + estimate.high) / 2) * units[estimate.unit].minutes;
   return Math.log2(Math.max(midpoint, 0) + 1) ** 1.5;
 };
@@ -134,17 +137,12 @@ const detailPayload = (steps: TimelineStep[]) => JSON.stringify(steps.map((step)
   n: step.number,
   title: step.title,
   duration: durationText(step.estimate),
+  qualifier: step.estimate?.qualifier ?? '',
 })));
-const ariaLabel = (steps: TimelineStep[]) => steps.map((step) => `${step.number}: ${step.title}, ${durationText(step.estimate)}`).join('; ');
+const ariaLabel = (steps: TimelineStep[]) => steps.map((step) => `${step.number}: ${step.title}, ${durationText(step.estimate)}${step.estimate?.qualifier ? `, ${step.estimate.qualifier}` : ''}`).join('; ');
 const id = timeline.id ?? 'setup-timeline';
 const tooltipId = `${id}-tooltip`;
 const showLegend = timeline.showLegend ?? true;
-const legend = {
-  agent: 'Can be done by agent',
-  manual: 'Manual step',
-  provider: 'Provider wait',
-  ...timeline.legend,
-};
 const kindLabels: Record<SegmentKind, string> = { agent: 'Agent', manual: 'Manual', provider: 'Wait' };
 const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
 ---
@@ -152,9 +150,9 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
 <section class="setup-timeline" id={id} aria-label="OAuth setup timelines">
   {showLegend && (
     <p class="setup-timeline__legend" aria-label="Estimate legend">
-      <span><i class="setup-timeline__swatch setup-timeline__swatch--agent"></i>{legend.agent}</span>
-      <span><i class="setup-timeline__swatch setup-timeline__swatch--manual"></i>{legend.manual}</span>
-      <span><i class="setup-timeline__swatch setup-timeline__swatch--provider"></i>{legend.provider}</span>
+      <span><i class="setup-timeline__swatch setup-timeline__swatch--agent"></i>Can be done by agent</span>
+      <span><i class="setup-timeline__swatch setup-timeline__swatch--manual"></i>Manual step</span>
+      <span><i class="setup-timeline__swatch setup-timeline__swatch--provider"></i>Provider wait</span>
     </p>
   )}
 
@@ -187,7 +185,7 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
         <ul class="setup-timeline__additional-time">
           {[...path.conditionalActions, ...path.providerWaits].map((step) => (
             <li>
-              {step.title} · <strong>{durationText(step.estimate)}</strong>{step.kind !== 'provider' && ' active setup'}{step.appliesWhen && ` (${step.appliesWhen})`}
+              {step.title} · <strong>{durationText(step.estimate)}</strong>{step.estimate?.qualifier && ` · ${step.estimate.qualifier}`}{step.kind !== 'provider' && ' active setup'}{step.appliesWhen && ` (${step.appliesWhen})`}
             </li>
           ))}
         </ul>
@@ -251,6 +249,7 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
   .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step-number) { color: #aaa; font-family: var(--font-jetbrains-mono), monospace; white-space: nowrap; }
   .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step-title) { min-width: 0; white-space: nowrap; }
   .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step-duration) { padding-left: .45rem; border-left: 1px solid #414141; color: #bbb; white-space: nowrap; }
+  .setup-timeline__tooltip-steps :global(.setup-timeline__tooltip-step-qualifier) { grid-column: 2 / -1; color: #aaa; white-space: normal; }
   @media (max-width: 600px) { .setup-timeline__track { overflow-x: auto; padding-bottom: var(--guide-space-1); } }
   @media (prefers-reduced-motion: reduce) { .setup-timeline__item > span:first-child { transition: none; } }
 </style>
@@ -293,6 +292,12 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
         duration.className = 'setup-timeline__tooltip-step-duration';
         duration.textContent = step.duration;
         row.append(number, title, duration);
+        if (step.qualifier) {
+          const qualifier = document.createElement('span');
+          qualifier.className = 'setup-timeline__tooltip-step-qualifier';
+          qualifier.textContent = step.qualifier;
+          row.append(qualifier);
+        }
         stepsList.append(row);
       }
       tooltip.hidden = false;

@@ -2,6 +2,7 @@ import { appendFile, lstat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectAuthoredGuideLayout } from './guide-layout.js';
 import { renderCandidate as renderPublishedCandidate } from './candidate-render.js';
+import { assessResearchCoverage } from './research-coverage.js';
 
 export const blockedHandoffFilename = '.guide-blocked.json';
 
@@ -50,7 +51,7 @@ function safeTarget(value) {
 }
 
 // Keep diagnostics useful without persisting source snippets or browser contents.
-export async function recordReviewFailure(workspace, error, attempt, logger) {
+export async function recordReviewFailure(workspace, error, attempt, report) {
   const relative = error.file && path.relative(workspace, path.resolve(workspace, error.file));
   const entry = {
     at: new Date().toISOString(), stage: error.stage || 'validation',
@@ -62,8 +63,20 @@ export async function recordReviewFailure(workspace, error, attempt, logger) {
   const issues = [...new Set((error.issues || []).map(({rule, target, expected, entry: tocEntry}) => JSON.stringify({
     rule, target: safeTarget(target), expected, tocEntry,
   })))].map(issue => JSON.parse(issue));
-  for (const issue of issues.length ? issues : [undefined]) {
-    logger?.warn(`[guide-review] ${JSON.stringify(issue ? {...entry, issue} : entry)}`);
+  if (report) {
+    const grouped=new Map();
+    for (const {rule,target,expected} of issues) {
+      const key=JSON.stringify([rule,expected]);
+      if (!grouped.has(key)) grouped.set(key, {rule,expected,targets:new Set()});
+      if(target) grouped.get(key).targets.add(target);
+    }
+    const phase=`Review · ${entry.stage}`;
+    if (!grouped.size) report('warn',phase,`${entry.code} · attempt ${attempt+1} · ${entry.file ?? 'see job diagnostics'}`);
+    for (const {rule,expected,targets} of grouped.values()) {
+      const visible=[...targets].slice(0,5).join(', ');
+      const extra=targets.size>5?` (+${targets.size-5} more)`:'';
+      report('warn',phase,[rule,`attempt ${attempt+1}`,visible && visible+extra,expected].filter(Boolean).join(' · '));
+    }
   }
   await appendFile(path.join(workspace, 'validation-events.jsonl'), JSON.stringify(issues.length ? {...entry, issues} : entry) + '\n');
 }
@@ -99,9 +112,11 @@ export async function reviewCandidate(workspace, slug, {
     await makeWalkthrough(path.dirname(guide));
     stage = 'validation'; onStage(stage);
     const checked = await inspect(path.dirname(guide), slug);
+    stage = 'research-coverage'; onStage(stage);
+    const coverage = await assessResearchCoverage(workspace, authored);
     stage = 'astro-render'; onStage(stage);
     await renderCandidate(workspace, slug, checked);
-    return checked;
+    return { ...checked, coverage };
   } catch (error) {
     // Filesystem/service failures should not consume authoring repair attempts.
     const missingInput = error.code === 'ENOENT' && [guide,path.dirname(guide),path.join(workspace,'output')].includes(error.path);
