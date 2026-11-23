@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { captureStep, captureStepTool } from '../../packages/screenshot-capture-system/capture-step.js';
 
 export const browserSessionFilename = '.playwright-mcp-session.json';
+export const noSavedBrowserSession = Symbol('no saved browser session');
 const protocolVersion = '2025-03-26';
 const hiddenTools = new Set(['browser_run_code', 'browser_run_code_unsafe', captureStepTool.name]);
 
@@ -23,7 +24,7 @@ export function captureThreadConfig(workspace, endpoint) {
 
 // A session belongs to the guide job. Persist it so a resumed cleanup turn can
 // reach the same browser instead of opening a fresh one on the shared profile.
-export function playwrightClient(endpoint, workspace, request = fetch) {
+export function playwrightClient(endpoint, workspace, request = fetch, { savedSessionOnly = false } = {}) {
   const stateFile = path.join(workspace, browserSessionFilename);
   let state;
   let nextId = 0;
@@ -85,6 +86,7 @@ export function playwrightClient(endpoint, workspace, request = fetch) {
       state = saved;
       return;
     }
+    if (savedSessionOnly) return;
     const initial = await send('initialize', {
       protocolVersion, capabilities: {}, clientInfo: { name: 'composio-capture-adapter', version: '1.0.0' },
     });
@@ -99,6 +101,7 @@ export function playwrightClient(endpoint, workspace, request = fetch) {
 
   return async (method, params) => {
     await connect();
+    if (!state) return noSavedBrowserSession;
     return (await send(method, params)).result;
   };
 }

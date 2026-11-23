@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,mkdir,utimes,access,writeFile} from 'node:fs/promises';
+import {mkdtemp,rm,mkdir,utimes,access,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -104,4 +104,153 @@ test('a documentation-based guide without screenshots can finish and validate',a
   }
   assert.deepEqual((await validatePackage(path.join(dir,'output','example'),'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+for (const scenario of ['lid sleep','awake stall','cleanup claimed by another worker']) {
+  test(`expired lease recovery: ${scenario}`,async()=>{
+    const {Store}=await import('../src/store.js');
+    const {sleepAcrossLease}=await import('../src/macos-sleep.js');
+    const work=await mkdtemp(path.join(tmpdir(),'worker-wake-'));
+    const store=new Store(':memory:');
+    const requested=store.request({id:'example',slug:'example',name:'Example'}).job;
+    const job=store.claim('worker',120_000);
+    let checks=0, closed=0, reviewed=0, published=0;
+    try {
+      await processJob(job,{
+        store,config:{work,leaseMs:120_000},owner:'worker',
+        detectMacSleep:({leaseUntil,leaseMs,observedAt})=>{
+          if (scenario!=='lid sleep') return null;
+          const stamp=at=>new Date(at).toISOString().slice(0,19).replace('T',' ')+' +0000';
+          return sleepAcrossLease(
+            `${stamp(leaseUntil-60_000)} Sleep Entering Sleep state due to 'Clamshell Sleep'\n`+
+            `${stamp(observedAt-1000)} Wake Wake from Deep Idle`,
+            {leaseUntil,leaseMs,observedAt});
+        },
+        runCodex:async(_job,dir,options)=>{
+          await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);
+          await options.onSession({
+            recheckAfterWake:async()=>{checks++;},
+            stopAndClose:async()=>{closed++;return {activeTurnId:'cleanup-turn'};},
+          },'original-thread');
+          const originalNow=Date.now;
+          try {
+            const now=Date.now()+125_000;
+            Date.now=()=>now;
+            if (scenario==='cleanup claimed by another worker') {
+              assert.equal(store.claim('other-worker',120_000).state,'cleanup_pending');
+            }
+            assert.equal(await options.shouldStop(),scenario!=='lid sleep');
+            if (scenario==='lid sleep') await options.validateCandidate();
+          } finally {
+            Date.now=originalNow;
+          }
+        },
+        buildScreenshotCaptures:async()=>{},buildWalkthrough:async()=>{},
+        inspectCandidate:async()=>({ok:true,sha256:'draft'}),
+        renderCandidate:async()=>{reviewed++;},
+        github:{publish:async()=>{published++;return {number:1,url:'https://example.test/pr',sha:'sha'};}},
+      });
+      const result=store.getJob(requested.id);
+      if (scenario==='lid sleep') {
+        assert.deepEqual([checks,closed,reviewed,published],[1,0,1,1]);
+        assert.equal(result.state,'awaiting_merge');
+      } else if (scenario==='awake stall') {
+        assert.deepEqual([checks,closed,reviewed,published],[0,1,0,0]);
+        assert.equal(result.state,'queued');
+        assert.equal(result.checkpoint,'research');
+      } else {
+        assert.deepEqual([checks,closed,reviewed,published],[0,0,0,0]);
+        assert.equal(result.state,'cleanup_pending');
+        assert.equal(result.lease_owner,'other-worker');
+        await access(path.join(work,job.id,'output','example','guide.mdx'));
+      }
+    } finally {
+      store.db.close();
+      await rm(work,{recursive:true,force:true});
+    }
+  });
+}
+
+for (const checkpoint of ['research','authored','validated']) {
+  test(`same job resumes from a ${checkpoint} checkpoint after verified cleanup`, async()=>{
+    const {Store}=await import('../src/store.js');
+    const work=await mkdtemp(path.join(tmpdir(),'worker-checkpoint-'));
+    const database=path.join(work,'jobs.sqlite');
+    let store=new Store(database);
+    const {id}=store.request({id:'example',slug:'example',name:'Example'}).job;
+    store.claim('previous-worker',120_000);
+    const workspace=path.join(work,id);
+    const output=path.join(workspace,'output','example');
+    await mkdir(output,{recursive:true});
+    await writeFile(path.join(workspace,'research-notes.md'),'Existing research');
+    await writeFile(path.join(workspace,'.capture-manifest.json'),'{}');
+    if(checkpoint==='authored') await writeFile(path.join(workspace,'.guide-authored-checkpoint.mdx'),authoredDraft);
+    if(checkpoint!=='research') await writeFile(path.join(output,'guide.mdx'),'Previously generated');
+    store.update(id,'previous-worker',{
+      checkpoint,thread_id:'old-thread',active_turn_id:'old-turn',
+      ...(checkpoint==='validated'?{validation:JSON.stringify({ok:true,rendered:true,sha256:'fingerprint'})}:{}),
+    });
+    store.db.prepare('UPDATE jobs SET lease_until=0 WHERE id=?').run(id);
+    const events=[];
+    const deps={
+      store,owner:'recovery-worker',config:{work,leaseMs:120_000},
+      runCodex:async(job,dir,options)=>{
+        if(options.cleanupOnly) {
+          events.push('cleanup');
+          assert.equal(job.thread_id,'old-thread');
+          options.onBrowserClosed('old-thread');
+          options.onTurnCompleted('old-thread','cleanup-turn');
+        } else {
+          events.push('authoring');
+          assert.equal(job.thread_id,null);
+          assert.equal(job.recovery_count,1);
+          assert.equal(await readFile(path.join(dir,'research-notes.md'),'utf8'),'Existing research');
+          await access(path.join(dir,'.capture-manifest.json'));
+          await writeFile(path.join(output,'guide.mdx'),authoredDraft);
+        }
+      },
+      buildScreenshotCaptures:async()=>{
+        assert.equal(await readFile(path.join(output,'guide.mdx'),'utf8'),authoredDraft);
+      },
+      buildWalkthrough:async()=>{},
+      inspectCandidate:async()=>({ok:true,sha256:'fingerprint'}),
+      renderCandidate:async()=>{events.push('review');},
+      github:{publish:async(job)=>{assert.equal(job.id,id);events.push('publish');return {number:1,url:'https://example.test/pr',sha:'sha'};}},
+    };
+    try {
+      await processJob(store.claim('recovery-worker',120_000),deps);
+      const queued=store.getJob(id);
+      assert.equal(queued.state,checkpoint==='validated'?'approved':'queued');
+      assert.equal(queued.checkpoint,checkpoint);
+      await access(path.join(workspace,'.capture-manifest.json'));
+      store.db.close();
+      store=new Store(database);
+      deps.store=store;
+      await processJob(store.claim('recovery-worker',120_000),deps);
+      assert.deepEqual(events,checkpoint==='research'?['cleanup','authoring','review','publish']:
+        checkpoint==='authored'?['cleanup','review','publish']:['cleanup','publish']);
+      assert.equal(store.getJob(id).state,'awaiting_merge');
+    } finally {store.db.close();await rm(work,{recursive:true,force:true});}
+  });
+}
+
+test('a missing Codex thread with no previous browser calls can complete recovery cleanup',async()=>{
+  const work=await mkdtemp(path.join(tmpdir(),'worker-missing-session-'));
+  const job={id:'job',slug:'example',thread_id:'old-thread',execution:{browserTransport:'capture-step-v1'}};
+  const checkpoints=[];
+  const app={
+    async start(){},
+    async resumeThread(){throw Error('Thread not found');},
+    async readThread(){throw Object.assign(Error('Thread not found'),{threadMissing:true});},
+    async deleteThread(){},
+  };
+  try {
+    const result=await runCodex(job,work,{
+      cleanupOnly:true,appServer:app,
+      onBrowserClosed:()=>checkpoints.push('browser closed'),
+      onTurnCompleted:()=>checkpoints.push('turn complete'),
+    });
+    assert.equal(result.browserClosed,true);
+    assert.deepEqual(checkpoints,['browser closed','turn complete']);
+  } finally {await rm(work,{recursive:true,force:true});}
 });

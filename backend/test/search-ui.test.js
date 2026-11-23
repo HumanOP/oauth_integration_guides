@@ -7,7 +7,15 @@ async function runSearch(catalog, inputValue) {
   const submit = { disabled: false, addEventListener(name, fn) { if (name === 'click') listeners.set('submit', fn); } };
   const results = { hidden: true, replaceChildren() {}, append() {}, querySelector() { return null; } };
   const message = { hidden: true, textContent: '' };
-  const row = { hidden: false, textContent: 'How to connect Canva to Composio', href: 'https://example.com/auth/canva', getAttribute() { return '/auth/canva'; } };
+  const row = {
+    hidden: false,
+    dataset: {
+      guideTitle: 'How to connect Canva to Composio',
+      guideProvider: 'Canva',
+      guideSlugs: JSON.stringify(['canva']),
+      guideTargets: JSON.stringify([{ title: 'How to connect Canva to Composio', href: '/auth/canva' }]),
+    },
+  };
   const list = { querySelectorAll() { return [row]; }, querySelector() { return message; } };
   const form = { classList: { toggle() {} }, querySelector(selector) { return selector === '[data-toolkit-results]' ? results : selector === '[data-application-name]' ? input : null; }, querySelectorAll(selector) { return selector === '[data-generate-guide]' ? [submit] : []; } };
   globalThis.document = { querySelector(selector) { return selector === '[data-auth-guide-form]' ? form : selector === '[data-guide-list]' ? list : null; }, querySelectorAll() { return []; }, createElement() { return { className: '', textContent: '', append() {}, addEventListener() {}, set type(value) {} }; } };

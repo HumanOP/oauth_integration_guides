@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lstat, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createCaptureMcp, playwrightClient } from '../src/playwright-capture-mcp.js';
+import { browserSessionFilename, createCaptureMcp, noSavedBrowserSession, playwrightClient } from '../src/playwright-capture-mcp.js';
 
 const url = 'http://127.0.0.1:8931/mcp';
 const captureFiles = step => ({ record: `.capture-tmp/records/${step}.json`, screenshot: `.capture-tmp/screenshots/${step}.png` });
@@ -90,4 +90,22 @@ test('job MCP shares one upstream session across navigation, one-call capture, r
     assert.match(lost.result.content[0].text,/HTTP 404/);
     assert.equal(initCalls,1);
   } finally { await rm(workspace,{recursive:true,force:true}); }
+});
+
+test('checkpoint fallback closes only the saved browser session and never initializes a replacement',async()=>{
+  const workspace=await mkdtemp(path.join(os.tmpdir(),'capture-mcp-checkpoint-'));
+  const requests=[];
+  const call=playwrightClient(url,workspace,async(_url,request)=>{
+    const body=JSON.parse(request.body);
+    requests.push([request.headers['Mcp-Session-Id'],body.method,body.params.name]);
+    return Response.json({jsonrpc:'2.0',id:body.id,result:{content:[]}});
+  },{savedSessionOnly:true});
+  try {
+    const params={name:'browser_close',arguments:{}};
+    assert.equal(await call('tools/call',params),noSavedBrowserSession);
+    assert.deepEqual(requests,[]);
+    await writeFile(path.join(workspace,browserSessionFilename),JSON.stringify({id:'old-session',version:'2025-03-26',endpoint:url}));
+    assert.deepEqual(await call('tools/call',params),{content:[]});
+    assert.deepEqual(requests,[['old-session','tools/call','browser_close']]);
+  } finally {await rm(workspace,{recursive:true,force:true});}
 });

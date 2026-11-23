@@ -54,7 +54,7 @@ export class CodexAppServer {
     child.on('close', code => {
       this.child = null;
       this.ready = null;
-      const error = new Error(`Codex app-server exited (code ${code ?? 'unknown'}). ${this.stderr}`);
+      const error = Object.assign(new Error(`Codex app-server exited (code ${code ?? 'unknown'}). ${this.stderr}`), { checkpointRecoverable:true });
       this.#failPending(error);
       this.events.emit('disconnected', error);
     });
@@ -143,7 +143,11 @@ export class CodexAppServer {
 
   async readThread(threadId) {
     const response = await this.request('thread/read', { threadId, includeTurns: true });
-    if (response.error) throw new Error(`Codex could not read guide thread: ${response.error.message}`);
+    if (response.error) {
+      const message = response.error.message || '';
+      const threadMissing = /^(?:thread not found\b|no rollout found for thread\b)/i.test(message);
+      throw Object.assign(new Error(`Codex could not read guide thread: ${message}`), {threadMissing});
+    }
     return response.result.thread;
   }
 
@@ -172,6 +176,19 @@ export class CodexAppServer {
     if (response.error) throw new Error(`Codex could not interrupt the active turn: ${response.error.message}`);
   }
 
+  async recheckTurn(threadId, turnId) {
+    const known = this.completedTurns.get(`${threadId}:${turnId}`);
+    if (known) return known;
+    const thread = await this.readThread(threadId);
+    const turn = thread.turns?.find(item => item.id === turnId);
+    if (!turn) throw new Error('The active Codex turn could not be found after wake.');
+    if (['completed','failed','interrupted'].includes(turn.status) &&
+        !this.completedTurns.has(`${threadId}:${turnId}`)) {
+      this.#receive(JSON.stringify({method:'turn/completed', params:{threadId,turn:{id:turnId,status:turn.status}}}));
+    }
+    return turn.status;
+  }
+
   async waitForTurn(threadId, turnId, timeoutMs) {
     const cached = this.completedTurns.get(`${threadId}:${turnId}`);
     if (cached) return cached;
@@ -185,7 +202,7 @@ export class CodexAppServer {
         this.events.off('disconnected', onDisconnected);
         if (error) reject(error); else resolve(status);
       };
-      const timer = setTimeout(() => finish(new Error('Timed out waiting for the Codex turn to finish.')), timeoutMs);
+      const timer = setTimeout(() => finish(Object.assign(new Error('Timed out waiting for the Codex turn to finish.'),{checkpointRecoverable:true})), timeoutMs);
       const onNotification = message => {
         if (message.method !== 'turn/completed' || message.params?.threadId !== threadId || message.params?.turn?.id !== turnId) return;
         finish(null, message.params.turn.status);

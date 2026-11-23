@@ -16,26 +16,32 @@ function hasInstructionText(node) {
 const contract=path.join(repo,'packages/guide-contract/v1');
 const guideActors=new Set(['manual','agent','mixed','review']);
 export async function validatePackage(dir,slug) {
-  const errors=[]; const fail=x=>errors.push(x); const guide=path.join(dir,'guide.mdx');
+  const errors=[], issues=[];
+  const fail=(message, rule, expected, target)=> {
+    errors.push(message);
+    if (rule) issues.push({rule, expected, target});
+  };
+  const failRequirement=(expected, rule='GUIDE_REQUIREMENT') => fail(expected, rule, expected);
+  const guide=path.join(dir,'guide.mdx');
   if (!(await lstat(dir)).isDirectory()) throw Error('Candidate directory must be a real directory');
-  const entries=await readdir(dir,{withFileTypes:true}); if(entries.some(e=>!['guide.mdx','images'].includes(e.name)||e.isSymbolicLink())) fail('Package may contain only guide.mdx and images/');
+  const entries=await readdir(dir,{withFileTypes:true}); if(entries.some(e=>!['guide.mdx','images'].includes(e.name)||e.isSymbolicLink())) failRequirement('Package may contain only guide.mdx and images/');
   const guideEntry=entries.find(e=>e.name==='guide.mdx');
   if(!guideEntry||!guideEntry.isFile()||guideEntry.isSymbolicLink()) return {ok:false,errors:['Missing or invalid guide.mdx'],images:[],source:''};
   const source=await readFile(guide,'utf8'); const m=source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n/); if(!m) throw Error('Missing YAML frontmatter');
   let front; try {front=YAML.parse(m[1],{uniqueKeys:true});} catch(e) {throw Error(`Invalid frontmatter: ${e.message}`);}
   const ajv=new Ajv2020({allErrors:true,strict:false}); addFormats(ajv);
-  const frontSchema=JSON.parse(await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8')); const check=ajv.compile(frontSchema); if(!check(front)) fail(`Frontmatter: ${ajv.errorsText(check.errors)}`);
-  if(front?.draft!==true) fail('Candidate must have draft: true');
+  const frontSchema=JSON.parse(await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8')); const check=ajv.compile(frontSchema); if(!check(front)) fail(`Frontmatter: ${ajv.errorsText(check.errors)}`, 'FRONTMATTER_SCHEMA', 'Match the guide frontmatter schema.', frontmatter);
+  if(front?.draft!==true) failRequirement('Candidate must have draft: true');
   const body=source.slice(m[0].length);
   let structure={steps:[],screenshots:[],accessNotes:[]};
   try {
     await compile(body);
     structure=readGuideSteps(body);
-  } catch(e) {fail(`MDX: ${e.message}`);}
+  } catch(e) {fail(`MDX: ${e.message}`, 'INVALID_GUIDE_MDX', 'Fix the MDX syntax.', undefined);}
   const headings=[...source.matchAll(/<h([23])\b[^>]*\bid=["']([^"']+)["'][^>]*>/g)];
   const walkthroughs=[...source.matchAll(/<InteractiveWalkthrough\b([\s\S]*?)\/>/g)];
-  if([...source.matchAll(/<InteractiveWalkthrough\b/g)].length!==walkthroughs.length) fail('InteractiveWalkthrough must be self-closing with literal steps');
-  if(walkthroughs.length>1) fail('Only one InteractiveWalkthrough is supported');
+  if([...source.matchAll(/<InteractiveWalkthrough\b/g)].length!==walkthroughs.length) failRequirement('InteractiveWalkthrough must be self-closing with literal steps');
+  if(walkthroughs.length>1) failRequirement('Only one InteractiveWalkthrough is supported');
   const images=new Set();
   const walkthroughImages=new Map(), pathAnchors=[];
   let walkthroughValue=null;
@@ -44,8 +50,8 @@ export async function validatePackage(dir,slug) {
     const id=attrs.match(/\bid\s*=\s*["']([^"']+)["']/)?.[1];
     const title=attrs.match(/\btitle\s*=\s*["']([^"']+)["']/)?.[1];
     const mode=attrs.match(/\bmode\s*=\s*["']([^"']+)["']/)?.[1];
-    if(id!=='interactive-walkthrough'||!title?.trim()) fail('InteractiveWalkthrough needs id="interactive-walkthrough" and a title');
-    if (/\bmode\s*=/.test(attrs) && !['preview', 'walkthrough'].includes(mode)) fail('Invalid walkthrough mode');
+    if(id!=='interactive-walkthrough'||!title?.trim()) failRequirement('InteractiveWalkthrough needs id="interactive-walkthrough" and a title');
+    if (/\bmode\s*=/.test(attrs) && !['preview', 'walkthrough'].includes(mode)) failRequirement('Invalid walkthrough mode');
     if (mode) {
       const expectedLabel=mode==='preview'?'Setup preview':'Interactive walkthrough';
       if(front?.toc?.find?.(entry=>entry?.id===id)?.label!==expectedLabel) fail(`Walkthrough TOC label must be ${expectedLabel}`);
@@ -71,11 +77,11 @@ export async function validatePackage(dir,slug) {
       if(!allSteps.length) throw Error('at least one screenshot is required');
       for(const step of allSteps) {
         const prefix=`/images/article/${slug}/`;
-        if(!step || typeof step!=='object' || typeof step.image!=='string' || !step.image.startsWith(prefix) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(step.image.slice(prefix.length)) || typeof step.alt!=='string' || !step.alt.trim() || typeof step.title!=='string' || !step.title.trim() || (step.fit!==undefined && !['contain','cover'].includes(step.fit))) {fail('Invalid walkthrough image path, alt text, title, or fit');continue;}
+        if(!step || typeof step!=='object' || typeof step.image!=='string' || !step.image.startsWith(prefix) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(step.image.slice(prefix.length)) || typeof step.alt!=='string' || !step.alt.trim() || typeof step.title!=='string' || !step.title.trim() || (step.fit!==undefined && !['contain','cover'].includes(step.fit))) {failRequirement('Invalid walkthrough image path, alt text, title, or fit');continue;}
         images.add(step.image.slice(prefix.length));
         if(step.actor!==undefined&&!guideActors.has(step.actor)) fail(`Invalid walkthrough role: ${step.image}`);
         const prior=walkthroughImages.get(step.image);
-        if(prior&&(prior.title!==step.title||prior.actor!==step.actor)) fail(`Inconsistent walkthrough title or role: ${step.image}`);
+        if(prior&&(prior.title!==step.title||prior.actor!==step.actor)) fail(`Inconsistent walkthrough title or role: ${step.image}`, 'WALKTHROUGH_IMAGE_METADATA', 'Use the same title and actor for repeated references to this image.', step.image);
         walkthroughImages.set(step.image,step);
       }
     } catch(e) {fail(`Invalid InteractiveWalkthrough steps: ${e.message}`);}
@@ -88,38 +94,45 @@ export async function validatePackage(dir,slug) {
   const missingWalkthrough=walkthroughTarget&&!tocEntries.includes(walkthroughTarget.id);
   const invalidTocTarget=tocTargets.some(target=>!target);
   const outOfOrder=!invalidTocTarget&&tocTargets.some((target,index)=>index>0&&tocTargets[index-1].index>target.index);
-  if(missingH2||missingWalkthrough||invalidTocTarget||outOfOrder) fail('TOC IDs must match walkthrough and h2 section IDs, with selected h3 stages in document order');
-  if(new Set(tocEntries).size!==tocEntries.length) fail('Duplicate TOC IDs');
-  if(new Set(headingTargets.map(target=>target.id)).size!==headingTargets.length) fail('Duplicate section IDs');
+  if(missingH2||missingWalkthrough||invalidTocTarget||outOfOrder) {
+    const target = headingTargets.find(heading=>heading.level===2&&!tocEntries.includes(heading.id))?.id ??
+      (missingWalkthrough ? 'interactive-walkthrough' : undefined) ??
+      tocEntries[tocTargets.findIndex((heading,index)=>!heading ||
+        (index>0 && tocTargets[index-1]?.index>heading.index))];
+    fail('TOC IDs must match walkthrough and h2 section IDs, with selected h3 stages in document order',
+      'TOC_TARGET_MISMATCH', 'List the walkthrough, sections, and selected stages in document order.', target);
+  }
+  if(new Set(tocEntries).size!==tocEntries.length) failRequirement('Duplicate TOC IDs');
+  if(new Set(headingTargets.map(target=>target.id)).size!==headingTargets.length) failRequirement('Duplicate section IDs');
   for(const heading of headings.filter(match=>match[1]==='2')) {const id=heading[2]; const escaped=id.replace(/[.*+?^\{\}()|[\]\\]/g,'\\$&'); if(!new RegExp(`<section\\b[^>]*className=["']guide-content-section["'][^>]*aria-labelledby=["']${escaped}["'][^>]*>\\s*<h2\\b`).test(source)) fail(`Heading ${id} must start its labelled guide-content-section`);}
-  const ids=new Set([...source.matchAll(/\bid=["']([^"']+)["']/g)].map(x=>x[1])); for(const m of source.matchAll(/(?:href=["']#|\]\(#)([A-Za-z0-9._:-]+)/g)) if(!ids.has(m[1])) fail(`Unresolved anchor #${m[1]}`);
-  for(const id of pathAnchors) if(!ids.has(id)) fail(`Unresolved walkthrough path #${id}`);
-  if (/<br\s*\/?\s*>|\bstyle\s*=|<p>\s*<\/p>/i.test(source)) fail('Disallowed spacer or inline style');
+  const ids=new Set([...source.matchAll(/\bid=["']([^"']+)["']/g)].map(x=>x[1])); for(const m of source.matchAll(/(?:href=["']#|\]\(#)([A-Za-z0-9._:-]+)/g)) if(!ids.has(m[1])) fail(`Unresolved anchor #${m[1]}`, 'UNRESOLVED_ANCHOR', 'Link to an existing guide heading or step.', m[1]);
+  for(const id of pathAnchors) if(!ids.has(id)) fail(`Unresolved walkthrough path #${id}`, 'WALKTHROUGH_PATH_TARGET', 'Link to an existing written setup section.', id);
+  if (/<br\s*\/?\s*>|\bstyle\s*=|<p>\s*<\/p>/i.test(source)) failRequirement('Disallowed spacer or inline style');
   const inlineImages=new Set(), actionableImages=new Set();
   for(const {src, alt, title, stage, secondary, actor} of structure.screenshots) {
     const prefix=`/images/article/${slug}/`;
     if(typeof src!=='string'||!src.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(src.slice(prefix.length))||
-       typeof alt!=='string'||!alt.trim()||typeof title!=='string'||!title.trim()) {fail('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
+       typeof alt!=='string'||!alt.trim()||typeof title!=='string'||!title.trim()) {failRequirement('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
     const name=src.slice(prefix.length);
     inlineImages.add(name);
-    if (stage!==undefined && !isWalkthroughStage(stage)) fail(`Invalid walkthroughStage for ${src}`);
+    if (stage!==undefined && !isWalkthroughStage(stage)) fail(`Invalid walkthroughStage for ${src}`, 'WALKTHROUGH_IMAGE_STAGE', 'Use a supported walkthrough stage.', src);
     if (secondary || stage==='navigation') continue;
     actionableImages.add(name);
     const slide=walkthroughImages.get(src);
-    if(slide?.title!==title) fail(`Inline image is missing from walkthrough or has a different title: ${src}`);
-    else if(slide.actor!==actor) fail(`Walkthrough role must match its written step: ${src}`);
+    if(slide?.title!==title) fail(`Inline image is missing from walkthrough or has a different title: ${src}`, 'WALKTHROUGH_IMAGE_TITLE', 'Use the inline image and its walkthrough title in the generated player.', src);
+    else if(slide.actor!==actor) fail(`Walkthrough role must match its written step: ${src}`, 'WALKTHROUGH_IMAGE_ACTOR', 'Match the walkthrough actor to its written step.', src);
   }
   for(const image of images) if(!actionableImages.has(image)) fail(`Walkthrough image is not present in guide as an actionable screenshot: ${image}`);
   for(const image of inlineImages) images.add(image);
-  if(/!\[[^\]]*\]\(|<img\b/i.test(source)) fail('Use GuideImage for guide screenshots');
-  let files=[]; try {const imageDir=path.join(dir,'images'); if(!(await lstat(imageDir)).isDirectory()) throw Error('Invalid directory'); files=await readdir(imageDir,{withFileTypes:true});} catch {fail('Missing or invalid images directory');}
-  for(const file of files) {if(!file.isFile() || !images.has(file.name)) fail(`Unexpected image file: ${file.name}`);}
+  if(/!\[[^\]]*\]\(|<img\b/i.test(source)) failRequirement('Use GuideImage for guide screenshots');
+  let files=[]; try {const imageDir=path.join(dir,'images'); if(!(await lstat(imageDir)).isDirectory()) throw Error('Invalid directory'); files=await readdir(imageDir,{withFileTypes:true});} catch {failRequirement('Missing or invalid images directory');}
+  for(const file of files) {if(!file.isFile() || !images.has(file.name)) fail(`Unexpected image file: ${file.name}`, 'UNREFERENCED_IMAGE', 'Include only images referenced by the guide.', file.name);}
   for(const image of images) {
-    if(!files.some(f=>f.name===image&&f.isFile())) {fail(`Missing image: ${image}`);continue;}
+    if(!files.some(f=>f.name===image&&f.isFile())) {fail(`Missing image: ${image}`, 'MISSING_IMAGE', 'Provide the referenced SVG image.', image);continue;}
     const data=await readFile(path.join(dir,'images',image)); const svg=data.toString('utf8');
-    if(data.length<100||data.length>30*1024*1024||!/^<svg\s/.test(svg)) {fail(`Invalid SVG: ${image}`);continue;}
-    if(!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)||!/width="1600"/.test(svg)||!/height="900"/.test(svg)||!/viewBox="0 0 1600 900"/.test(svg)||!/<image\b[^>]*href="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(svg)) fail(`SVG is missing its expected embedded 1600x900 screenshot: ${image}`);
-    if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`);
+    if(data.length<100||data.length>30*1024*1024||!/^<svg\s/.test(svg)) {fail(`Invalid SVG: ${image}`, 'INVALID_IMAGE_FORMAT', 'Provide a valid SVG within the size limit.', image);continue;}
+    if(!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)||!/width="1600"/.test(svg)||!/height="900"/.test(svg)||!/viewBox="0 0 1600 900"/.test(svg)||!/<image\b[^>]*href="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(svg)) fail(`SVG is missing its expected embedded 1600x900 screenshot: ${image}`, 'MISSING_EMBEDDED_CAPTURE', 'Embed the screenshot in the expected 1600×900 SVG.', image);
+    if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`, 'UNSAFE_IMAGE_CONTENT', 'Use a self-contained SVG without script or remote resources.', image);
   }
   let setupPlanValue=null;
   try { setupPlanValue=readSetupPlan(body); }
@@ -128,7 +141,7 @@ export async function validatePackage(dir,slug) {
     try {
       const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8')));
       if(!validate(setupPlanValue)) {
-        fail(`Setup plan: ${ajv.errorsText(validate.errors)}`);
+        fail(`Setup plan: ${ajv.errorsText(validate.errors)}`, 'SETUP_PLAN_SCHEMA', 'Match the setup plan schema.', setupPlan);
         setupPlanValue=null;
       }
       else {
@@ -153,8 +166,8 @@ export async function validatePackage(dir,slug) {
       }
     } catch(e) {fail(`Setup plan: ${e.message}`);}
   } else {
-    if(/<SetupPlan\b/.test(source)) fail('SetupPlan requires static setupPlan data');
-    if(structure.steps.length||/className=["']guide-step-section["']/.test(source)) fail('A numbered procedure requires static setupPlan data for its primary timeline');
+    if(/<SetupPlan\b/.test(source)) failRequirement('SetupPlan requires static setupPlan data');
+    if(structure.steps.length||/className=["']guide-step-section["']/.test(source)) failRequirement('A numbered procedure requires static setupPlan data for its primary timeline');
   }
 
   const stageTargets=tocTargets.filter(target=>target?.level===3);
@@ -162,15 +175,15 @@ export async function validatePackage(dir,slug) {
     try {
       const eligibleStages=primaryStageIds(body,setupPlanValue);
       for (const target of stageTargets) {
-        if (!eligibleStages.has(target.id)) fail(`TOC stage #${target.id} must be a direct h3 inside a primary method section`);
+        if (!eligibleStages.has(target.id)) fail(`TOC stage #${target.id} must be a direct h3 inside a primary method section`, 'TOC_STAGE_INELIGIBLE', 'Place the stage heading directly inside its primary method section.', target.id);
       }
     } catch {
-      fail('Cannot validate TOC stages in invalid guide MDX');
+      failRequirement('Cannot validate TOC stages in invalid guide MDX');
     }
   }
 
   if (/<Note\b(?=[^>]*\blabel\s*=\s*(["'])SCREENSHOT LIMITATION:\1)/.test(body)) {
-    fail('Remove SCREENSHOT LIMITATION notes. Keep capture details in the handoff and use ACCESS REQUIRED only for reader access blockers.');
+    failRequirement('Remove SCREENSHOT LIMITATION notes. Keep capture details in the handoff and use ACCESS REQUIRED only for reader access blockers.');
   }
 
   const primaryPaths=Array.isArray(setupPlanValue?.paths)?setupPlanValue.paths:[];
@@ -179,7 +192,7 @@ export async function validatePackage(dir,slug) {
   const stepIds=new Set(headingTargets.map(target=>target.id));
   for (const step of structure.steps) {
     const title=typeof step.title==='string' && step.title.match(/^Step (\d+): (\S.*)$/);
-    if (!title) fail('Give each GuideStep a literal title in the form "Step 1: Action".');
+    if (!title) failRequirement('Give each GuideStep a literal title in the form "Step 1: Action".');
     if (typeof step.id!=='string'||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(step.id)||stepIds.has(step.id)) {
       fail(`Give each GuideStep a unique kebab-case ID: ${step.id ?? '(missing)'}`);
     }
@@ -205,10 +218,10 @@ export async function validatePackage(dir,slug) {
   if (primaryPaths.length) {
     const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
     const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
-    if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) fail('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
-    if(!walkthroughValue) fail('A primary setup method requires an InteractiveWalkthrough');
+    if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) failRequirement('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
+    if(!walkthroughValue) failRequirement('A primary setup method requires an InteractiveWalkthrough');
     if (primaryPaths.every((method) => method.walkthrough === 'written-only')) {
-      fail('At least one setup path must have visual walkthrough steps.');
+      failRequirement('At least one setup path must have visual walkthrough steps.');
     }
     for (const method of primaryPaths) {
       const option = walkthroughValue?.paths.find((item) => item.id === method.id);
@@ -230,28 +243,28 @@ export async function validatePackage(dir,slug) {
       if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered GuideStep components but ${timelineSteps.length} action timeline items`);
       for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
         const step=articleSteps[i], timed=timelineSteps[i];
-        if(step.number!==String(timed.number)||step.actionTitle!==timed.title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`);
+        if(step.number!==String(timed.number)||step.actionTitle!==timed.title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`, 'TIMELINE_STEP_MISMATCH', 'Match the written step number and title to the timeline.', `${method.id}#step-${i+1}`);
         const requiredKind=step.actor;
-        if(step.actor!=='review'&&requiredKind!==timed.kind) fail(`Primary path ${method.id} step ${step.number} must use timeline kind "${requiredKind}" for actor "${step.actor}"`);
+        if(step.actor!=='review'&&requiredKind!==timed.kind) fail(`Primary path ${method.id} step ${step.number} must use timeline kind "${requiredKind}" for actor "${step.actor}"`, 'TIMELINE_ACTOR_MISMATCH', 'Match the timeline kind to the written step actor.', `${method.id}#step-${step.number}`);
         if (step.actor === 'review' && allTimelineSteps[allTimelineSteps.indexOf(timed) + 1]?.kind !== 'provider') {
-          fail(`Primary path ${method.id} step ${step.number} triggers provider review and needs a Provider wait item immediately after it.`);
+          fail(`Primary path ${method.id} step ${step.number} triggers provider review and needs a Provider wait item immediately after it.`, 'PROVIDER_WAIT_REQUIRED', 'Add an elapsed provider wait after the review submission.', `${method.id}#step-${step.number}`);
         }
         const blocker=typeof timed.screenshotBlocker==='string'?timed.screenshotBlocker.trim():'';
-        if(!step.screenshots.length&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs an inline GuideImage or a documented screenshotBlocker`);
+        if(!step.screenshots.length&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs an inline GuideImage or a documented screenshotBlocker`, 'STEP_CAPTURE_REQUIRED', 'Supply a screenshot or document why it is unavailable.', `${method.id}#step-${step.number}`);
       }
     }
     for (const method of methodsBySection.values()) fail(`Setup path ${method.id} needs a link to its method section`);
   }
   const seenAccessNotes=new Set();
   for (const {text, stepId, inDetails} of structure.accessNotes) {
-    if (!stepId || inDetails) fail('Put each ACCESS REQUIRED note in the default slot of its first affected GuideStep.');
+    if (!stepId || inDetails) failRequirement('Put each ACCESS REQUIRED note in the default slot of its first affected GuideStep.');
     if (typeof text!=='string'||!text.trim()) {
-      fail('Give each ACCESS REQUIRED note literal text that explains what access is needed and how to proceed.');
+      failRequirement('Give each ACCESS REQUIRED note literal text that explains what access is needed and how to proceed.');
       continue;
     }
     const requirement=text.trim().replace(/\s+/g,' ');
     if (seenAccessNotes.has(requirement)) fail(`GuideStep ${stepId ?? '(outside a step)'} repeats an ACCESS REQUIRED note. Keep it at the first affected step.`);
     seenAccessNotes.add(requirement);
   }
-  return {ok:errors.length===0, errors, images:[...images], frontmatter:front, source};
+  return {ok:errors.length===0, errors, issues, images:[...images], frontmatter:front, source};
 }

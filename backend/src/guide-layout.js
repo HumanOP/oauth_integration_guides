@@ -6,8 +6,8 @@ const mdx = createProcessor();
 const beforeYouStart = 'before-you-start';
 export const walkthroughId = 'interactive-walkthrough';
 
-function layoutError(code, message, line, column) {
-  return Object.assign(new Error(message), { code, correctable: true, line, column });
+function layoutError(code, message, line, column, issue) {
+  return Object.assign(new Error(message), { code, correctable: true, line, column, issues: issue ? [issue] : undefined });
 }
 
 function element(node, name) {
@@ -151,9 +151,9 @@ export function inspectAuthoredGuideLayout(source) {
   }
 
   const precedingLines = header[0].split('\n').length - 1;
-  const failAt = (code, message, node) => {
+  const failAt = (code, message, node, issue) => {
     const position = node?.position?.start;
-    throw layoutError(code, message, position && precedingLines + position.line, position?.column);
+    throw layoutError(code, message, position && precedingLines + position.line, position?.column, issue);
   };
   const visible = nodes => nodes.filter(node => node.type !== 'mdxjsEsm' &&
     !(node.type === 'mdxFlowExpression' && node.data?.estree?.body.length === 0));
@@ -195,7 +195,7 @@ export function inspectAuthoredGuideLayout(source) {
   }
 
   const toc = frontmatter?.toc;
-  if (!Array.isArray(toc)) throw layoutError('INVALID_AUTHORED_TOC', 'Add a frontmatter toc array starting with before-you-start and listing the authored heading IDs in order.', 1, 1);
+  if (!Array.isArray(toc)) throw layoutError('INVALID_AUTHORED_TOC', 'Add a frontmatter toc array starting with before-you-start and listing the authored heading IDs in order.', 1, 1, { rule: 'TOC_REQUIRED', expected: 'List authored heading IDs in document order.', target: 'toc' });
   const ids = toc.map(entry => entry?.id);
   if (ids.includes(walkthroughId)) {
     throw layoutError('RESERVED_GUIDE_WALKTHROUGH', 'Remove interactive-walkthrough from the draft TOC. The backend adds that entry first.', 1, 1);
@@ -211,23 +211,28 @@ export function inspectAuthoredGuideLayout(source) {
   if (guide.steps.length) {
     for (const heading of headings.filter(heading => heading.level === 'h3' && heading.isSectionHeading)) {
       if (!heading.eligible) {
-        failAt('INVALID_AUTHORED_TOC', 'Use direct h3 stage headings inside primary method sections.', heading.node);
+        failAt('INVALID_AUTHORED_TOC', 'Use direct h3 stage headings inside primary method sections.', heading.node, { rule: 'TOC_STAGE_INELIGIBLE', target: heading.id, expected: 'Place the stage heading directly inside its primary method section.' });
       }
       if (!ids.includes(heading.id)) {
-        failAt('INVALID_AUTHORED_TOC', 'Add this stage heading with its stable ID to the draft TOC.', heading.node);
+        failAt('INVALID_AUTHORED_TOC', 'Add this stage heading with its stable ID to the draft TOC.', heading.node, { rule: 'TOC_HEADING_MISSING', target: heading.id, expected: 'Include the stage heading ID in the TOC.' });
       }
     }
   }
-  const outOfOrder = invalidIndex === -1 && tocHeadings.some((heading, index) =>
-    index > 0 && tocHeadings[index - 1].node.position.start.offset >= heading.node.position.start.offset);
-  if (invalidIndex !== -1 || missingH2 || outOfOrder) {
+  const outOfOrder = invalidIndex === -1 ? tocHeadings.findIndex((heading, index) =>
+    index > 0 && tocHeadings[index - 1].node.position.start.offset >= heading.node.position.start.offset) : -1;
+  if (invalidIndex !== -1 || missingH2 || outOfOrder !== -1) {
     const entry = invalidIndex === -1 ? ids.length + 1 : invalidIndex + 1;
     const reason = invalidIndex !== -1
       ? `TOC entry ${entry} must target an h2 section or an h3 stage inside a primary method.`
       : missingH2
         ? `Add the authored h2 section "${missingH2.id}" to the TOC.`
         : 'List the selected headings in document order.';
-    throw layoutError('INVALID_AUTHORED_TOC', `${reason} Start with before-you-start. The backend adds the walkthrough entry.`, 1, 1);
+    const issue = invalidIndex !== -1
+      ? { rule: 'TOC_TARGET_INELIGIBLE', target: ids[invalidIndex], expected: 'Target a section heading or a stage in a primary method.', entry }
+      : missingH2
+        ? { rule: 'TOC_HEADING_MISSING', target: missingH2.id, expected: 'Include the section heading ID in the TOC.' }
+        : { rule: 'TOC_ORDER', target: ids[outOfOrder], expected: 'List heading IDs in document order.', entry: outOfOrder + 1 };
+    throw layoutError('INVALID_AUTHORED_TOC', `${reason} Start with before-you-start. The backend adds the walkthrough entry.`, 1, 1, issue);
   }
 
   const importEnd = tree.children.flatMap(node => node.data?.estree?.body ?? [])

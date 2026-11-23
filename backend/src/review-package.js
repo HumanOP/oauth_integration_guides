@@ -4,7 +4,7 @@ import path from 'node:path';
 import { validatePackage } from './validate.js';
 export async function inspectCandidate(dir, slug) {
   const result = await validatePackage(dir, slug);
-  if (!result.ok) throw Error(`Validation failed: ${result.errors.join('; ')}`);
+  if (!result.ok) throw Object.assign(Error(`Validation failed: ${result.errors.join('; ')}`), { issues: result.issues });
   const hash = createHash('sha256');
   const add = (name, data) => {const label=Buffer.from(name); const size=Buffer.alloc(8); size.writeBigUInt64BE(BigInt(data.length)); hash.update(label).update(Buffer.from([0])).update(size).update(data);};
   add('guide.mdx', Buffer.from(result.source));

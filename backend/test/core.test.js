@@ -42,6 +42,11 @@ test('validator checks walkthrough images, contents and section order',async()=>
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/TOC IDs must match walkthrough/);
   await writeFile(path.join(dir,'guide.mdx'),source.replace('walkthroughTitle="Example: Open settings"','walkthroughTitle="Wrong title"'));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/different title/);
+  const collision=source.replace('title: "Example: Open settings" }]}',
+    'title: "Example: Open settings" }, { image: "/images/article/example/step.svg", alt: "Example", title: "Different title" }]}');
+  await writeFile(path.join(dir,'guide.mdx'),collision);
+  assert.ok((await validatePackage(dir,'example')).issues.some(issue=>
+    issue.rule==='WALKTHROUGH_IMAGE_METADATA'&&issue.target==='/images/article/example/step.svg'));
   await writeFile(path.join(dir,'guide.mdx'),source.replace('<GuideImage src="/images/article/example/step.svg" alt="Example settings" walkthroughTitle="Example: Open settings" />',''));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/not present in guide/);
  } finally {await rm(dir,{recursive:true,force:true});}

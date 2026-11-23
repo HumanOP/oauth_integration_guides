@@ -29,3 +29,13 @@ test('a turn completed before the waiter attaches uses the cached result', async
   client.readThread = async () => { throw new Error('must not depend on history'); };
   assert.equal(await client.waitForTurn('thread', 'turn', 1000), 'completed');
 });
+
+test('wake reconciliation delivers a completed turn when its live notification was missed',async()=>{
+  const client=new CodexAppServer();
+  client.readThread=async()=>({turns:[{id:'turn',status:'inProgress'}]});
+  const waiting=client.waitForTurn('thread','turn',1000);
+  await new Promise(resolve=>setImmediate(resolve));
+  client.readThread=async()=>({turns:[{id:'turn',status:'completed'}]});
+  assert.equal(await client.recheckTurn('thread','turn'),'completed');
+  assert.equal(await waiting,'completed');
+});

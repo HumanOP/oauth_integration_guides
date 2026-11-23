@@ -43,6 +43,12 @@ async function checkBlockedHandoff(workspace) {
   throw candidateError(message, { file, code, correctable: false });
 }
 
+function safeTarget(value) {
+  if (typeof value !== 'string' || !/^[a-zA-Z0-9_./#:-]{1,160}$/.test(value)) return undefined;
+  if (/https?:|(?:^|[/:])(?:sk[_-]|gh[pousr]_|github_pat_|xox[baprs]-|eyJ)/.test(value)) return undefined;
+  return value;
+}
+
 // Keep diagnostics useful without persisting source snippets or browser contents.
 export async function recordReviewFailure(workspace, error, attempt, logger) {
   const relative = error.file && path.relative(workspace, path.resolve(workspace, error.file));
@@ -53,8 +59,13 @@ export async function recordReviewFailure(workspace, error, attempt, logger) {
     column: error.column || null, repairAttempts: attempt,
     correctable: error.correctable === true,
   };
-  logger?.warn(`[guide-review] ${JSON.stringify(entry)}`);
-  await appendFile(path.join(workspace, 'validation-events.jsonl'), JSON.stringify(entry) + '\n');
+  const issues = [...new Set((error.issues || []).map(({rule, target, expected, entry: tocEntry}) => JSON.stringify({
+    rule, target: safeTarget(target), expected, tocEntry,
+  })))].map(issue => JSON.parse(issue));
+  for (const issue of issues.length ? issues : [undefined]) {
+    logger?.warn(`[guide-review] ${JSON.stringify(issue ? {...entry, issue} : entry)}`);
+  }
+  await appendFile(path.join(workspace, 'validation-events.jsonl'), JSON.stringify(issues.length ? {...entry, issues} : entry) + '\n');
 }
 
 /** Each attempt starts with authored MDX; generated walkthrough edits are rolled back on error. */
@@ -64,6 +75,7 @@ export async function reviewCandidate(workspace, slug, {
   inspect,
   renderCandidate = renderPublishedCandidate,
   onStage = () => {},
+  onAuthored = () => {},
 }) {
   const guide = path.join(workspace, 'output', slug, 'guide.mdx');
   let authored, walkthroughStarted = false, stage = 'handoff';
@@ -79,6 +91,7 @@ export async function reviewCandidate(workspace, slug, {
     authored = await readFile(guide, 'utf8');
     onStage(stage);
     inspectAuthoredGuideLayout(authored);
+    await onAuthored(authored);
     stage = 'screenshots'; onStage(stage);
     await buildCaptures(workspace, slug, { keepIntermediates: true });
     stage = 'walkthrough'; onStage(stage);

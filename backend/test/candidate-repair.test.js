@@ -87,7 +87,7 @@ test('persistent output errors allow exactly two repairs; infrastructure errors 
 });
 
 test('worker exhausts same-session repairs without publishing and retains only failure logs for captures',async()=>{
- const work=await mkdtemp(path.join(tmpdir(),'worker-repairs-'));const app=new Session();let row={...job},published=false;
+ const work=await mkdtemp(path.join(tmpdir(),'worker-repairs-'));const app=new Session();let row={...job,lease_owner:'worker'},published=false;
  try{
   await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},heartbeat(){return true;},update(_id,_owner,fields){Object.assign(row,fields);}},github:{async publish(){published=true;}},
    runCodex:(value,dir,options)=>runCodex(value,dir,{...options,appServer:app}),
@@ -146,4 +146,21 @@ test('real Python annotation preserves repair inputs, reports capture errors, an
   assert.equal(await buildScreenshotCaptures(dir,'example'),1);
   await assert.rejects(access(path.join(dir,'.capture-tmp')));await assert.rejects(access(path.join(dir,'.capture-manifest.json')));
  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('review logging reports the specific missing TOC target without source prose', async()=>{
+  const dir=await mkdtemp(path.join(tmpdir(),'toc-log-'));
+  const app=new Session();
+  app.drafts=[authoredDraft.replace('toc:', 'toc:\n  - id: missing-target\n    label: private-source-value'),authoredDraft];
+  try {
+    await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
+      buildCaptures:async()=>{},makeWalkthrough:async()=>{},inspect:async()=>({sha256:'ok'}),renderCandidate:async()=>{},
+    })});
+    const logged=await readFile(path.join(dir,'validation-events.jsonl'),'utf8');
+    assert.doesNotMatch(logged,/private-source-value/);
+    assert.deepEqual(JSON.parse(logged).issues,[{
+      rule:'TOC_TARGET_INELIGIBLE',target:'missing-target',
+      expected:'Target a section heading or a stage in a primary method.',tocEntry:1,
+    }]);
+  } finally { await rm(dir,{recursive:true,force:true}); }
 });

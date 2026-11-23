@@ -19,7 +19,7 @@ export class GitHub {
     // Recover only an identical PR created before the prior worker recorded it.
     const existing=await api('GET',`/pulls?state=all&head=${encodeURIComponent(this.cfg.owner+':'+branch)}&base=${encodeURIComponent(this.cfg.branch)}`);
     if(existing.length) {
-      if(existing[0].state!=='open') throw Error('Existing job pull request is closed; investigate manually');
+      if(existing[0].state!=='open' && !existing[0].merged_at) throw Error('Existing job pull request is closed; investigate manually');
       const changed=await api('GET',`/pulls/${existing[0].number}/files?per_page=100`);
       const matches=changed.length===files.length && files.every(f=>changed.some(c=>c.filename===f.path && c.sha===createHash('sha1').update(`blob ${f.content.length}\0`).update(f.content).digest('hex')));
       if(!matches || changed.length>=100) throw Error('Existing pull request differs from validated output');

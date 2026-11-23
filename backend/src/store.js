@@ -13,7 +13,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL, job_id TEXT REFERENCES jobs(id), requester_id TEXT, created_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS published (provider_id TEXT PRIMARY KEY, slug TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL);
     `);
-    for (const [name, type] of [['progress','TEXT'],['execution','TEXT'],['thread_id','TEXT'],['active_turn_id','TEXT'],['phase_updated_at','INTEGER'],['activity_at','INTEGER'],['browser_closed_at','INTEGER'],['cleanup_turn_completed_at','INTEGER']]) {
+    for (const [name, type] of [['progress','TEXT'],['execution','TEXT'],['thread_id','TEXT'],['active_turn_id','TEXT'],['phase_updated_at','INTEGER'],['activity_at','INTEGER'],['browser_closed_at','INTEGER'],['cleanup_turn_completed_at','INTEGER'],['checkpoint','TEXT'],['recovery_count','INTEGER NOT NULL DEFAULT 0']]) {
       const columns=this.db.prepare('PRAGMA table_info(jobs)').all();
       if (!columns.some(column=>column.name===name)) this.db.exec(`ALTER TABLE jobs ADD COLUMN ${name} ${type}`);
     }
@@ -64,9 +64,29 @@ export class Store {
     this.db.prepare("UPDATE jobs SET state=?,progress=?,phase_updated_at=?,activity_at=?,lease_owner=?,lease_until=?,updated_at=?,attempts=attempts+1 WHERE id=?").run(next,next==='researching'?'Worker claimed the job; preparing the isolated Codex run.':'Worker claimed the validated candidate; preparing publication.',now,now,owner,now+leaseMs,now,job.id); return this.getJob(job.id);
   }); }
   heartbeat(id,owner,leaseMs) {const now=Date.now(); return this.db.prepare("UPDATE jobs SET lease_until=? WHERE id=? AND lease_owner=? AND lease_until>? AND state IN ('researching','generating','reviewing','publishing','cleanup_pending')").run(now+leaseMs,id,owner,now).changes===1;}
-  update(id,owner, fields) { const allowed=['state','pr_number','pr_url','head_sha','validation','error','progress','execution','thread_id','active_turn_id','browser_closed_at','cleanup_turn_completed_at']; const keys=Object.keys(fields); if (!keys.length || keys.some(k=>!allowed.includes(k))) throw Error('Invalid job update'); const now=Date.now(); const addsActivity=keys.some(k=>['progress','thread_id','active_turn_id','browser_closed_at','cleanup_turn_completed_at'].includes(k)); const phaseChanged=keys.includes('state')||keys.includes('progress'); const sql=keys.map(k=>`${k}=?`); const values=keys.map(k=>k==='execution'&&fields[k]&&typeof fields[k]==='object'?JSON.stringify(fields[k]):fields[k]); if(phaseChanged){sql.push('phase_updated_at=?');values.push(now);} if(addsActivity){sql.push('activity_at=?');values.push(now);} const result=this.db.prepare(`UPDATE jobs SET ${sql.join(',')},updated_at=? WHERE id=? AND lease_owner=? AND lease_until>?`).run(...values,now,id,owner,now); if (!result.changes) throw Error('Job lease lost'); }
+  renewExpiredLease(id, owner, expiredAt, leaseMs) {
+    const now=Date.now();
+    // Only the still-owning worker can renew the exact expired lease after a confirmed macOS wake.
+    return this.db.prepare(`
+      UPDATE jobs SET lease_until=?
+      WHERE id=? AND lease_owner=? AND lease_until=? AND lease_until<=?
+      AND state IN ('researching','generating','reviewing','publishing')
+    `).run(now+leaseMs,id,owner,expiredAt,now).changes===1;
+  }
+  update(id,owner, fields) { const allowed=['state','pr_number','pr_url','head_sha','validation','error','progress','execution','thread_id','active_turn_id','browser_closed_at','cleanup_turn_completed_at','checkpoint']; const keys=Object.keys(fields); if (!keys.length || keys.some(k=>!allowed.includes(k))) throw Error('Invalid job update'); const now=Date.now(); const addsActivity=keys.some(k=>['progress','thread_id','active_turn_id','browser_closed_at','cleanup_turn_completed_at'].includes(k)); const phaseChanged=keys.includes('state')||keys.includes('progress'); const sql=keys.map(k=>`${k}=?`); const values=keys.map(k=>k==='execution'&&fields[k]&&typeof fields[k]==='object'?JSON.stringify(fields[k]):fields[k]); if(phaseChanged){sql.push('phase_updated_at=?');values.push(now);} if(addsActivity){sql.push('activity_at=?');values.push(now);} const result=this.db.prepare(`UPDATE jobs SET ${sql.join(',')},updated_at=? WHERE id=? AND lease_owner=? AND lease_until>?`).run(...values,now,id,owner,now); if (!result.changes) throw Error('Job lease lost'); }
   beginCleanup(id,owner,leaseMs,progress='Closing the browser safely before allowing another guide job to start.') {const now=Date.now(); return this.db.prepare("UPDATE jobs SET state='cleanup_pending',progress=?,phase_updated_at=?,activity_at=?,updated_at=?,lease_until=? WHERE id=? AND lease_owner=? AND state IN ('researching','generating','reviewing','publishing','cleanup_pending')").run(progress,now,now,now,now+leaseMs,id,owner).changes===1;}
   completeCleanup(id,owner,error='The previous generation stopped before it finished. You can request this guide again.') {const now=Date.now(); return this.db.prepare("UPDATE jobs SET state='failed',error=COALESCE(error,?),progress='Browser cleanup completed. This guide can be requested again.',phase_updated_at=?,activity_at=?,updated_at=?,lease_owner=NULL,lease_until=NULL,active_turn_id=NULL WHERE id=? AND state='cleanup_pending' AND lease_owner=? AND browser_closed_at IS NOT NULL AND cleanup_turn_completed_at IS NOT NULL").run(error,now,now,now,id,owner).changes===1;}
+  requeueCheckpoint(id, owner, checkpoint, limit) {
+    const now=Date.now();
+    return this.db.prepare(`
+      UPDATE jobs SET state=?, checkpoint=?, recovery_count=recovery_count+1,
+        progress='Browser cleanup completed. Resuming from saved guide work.',
+        error=NULL, thread_id=NULL, active_turn_id=NULL, lease_owner=NULL, lease_until=NULL,
+        phase_updated_at=?, activity_at=?, updated_at=?
+      WHERE id=? AND lease_owner=? AND lease_until>? AND state='cleanup_pending'
+        AND browser_closed_at IS NOT NULL AND cleanup_turn_completed_at IS NOT NULL AND recovery_count<?
+    `).run(checkpoint==='validated'?'approved':'queued',checkpoint,now,now,now,id,owner,now,limit).changes===1;
+  }
   releaseCleanupLease(id,owner,leaseMs) {const now=Date.now(); return this.db.prepare("UPDATE jobs SET lease_until=?,updated_at=? WHERE id=? AND state='cleanup_pending' AND lease_owner=?").run(now+leaseMs,now,id,owner).changes===1;}
   awaiting() {return this.db.prepare("SELECT * FROM jobs WHERE state='awaiting_merge'").all();}
   finish(id, state, error=null) {this.db.prepare("UPDATE jobs SET state=?,error=?,updated_at=?,lease_owner=NULL,lease_until=NULL WHERE id=? AND state='awaiting_merge'").run(state,error,Date.now(),id);}
