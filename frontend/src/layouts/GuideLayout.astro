@@ -14,7 +14,7 @@ import GuideHeader from '../components/GuideHeader.astro';
 import Article from '../components/Article.astro';
 import TableOfContents from '../components/TableOfContents.astro';
 import Footer from '../components/Footer.astro';
-const { title, readTime, toc = [], sectionOutline = false } = Astro.props;
+const { title, readTime, toc = [], sectionOutline = false, titleId, providerTitle = false } = Astro.props;
 ---
 <style is:global>
   /* Article flow owns component spacing; component styles own only internal spacing. */
@@ -54,7 +54,7 @@ const { title, readTime, toc = [], sectionOutline = false } = Astro.props;
     <Fragment set:html={beforeHeader} />
     <Header />
     <Fragment set:html={afterHeader} />
-    <GuideHeader title={title} readTime={readTime} />
+    <GuideHeader title={title} readTime={readTime} titleId={titleId} providerTitle={providerTitle} />
     <Fragment set:html={afterGuideHeader} />
     <Article><slot /></Article>
     <Fragment set:html={afterArticle} />

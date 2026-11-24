@@ -6,7 +6,7 @@ import { readGuideSteps, readSetupPlan } from './guide-layout.js';
 import { readResearchEvidence } from './research-coverage.js';
 
 const manifestName = '.capture-manifest.json';
-const imageNamePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/;
+export const guideSvgFilenamePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,250}\.svg$/;
 const imageReferencePattern = /\/images\/article\/([a-z0-9][a-z0-9-]*)\/([a-zA-Z0-9][a-zA-Z0-9._-]*\.svg)/g;
 
 // The package owns capture format validation. This adapter enforces guide-job policy.
@@ -19,8 +19,8 @@ async function selectGuideCaptures(manifest, slug, guide, workspace) {
         !/^\.capture-tmp\/screenshots\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.png$/.test(item.screenshot)) {
       throw Error('Screenshot records and PNGs must be stored under .capture-tmp/.');
     }
-    if (!item.output.startsWith(prefix) || !imageNamePattern.test(item.output.slice(prefix.length))) {
-      throw Error(`Screenshot output must be under ${prefix}.`);
+    if (!item.output.startsWith(prefix) || !guideSvgFilenamePattern.test(item.output.slice(prefix.length))) {
+      throw Error(`Screenshot output must be under ${prefix} with a single SVG filename of at most 255 characters.`);
     }
   }
   const referenced = new Set([...guide.matchAll(imageReferencePattern)].filter(match => match[1] === slug).map(match => match[2]));
@@ -124,7 +124,7 @@ export async function buildScreenshotCaptures(workspace, slug, { keepIntermediat
     if (!captures.length) { completed = true; return 0; }
     const count = await buildCaptures(workspace, manifestPath, { manifest: { ...manifest, captures }, keepIntermediates });
     const entries = await readdir(imagesDir, { withFileTypes: true });
-    for (const entry of entries) if (!entry.isFile() || !imageNamePattern.test(entry.name)) throw Error('Screenshot builder produced an unexpected candidate image.');
+    for (const entry of entries) if (!entry.isFile() || !guideSvgFilenamePattern.test(entry.name)) throw Error('Screenshot builder produced an unexpected candidate image.');
     completed = true;
     return count;
   } finally {

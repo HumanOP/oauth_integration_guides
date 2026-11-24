@@ -1,6 +1,7 @@
 import { lstat, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { readGuideSteps, readSetupPlan } from './guide-layout.js';
+import { guideSvgFilenamePattern } from './screenshot-capture.js';
 
 export const researchEvidenceFilename = '.guide-evidence.json';
 
@@ -28,13 +29,14 @@ const outcomes = ['observed', 'documented', 'blocked', 'out-of-scope'];
 const reasons = ['confirmed-access-gate', 'human-verification', 'capture-failed', 'credential-exposure', 'no-ui', 'out-of-scope'];
 const id = value => typeof value === 'string' && value.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 const detail = value => typeof value === 'string' && value.trim().length >= 3 && value.length <= 500 && !/[\r\n]/.test(value);
-const assetName = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}\.svg$/.test(value);
+const credentialQueryKey = /^(?:(?:access|refresh|id)[_-]?token|token|client[_-]?secret|api[_-]?key|password|session[_-]?id|signature|sig|x-(?:amz|goog)-(?:credential|signature))$/i;
 
 function publicSource(value) {
   if (typeof value !== 'string' || value.length > 1000) return false;
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password && !url.search &&
+    return url.protocol === 'https:' && !url.username && !url.password &&
+      !Array.from(url.searchParams.keys()).some(key => credentialQueryKey.test(key)) &&
       url.hostname.includes('.') && !url.hostname.endsWith('.local');
   } catch {
     return false;
@@ -97,7 +99,12 @@ export async function assessResearchCoverage(workspace, source) {
         continue;
       }
       seenStates.add(record.id);
-      const { outcome, asset, source } = record;
+      const { outcome, asset, source, coversPermissions } = record;
+      if (coversPermissions !== undefined && (coversPermissions !== true ||
+          stage !== 'composio-configuration' || outcome !== 'observed' || asset === undefined || reason)) {
+        issue('EVIDENCE_PERMISSION_CAPTURE_REQUIRED', route, state, stage);
+        continue;
+      }
       if (outcome === 'out-of-scope') {
         counts.outOfScope++;
         if (record.stepId || asset || reason !== 'out-of-scope') issue('EVIDENCE_SCOPE_EXCEPTION_INVALID', route, state, stage);
@@ -111,8 +118,12 @@ export async function assessResearchCoverage(workspace, source) {
       matchedSteps.add(step.id);
       counts[outcome]++;
       if (asset !== undefined) {
+        if (typeof asset !== 'string' || !guideSvgFilenamePattern.test(asset)) {
+          issue('EVIDENCE_ASSET_FILENAME_INVALID', route, state, stage, 'expected-bare-svg-filename-max-255');
+          continue;
+        }
         const imageStage = ['permissions', 'provider-review'].includes(stage) ? 'provider-setup' : stage;
-        const matchingImage = assetName(asset) && step.screenshots.some(image =>
+        const matchingImage = step.screenshots.some(image =>
           image.sourceKind !== 'external' &&
           path.posix.basename(image.src) === asset &&
           (!image.path || ['shared', plan.id].includes(image.path)) &&
@@ -123,9 +134,13 @@ export async function assessResearchCoverage(workspace, source) {
         }
         seenAssets.add(asset);
         counts.captured++;
+        if (coversPermissions) verifiedStages.add('permissions');
       } else if (reason === 'no-ui' && ['connection', 'verification'].includes(stage) &&
-                 ['observed', 'documented'].includes(outcome) && publicSource(source)) {
-        // Application-code actions may use a documented operation as evidence.
+                 ['observed', 'documented'].includes(outcome)) {
+        if (!publicSource(source)) {
+          issue('EVIDENCE_SOURCE_URL_INVALID', route, state, stage, 'expected-public-https-documentation');
+          continue;
+        }
       } else {
         issue('EVIDENCE_STATE_NEEDS_REVIEW', route, state, stage, reason);
         continue;
