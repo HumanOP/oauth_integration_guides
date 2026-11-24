@@ -151,7 +151,14 @@ test('a written-only route retains its evidence and flags gaps for human review'
   }, guide);
 });
 
-test('GitHub poll leaves an evidence-gap PR for human review and tracks its eventual merge', async () => {
+test('GitHub publishing rejects unchecked or incomplete coverage before contacting GitHub', async () => {
+  const github = new GitHub({}, () => assert.fail('GitHub must not be contacted'));
+  for (const coverage of [undefined, { requiresReview: true }]) {
+    await assert.rejects(github.publish({}, '', { coverage }), /research evidence must pass/);
+  }
+});
+
+test('GitHub poll does not auto-merge a legacy evidence-gap PR and tracks its external merge', async () => {
   const github = new GitHub({ owner: 'owner', repository: 'repo' });
   const methods = [];
   let merged = false;

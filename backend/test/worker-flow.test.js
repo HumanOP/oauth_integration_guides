@@ -8,6 +8,7 @@ import {processJob,cleanupWorkspaces,eventLabel,runCodex,missingGuideReason} fro
 import {validatePackage} from '../src/validate.js';
 import {publicJob} from '../src/public-job.js';
 
+const passingCoverage = () => ({ requiresReview: false, issues: [], counts: { captured: 0, blocked: 0 } });
 const authoredDraft = `---
 title: Example
 order: 1
@@ -26,11 +27,11 @@ toc:
 </section>
 `;
 
-test('a valid candidate with missing research evidence opens a pull request for human review',async()=>{
+test('a valid candidate with missing research evidence fails before opening a pull request',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
- const store={update(id,owner,fields){if(fields.state)events.push(fields.state);if(fields.state==='awaiting_merge')assert.match(fields.progress,/human review/);},heartbeat(){return true;}};
- const github={async publish(_job,_dir,{coverage}){assert.equal(coverage.requiresReview,true);assert.equal(coverage.issues[0].code,'EVIDENCE_HANDOFF_MISSING');events.push('pr');return {number:1,url:'https://example.test/pr',sha:'sha'};}};
- try {await processJob(job,{store,github,config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{events.push('codex');await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{events.push('validate');return {ok:true,sha256:'hash'};},renderCandidate:async()=>{events.push('render');}}); assert.deepEqual(events,['generating','codex','reviewing','validate','render','publishing','validate','pr','awaiting_merge']);} finally {await rm(work,{recursive:true,force:true});}
+ const store={update(id,owner,fields){if(fields.state)events.push(fields.state);if(fields.state==='failed')assert.match(fields.error,/research evidence is incomplete/);},heartbeat(){return true;}};
+ const github={async publish(){events.push('unexpected-pr');}};
+ try {await processJob(job,{store,github,config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{events.push('codex');await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{events.push('validate');return {ok:true,sha256:'hash'};},renderCandidate:async()=>{events.push('render');}}); assert.deepEqual(events,['generating','codex','reviewing','validate','failed']);} finally {await rm(work,{recursive:true,force:true});}
 });
 test('failed validation never publishes',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
@@ -145,7 +146,7 @@ for (const scenario of ['lid sleep','awake stall','cleanup claimed by another wo
             Date.now=originalNow;
           }
         },
-        buildScreenshotCaptures:async()=>{},buildWalkthrough:async()=>{},
+        buildScreenshotCaptures:async()=>{},buildWalkthrough:async()=>{},assessCoverage:passingCoverage,
         inspectCandidate:async()=>({ok:true,sha256:'draft'}),
         renderCandidate:async()=>{reviewed++;},
         github:{publish:async()=>{published++;return {number:1,url:'https://example.test/pr',sha:'sha'};}},
@@ -213,6 +214,7 @@ for (const checkpoint of ['research','authored','validated']) {
         assert.equal(await readFile(path.join(output,'guide.mdx'),'utf8'),authoredDraft);
       },
       buildWalkthrough:async()=>{},
+      assessCoverage:passingCoverage,
       inspectCandidate:async()=>({ok:true,sha256:'fingerprint'}),
       renderCandidate:async()=>{events.push('review');},
       github:{publish:async(job)=>{assert.equal(job.id,id);events.push('publish');return {number:1,url:'https://example.test/pr',sha:'sha'};}},

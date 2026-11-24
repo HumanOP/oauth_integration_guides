@@ -228,7 +228,16 @@ test('contract guide example passes candidate validation with its walkthrough im
 test('GitHub merge rejects changes to the validated commit',async()=>{
  const { GitHub }=await import('../src/github.js'); const calls=[]; let head='different';
  const gh=new GitHub({owner:'o',repository:'r',branch:'main'}); gh.request=async(method,endpoint,body)=>{calls.push({method,endpoint,body});if(endpoint.endsWith('/pulls/7'))return {head:{sha:head},state:'open',merged:false};if(endpoint.endsWith('/merge'))return {merged:true};throw Error(endpoint)};
- const job={pr_number:7,head_sha:'abc'}; assert.equal(await gh.review(job),'changed'); assert.equal(calls.some(c=>c.method==='PUT'),false); head='abc'; assert.equal(await gh.review(job),'merged'); assert.equal(calls.at(-1).body.sha,'abc');
+ const job={pr_number:7,head_sha:'abc'};
+ assert.equal(await gh.review(job),'changed');
+ head='abc';
+ assert.equal(await gh.review(job),'waiting');
+ job.validation=JSON.stringify({coverage:{requiresReview:true}});
+ assert.equal(await gh.review(job),'waiting');
+ assert.equal(calls.some(c=>c.method==='PUT'),false);
+ job.validation=JSON.stringify({coverage:{requiresReview:false}});
+ assert.equal(await gh.review(job),'merged');
+ assert.equal(calls.at(-1).body.sha,'abc');
 });
 
 test('catalog sync paginates and preserves the previous file on failed refresh',async()=>{

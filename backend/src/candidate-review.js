@@ -2,12 +2,28 @@ import { appendFile, lstat, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectAuthoredGuideLayout } from './guide-layout.js';
 import { renderCandidate as renderPublishedCandidate } from './candidate-render.js';
-import { assessResearchCoverage } from './research-coverage.js';
+import { assessResearchCoverage, researchEvidenceFilename } from './research-coverage.js';
 
 export const blockedHandoffFilename = '.guide-blocked.json';
 
 export function candidateError(message, details = {}) {
   return Object.assign(new Error(message), { correctable: true, ...details });
+}
+
+export function requirePublicationCoverage(coverage, workspace) {
+  if (coverage?.requiresReview === false) return;
+  const findings = coverage?.issues ?? [{ code: 'EVIDENCE_HANDOFF_MISSING' }];
+  throw candidateError('Required research evidence is incomplete. Resolve the reported coverage issues before publication.', {
+    code: 'INCOMPLETE_RESEARCH_COVERAGE',
+    stage: 'research-coverage',
+    file: path.join(workspace, researchEvidenceFilename),
+    diagnostic: findings,
+    issues: findings.map(({ code, route, state, stage, reason }) => ({
+      rule: code,
+      target: [route && `route-${route}`, state && `entry-${state}`, stage].filter(Boolean).join('/'),
+      expected: reason ?? 'Resolve the evidence gap using verified research.',
+    })),
+  });
 }
 
 async function checkBlockedHandoff(workspace) {
@@ -87,6 +103,7 @@ export async function reviewCandidate(workspace, slug, {
   makeWalkthrough,
   inspect,
   renderCandidate = renderPublishedCandidate,
+  assessCoverage = assessResearchCoverage,
   onStage = () => {},
   onAuthored = () => {},
 }) {
@@ -113,7 +130,8 @@ export async function reviewCandidate(workspace, slug, {
     stage = 'validation'; onStage(stage);
     const checked = await inspect(path.dirname(guide), slug);
     stage = 'research-coverage'; onStage(stage);
-    const coverage = await assessResearchCoverage(workspace, authored);
+    const coverage = await assessCoverage(workspace, authored);
+    requirePublicationCoverage(coverage, workspace);
     stage = 'astro-render'; onStage(stage);
     await renderCandidate(workspace, slug, checked);
     return { ...checked, coverage };

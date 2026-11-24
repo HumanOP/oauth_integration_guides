@@ -287,9 +287,9 @@ content:
         timeline row and link to the written steps from the multi-route chooser.
         At least one primary route must have a usable visual branch. If none
         does after the capture fallback, preserve the draft and report the gap.
-        Written-only routes still require evidence handoffs. A candidate that
-        renders with missing required evidence can open a preview PR for human
-        review. The worker holds automatic merge until a reviewer acts.
+        Written-only routes still require evidence handoffs. Required evidence gaps enter the repair loop. If checks still fail,
+        the job ends with its local diagnostics before the worker creates or
+        pushes a branch.
         Label it “Interactive Walkthrough” only when every visual route has
         images showing Composio configuration and connection or
         verification, plus provider setup unless `requiresProviderSetup` is false.
