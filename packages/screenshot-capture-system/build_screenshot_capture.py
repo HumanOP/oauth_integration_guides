@@ -6,6 +6,7 @@ import argparse
 import base64
 import hashlib
 import html
+import ipaddress
 import json
 import math
 import random
@@ -16,6 +17,7 @@ from pathlib import Path
 
 WIDTH, HEIGHT = 1600, 900
 MODES = {"auto", "spotlight", "arrow", "none"}
+MAX_PNG_BYTES = 20 * 1024 * 1024
 COMPOSIO_BLUE = "#51a2ff"
 COMPOSIO_BLUE_INK = "#0b6fd6"
 
@@ -43,6 +45,108 @@ def png_dimensions(path: Path) -> tuple[int, int]:
     if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"Not a valid PNG screenshot: {path}")
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def safe_external_png(path: Path) -> bytes:
+    if path.stat().st_size > MAX_PNG_BYTES:
+        raise ValueError(f"PNG exceeds the {MAX_PNG_BYTES // (1024 * 1024)} MiB safety limit: {path}")
+    data = path.read_bytes()
+    if len(data) < 57 or len(data) > MAX_PNG_BYTES or data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"Not a safe bounded PNG screenshot: {path}")
+    width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if width < 1 or height < 1 or width > 8192 or height > 8192 or width * height > 40_000_000:
+        raise ValueError(f"PNG dimensions exceed safe limits: {path}")
+    offset, seen_header, seen_data, seen_end = 8, False, False, False
+    compressed, retained, data_closed = bytearray(), [], False
+    while offset + 12 <= len(data):
+        length = int.from_bytes(data[offset:offset+4], "big")
+        kind = data[offset+4:offset+8]
+        end = offset + 12 + length
+        if end > len(data): raise ValueError(f"Truncated PNG screenshot: {path}")
+        chunk = data[offset+4:offset+8+length]
+        expected_crc = int.from_bytes(data[offset+8+length:end], "big")
+        if zlib.crc32(chunk) & 0xffffffff != expected_crc: raise ValueError(f"Invalid PNG checksum: {path}")
+        if not seen_header:
+            if kind != b"IHDR" or length != 13: raise ValueError(f"Invalid PNG header: {path}")
+            depth, color = data[offset+16], data[offset+17]
+            if depth != 8 or color not in (2, 6) or data[offset+18:offset+21] != b"\x00\x00\x00":
+                raise ValueError(f"Unsupported PNG encoding: {path}")
+            seen_header = True
+            retained.append(data[offset:end])
+        elif kind == b"IHDR": raise ValueError(f"Duplicate PNG header: {path}")
+        if kind == b"IDAT":
+            if seen_end or data_closed: raise ValueError(f"Invalid PNG data order: {path}")
+            seen_data = True
+            compressed.extend(data[offset+8:offset+8+length])
+            retained.append(data[offset:end])
+        elif seen_data and kind != b"IEND":
+            data_closed = True
+        if kind == b"IEND":
+            if length != 0 or end != len(data): raise ValueError(f"Invalid PNG end chunk: {path}")
+            seen_end = True
+            retained.append(data[offset:end])
+            break
+        offset = end
+    if not (seen_header and seen_data and seen_end): raise ValueError(f"Incomplete PNG screenshot: {path}")
+    expected = (width * (4 if data[25] == 6 else 3) + 1) * height
+    decoder = zlib.decompressobj()
+    try:
+        decoded = decoder.decompress(bytes(compressed), expected + 1)
+    except zlib.error as error:
+        raise ValueError(f"Invalid PNG image data: {path}") from error
+    if len(decoded) != expected or not decoder.eof or decoder.unused_data:
+        raise ValueError(f"Invalid PNG image data: {path}")
+    return data[:8] + b"".join(retained)
+
+
+def validate_external(item: dict) -> dict:
+    if "record" in item or "target" in item:
+        raise ValueError("External captures cannot include a record or target")
+    annotation = item.get("annotation")
+    if not isinstance(annotation, dict) or annotation.get("mode") != "callout":
+        raise ValueError("External captures require a callout annotation")
+    if set(annotation) - {"mode", "title", "text"}: raise ValueError("Unexpected external annotation fields")
+    for key in ("title", "text"):
+        value = annotation.get(key)
+        if not isinstance(value, str) or not value.strip() or len(value) > 500:
+            raise ValueError("External callout title and text must be non-empty and at most 500 characters")
+    provenance = item.get("provenance")
+    if not isinstance(provenance, dict): raise ValueError("External captures require provenance")
+    id_pattern = __import__("re").compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,254}$")
+    for key in ("routeId", "stepId", "stateId"):
+        if not isinstance(provenance.get(key), str) or not id_pattern.fullmatch(provenance[key]):
+            raise ValueError(f"Invalid external provenance {key}")
+    from urllib.parse import parse_qsl, urlsplit
+    for key in ("sourcePageUrl", "directImageUrl"):
+        value = provenance.get(key)
+        try: parsed = urlsplit(value)
+        except (TypeError, ValueError): parsed = None
+        host = (parsed.hostname or "").lower().rstrip(".") if parsed else ""
+        try: parsed.port if parsed else None
+        except ValueError: parsed = None
+        host = (parsed.hostname or "").lower().rstrip(".") if parsed else ""
+        try: ip = ipaddress.ip_address(host)
+        except ValueError: ip = None
+        secret_key = __import__("re").compile(r"(^|[-_])(token|secret|password|passwd|session|cookie|auth|authorization|signature|sig|credential|jwt)([-_]|$)", __import__("re").I)
+        sensitive_query = any(secret_key.search(name) or name.lower() in {"x-amz-credential", "x-amz-signature", "x-amz-security-token"} for name, _ in parse_qsl(parsed.query if parsed else "", keep_blank_values=True))
+        local_host = host in ("localhost", "local") or host.endswith((".localhost", ".local")) or bool(ip and (not ip.is_global or ip.is_loopback or ip.is_link_local))
+        if not isinstance(value, str) or len(value) > 2048 or not parsed or parsed.scheme != "https" or not host or parsed.username or parsed.password or local_host or sensitive_query:
+            raise ValueError(f"Invalid external provenance {key}")
+    import datetime
+    retrieved = provenance.get("retrievedOn")
+    if not isinstance(retrieved, str) or not __import__("re").fullmatch(r"\d{4}-\d{2}-\d{2}", retrieved):
+        raise ValueError("Invalid external provenance retrievedOn")
+    try: datetime.date.fromisoformat(retrieved)
+    except (TypeError, ValueError): raise ValueError("Invalid external provenance retrievedOn") from None
+    reuse = provenance.get("reuseBasis")
+    if not isinstance(reuse, str) or not reuse.strip() or len(reuse) > 500:
+        raise ValueError("Invalid external provenance reuseBasis")
+    attribution = provenance.get("attribution")
+    if attribution is not None and (not isinstance(attribution, str) or len(attribution) > 1000):
+        raise ValueError("Invalid external provenance attribution")
+    allowed = {"routeId", "stepId", "stateId", "sourcePageUrl", "directImageUrl", "retrievedOn", "reuseBasis", "attribution"}
+    if set(provenance) - allowed: raise ValueError("Unexpected external provenance fields")
+    return provenance
 
 
 def png_quiet_grid(path: Path, columns: int = 80, rows: int = 45) -> list[list[float]] | None:
@@ -679,24 +783,75 @@ def overlay_svg(record: dict, image_path: Path, annotation: dict, root: Path) ->
 </svg>'''
 
 
+def overlay_external_svg(image_path: Path, annotation: dict, provenance: dict) -> str:
+    image_bytes = safe_external_png(image_path)
+    image = base64.b64encode(image_bytes).decode("ascii")
+    metadata_payload = json.dumps(
+        {"metadata_schema_version": 1, "kind": "external", "provenance": provenance, "annotation": annotation},
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+    )
+    asset_dir = Path(__file__).resolve().parent / "assets" / "fonts"
+    font_path, license_path = asset_dir / "Caveat-latin-variable.woff2", asset_dir / "OFL.txt"
+    if not font_path.is_file() or not license_path.is_file():
+        raise FileNotFoundError("Screenshot Capture System requires the bundled Caveat font and OFL license in assets/fonts")
+    font_data = base64.b64encode(font_path.read_bytes()).decode("ascii")
+    font_license = html.escape(license_path.read_text(encoding="utf-8"), quote=False)
+    metadata = (
+        '<metadata><sc:payload xmlns:sc="urn:screenshot-capture-system:record:v1" encoding="application/json">'
+        f"{html.escape(metadata_payload, quote=False)}</sc:payload><font:license xmlns:font=\"urn:screenshot-capture-system:font-license:v1\">"
+        f"{font_license}</font:license></metadata>"
+    )
+    title = annotation["title"].strip()
+    title_lines = wrap_lines_by_width(title, 1504, 22, 600)
+    lines = wrap_lines_by_width(annotation["text"].strip(), 1504, 16, 500)
+    footer_h = max(140, 48 + len(title_lines) * 25 + len(lines) * 18 + 24)
+    image_h = HEIGHT - footer_h
+    title_svg = "\n".join(
+        f'<text x="48" y="{image_h + 55 + index * 25}" font-family="Caveat, sans-serif" font-size="22" font-weight="600" fill="#30354a">{html.escape(line)}</text>'
+        for index, line in enumerate(title_lines)
+    )
+    message_svg = "\n".join(
+        f'<text x="48" y="{image_h + 61 + len(title_lines) * 25 + index * 18}" font-family="Caveat, sans-serif" font-size="16" fill="#30354a">{html.escape(line)}</text>'
+        for index, line in enumerate(lines)
+    )
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-label="{html.escape(annotation['text'])}">
+<title>{html.escape(title)}</title>
+<defs><style type="text/css">@font-face{{font-family:Caveat;src:url(data:font/woff2;base64,{font_data}) format('woff2');font-style:normal;font-weight:400 700;font-display:block;}}</style></defs>
+{metadata}
+<rect x="0" y="0" width="{WIDTH}" height="{image_h}" fill="#f1f3f6"/>
+<image x="0" y="0" width="{WIDTH}" height="{image_h}" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{image}"/>
+<rect x="0" y="{image_h}" width="{WIDTH}" height="{footer_h}" fill="#ffffff"/>
+<path d="M0 {image_h}H1600" stroke="#d8dee8" stroke-width="2"/>
+<text x="48" y="{image_h + 25}" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#526178">EXTERNAL REFERENCE</text>
+{title_svg}
+{message_svg}
+</svg>'''
+
+
 def build_one(item: dict, root: Path, viewport: dict) -> Path:
-    record_path = rooted(root, item["record"])
     image_path = rooted(root, item["screenshot"])
     output_path = rooted(root, item["output"])
-    record = read_json(record_path)
-    if record.get("capture_contract") != "screenshot-v1":
-        raise ValueError(f"{record_path}: use capture_target.js with Playwright MCP")
-    if record.get("viewport") != viewport or viewport != {"width": WIDTH, "height": HEIGHT}:
-        raise ValueError(f"{record_path}: viewport must be exactly {WIDTH}x{HEIGHT}")
+    external = item.get("kind") == "external"
+    if external:
+        provenance = validate_external(item)
+        annotation = item["annotation"]
+    else:
+        if item.get("kind") is not None: raise ValueError("Capture kind must be external when specified")
+        record_path = rooted(root, item["record"])
+        record = read_json(record_path)
+        if record.get("capture_contract") != "screenshot-v1":
+            raise ValueError(f"{record_path}: use capture_target.js with Playwright MCP")
+        if record.get("viewport") != viewport or viewport != {"width": WIDTH, "height": HEIGHT}:
+            raise ValueError(f"{record_path}: viewport must be exactly {WIDTH}x{HEIGHT}")
+        annotation = item.get("annotation", {})
     dimensions = png_dimensions(image_path)
-    if dimensions != (WIDTH, HEIGHT):
+    if not external and dimensions != (WIDTH, HEIGHT):
         raise ValueError(f"{image_path}: expected CSS-scale screenshot {WIDTH}x{HEIGHT}, got {dimensions[0]}x{dimensions[1]}")
-    annotation = item.get("annotation", {})
-    svg = overlay_svg(record, image_path, annotation, root)
+    svg = overlay_external_svg(image_path, annotation, provenance) if external else overlay_svg(record, image_path, annotation, root)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(svg, encoding="utf-8")
-    target = record.get("target")
-    message = "no overlay (no target selected)" if not target or annotation.get("mode") == "none" else f"target={target['selector']}"
+    target = record.get("target") if not external else None
+    message = "external reference callout" if external else ("no overlay (no target selected)" if not target or annotation.get("mode") == "none" else f"target={target['selector']}")
     print(f"Built {output_path.name}: {WIDTH}x{HEIGHT}, {message}")
     return output_path
 
@@ -705,7 +860,7 @@ def cleanup_intermediates(config: dict, root: Path, manifest_path: Path) -> None
     """Remove per-run inputs after successful generation; final SVGs keep the image and metadata."""
     removed = 0
     for item in config.get("captures", []):
-        for key in ("record", "screenshot"):
+        for key in (("screenshot",) if item.get("kind") == "external" else ("record", "screenshot")):
             path = rooted(root, item[key])
             if path.is_file():
                 path.unlink()
@@ -772,7 +927,7 @@ def main() -> None:
         try:
             build_one(item, root, viewport)
         except (ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
-            report = {"code": "INVALID_CAPTURE_DATA", "file": item.get("record"), "correctable": True,
+            report = {"code": "INVALID_CAPTURE_DATA", "file": item.get("record") or item.get("screenshot"), "correctable": True,
                       "diagnostic": str(error)[:2000]}
             if isinstance(error, KeyError):
                 report["code"] = "MISSING_CAPTURE_FIELD"

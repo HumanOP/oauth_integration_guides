@@ -4,6 +4,7 @@ import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:f
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildScreenshotCaptures } from '../src/screenshot-capture.js';
+import { assessResearchCoverage } from '../src/research-coverage.js';
 
 const capture = i => ({record:`.capture-tmp/records/${i}.json`,screenshot:`.capture-tmp/screenshots/${i}.png`,output:`output/example/images/${i}.svg`,annotation:{mode:'none'}});
 async function fixture(fn) {
@@ -53,6 +54,65 @@ test('guide adapter retains its capture limit, job directory rules, and referenc
     await writeManifest(workspace,captures);
     await assert.rejects(buildScreenshotCaptures(workspace,'example',{keepIntermediates:true}),error=>error.code==='INVALID_CAPTURE_MANIFEST'&&error.correctable&&message.test(error.message));
   }
+}));
+
+test('an external reference uses the capture builder and stays outside live evidence coverage', async () => fixture(async workspace => {
+  const entry = {
+    kind: 'external',
+    screenshot: '.capture-tmp/screenshots/redirects.png',
+    output: 'output/example/images/redirects.svg',
+    annotation: { mode: 'callout', title: 'Register the redirect', text: 'Enter the callback URL from the Auth Config.' },
+    provenance: {
+      routeId: 'oauth', stepId: 'redirects', stateId: 'redirect-editor',
+      sourcePageUrl: 'https://docs.example.org/oauth',
+      directImageUrl: 'https://docs.example.org/images/redirects.png',
+      retrievedOn: '2026-01-01', reuseBasis: 'Documented permission to reuse.',
+      attribution: 'Example Docs',
+    },
+  };
+  const guide = `export const setupPlan = { paths: [{ id: "oauth", link: { href: "#oauth" }, steps: [] }] };
+
+<section className="guide-content-section" aria-labelledby="oauth">
+<div className="guide-step-list">
+<GuideStep id="redirects">
+<GuideImage src="/images/article/example/redirects.svg" alt="Redirect editor" walkthroughTitle="Register the redirect" sourceKind="external" attribution="Example Docs" />
+</GuideStep>
+</div>
+</section>
+`;
+  const guidePath = path.join(workspace, 'output/example/guide.mdx');
+  const state = {
+    id: 'redirect-editor', stepId: 'redirects', stage: 'provider-setup', outcome: 'blocked',
+    reason: 'human-verification', surface: 'Redirect editor', action: 'Inspect the redirect editor',
+    result: 'The developer portal requires a device verification.',
+  };
+  const evidence = { version: 1, routes: [{ id: 'oauth', states: [state] }] };
+  const evidencePath = path.join(workspace, '.guide-evidence.json');
+  await writeFile(guidePath, guide);
+  await writeFile(evidencePath, JSON.stringify(evidence));
+  await mkdir(path.join(workspace, '.capture-tmp/screenshots'));
+  await writeFile(path.join(workspace, entry.screenshot),
+    Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC', 'base64'));
+  await writeManifest(workspace, [entry]);
+
+  const options = { keepIntermediates: true };
+  assert.equal(await buildScreenshotCaptures(workspace, 'example', options), 1);
+  assert.match(await readFile(path.join(workspace, entry.output), 'utf8'), /Enter the callback URL/);
+  const coverage = await assessResearchCoverage(workspace, guide);
+  assert.equal(coverage.counts.captured, 0);
+  assert.equal(coverage.counts.blocked, 1);
+  assert.equal(coverage.requiresReview, true);
+  assert.ok(coverage.issues.some(issue => issue.reason === 'human-verification'));
+  assert.ok(!coverage.issues.some(issue => issue.code === 'EVIDENCE_IMAGE_UNMAPPED'));
+
+  await writeFile(guidePath, guide.replace(' sourceKind="external"', ''));
+  await assert.rejects(buildScreenshotCaptures(workspace, 'example', options), { code: 'EXTERNAL_IMAGE_KIND_MISMATCH' });
+  await writeFile(guidePath, guide.replace('attribution="Example Docs"', 'attribution="Other credit"'));
+  await assert.rejects(buildScreenshotCaptures(workspace, 'example', options), { code: 'EXTERNAL_IMAGE_STEP_MISMATCH' });
+  await writeFile(guidePath, guide);
+  state.asset = 'redirects.svg';
+  await writeFile(evidencePath, JSON.stringify(evidence));
+  await assert.rejects(buildScreenshotCaptures(workspace, 'example', options), { code: 'EXTERNAL_IMAGE_STATE_MISMATCH' });
 }));
 
 test('failed cleanup never traverses a linked guide directory or output ancestor',async()=>fixture(async workspace=>{

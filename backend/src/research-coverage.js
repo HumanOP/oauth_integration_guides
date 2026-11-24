@@ -4,6 +4,25 @@ import { readGuideSteps, readSetupPlan } from './guide-layout.js';
 
 export const researchEvidenceFilename = '.guide-evidence.json';
 
+export async function readResearchEvidence(workspace) {
+  const file = path.join(workspace, researchEvidenceFilename);
+  const info = await lstat(file).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!info) return { status: 'missing' };
+  if (!info.isFile() || info.size > 256 * 1024) return { status: 'invalid' };
+  try {
+    const evidence = JSON.parse(await readFile(file, 'utf8'));
+    if (evidence?.version === 1 && Array.isArray(evidence.routes) && evidence.routes.length <= 20) {
+      return { status: 'valid', evidence };
+    }
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
+  return { status: 'invalid' };
+}
+
 const stages = ['navigation', 'provider-setup', 'composio-configuration', 'permissions', 'provider-review', 'connection', 'verification'];
 const outcomes = ['observed', 'documented', 'blocked', 'out-of-scope'];
 const reasons = ['confirmed-access-gate', 'human-verification', 'capture-failed', 'credential-exposure', 'no-ui', 'out-of-scope'];
@@ -37,22 +56,12 @@ export async function assessResearchCoverage(workspace, source) {
     ...(stage && { stage }),
     ...(reason && { reason }),
   });
-  const file = path.join(workspace, researchEvidenceFilename);
-  const info = await lstat(file).catch(error => {
-    if (error.code === 'ENOENT') return null;
-    throw error;
-  });
-  if (!info) {
+  const { status, evidence } = await readResearchEvidence(workspace);
+  if (status === 'missing') {
     issue('EVIDENCE_HANDOFF_MISSING');
     return report();
   }
-  let evidence;
-  try {
-    if (info.isFile() && info.size <= 256 * 1024) evidence = JSON.parse(await readFile(file, 'utf8'));
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-  }
-  if (evidence?.version !== 1 || !Array.isArray(evidence.routes) || evidence.routes.length > 20) {
+  if (status !== 'valid') {
     issue('EVIDENCE_HANDOFF_INVALID');
     return report();
   }
@@ -104,6 +113,7 @@ export async function assessResearchCoverage(workspace, source) {
       if (asset !== undefined) {
         const imageStage = ['permissions', 'provider-review'].includes(stage) ? 'provider-setup' : stage;
         const matchingImage = assetName(asset) && step.screenshots.some(image =>
+          image.sourceKind !== 'external' &&
           path.posix.basename(image.src) === asset &&
           (!image.path || ['shared', plan.id].includes(image.path)) &&
           image.stage === imageStage);
@@ -126,6 +136,7 @@ export async function assessResearchCoverage(workspace, source) {
     for (const [index, step] of written.entries()) {
       if (!matchedSteps.has(step.id)) issue('EVIDENCE_STEP_MISSING', route, index + 1);
       for (const image of step.screenshots) {
+        if (image.sourceKind === 'external') continue;
         if (!seenAssets.has(path.posix.basename(image.src))) issue('EVIDENCE_IMAGE_UNMAPPED', route, index + 1);
       }
     }

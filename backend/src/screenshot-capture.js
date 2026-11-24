@@ -2,29 +2,76 @@ import { readFile, readdir, rm, lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { buildCaptures, readCaptureManifest, validateCaptureManifest } from '../../packages/screenshot-capture-system/index.js';
 import { candidateError } from './candidate-review.js';
+import { readGuideSteps, readSetupPlan } from './guide-layout.js';
+import { readResearchEvidence } from './research-coverage.js';
 
 const manifestName = '.capture-manifest.json';
 const imageNamePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/;
 const imageReferencePattern = /\/images\/article\/([a-z0-9][a-z0-9-]*)\/([a-zA-Z0-9][a-zA-Z0-9._-]*\.svg)/g;
 
 // The package owns capture format validation. This adapter enforces guide-job policy.
-function selectGuideCaptures(manifest, slug, guide) {
+async function selectGuideCaptures(manifest, slug, guide, workspace) {
   validateCaptureManifest(manifest);
   if (manifest.captures.length > 40) throw Error('Screenshot capture manifest must contain between 1 and 40 captures.');
   const prefix = `output/${slug}/images/`;
   for (const item of manifest.captures) {
-    if (!/^\.capture-tmp\/records\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/.test(item.record) ||
+    if ((item.kind !== 'external' && !/^\.capture-tmp\/records\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/.test(item.record)) ||
         !/^\.capture-tmp\/screenshots\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.png$/.test(item.screenshot)) {
       throw Error('Screenshot records and PNGs must be stored under .capture-tmp/.');
     }
     if (!item.output.startsWith(prefix) || !imageNamePattern.test(item.output.slice(prefix.length))) {
-      throw Error(`Screenshot output must be an SVG under ${prefix}.`);
+      throw Error(`Screenshot output must be under ${prefix}.`);
     }
   }
   const referenced = new Set([...guide.matchAll(imageReferencePattern)].filter(match => match[1] === slug).map(match => match[2]));
   const outputs = new Set(manifest.captures.map(item => item.output.slice(prefix.length)));
   for (const image of referenced) if (!outputs.has(image)) throw Error(`Guide references an SVG without a capture: ${image}`);
-  return manifest.captures.filter(item => referenced.has(item.output.slice(prefix.length)));
+  const captures = manifest.captures.filter(item => referenced.has(item.output.slice(prefix.length)));
+  if (captures.some(item => item.kind === 'external') || /\bsourceKind\s*=/.test(guide)) {
+    await validateExternalMappings(captures, slug, guide, workspace);
+  }
+  return captures;
+}
+
+async function validateExternalMappings(captures, slug, guide, workspace) {
+  const { steps, screenshots } = readGuideSteps(guide.replace(/^---\s*\r?\n[\s\S]*?\r?\n---\s*\r?\n/, ''));
+  const external = captures.filter(item => item.kind === 'external');
+  const prefix = `/images/article/${slug}/`;
+  const entries = new Map(external.map(item => [prefix + path.posix.basename(item.output), item]));
+  const fail = (rule, target, expected) => {
+    throw candidateError(expected, { code: rule, issues: [{ rule, target, expected }] });
+  };
+  for (const { src, sourceKind } of screenshots) {
+    if ((sourceKind === 'external') !== entries.has(src)) {
+      fail('EXTERNAL_IMAGE_KIND_MISMATCH', src, 'Match each external GuideImage to an external capture manifest entry using its exact src.');
+    }
+  }
+  if (!external.length) return;
+
+  const { evidence } = await readResearchEvidence(workspace);
+  const paths = readSetupPlan(guide)?.paths;
+  const mappedStates = new Set();
+  for (const [src, { provenance }] of entries) {
+    const { routeId, stepId, stateId, attribution } = provenance;
+    const route = Array.isArray(paths) ? paths.find(item => item?.id === routeId) : undefined;
+    const step = steps.find(item => item.id === stepId && `#${item.sectionId}` === route?.link?.href);
+    const matches = screenshots.filter(image => image.src === src);
+    if (matches.length !== 1 || !step?.screenshots.includes(matches[0]) || matches[0].attribution !== attribution) {
+      fail('EXTERNAL_IMAGE_STEP_MISMATCH', src, 'Place the external image once in the manifest route and step, with matching attribution.');
+    }
+    const evidenceRoute = evidence?.routes.filter(item => item?.id === routeId);
+    const states = evidenceRoute?.length === 1 && Array.isArray(evidenceRoute[0].states)
+      ? evidenceRoute[0].states.filter(item => item?.id === stateId)
+      : [];
+    const state = states[0];
+    const key = `${routeId}/${stateId}`;
+    if (states.length !== 1 || state.stepId !== stepId || state.asset !== undefined ||
+        !(['documented', 'blocked'].includes(state.outcome) || (state.outcome === 'observed' && state.reason)) ||
+        mappedStates.has(key)) {
+      fail('EXTERNAL_IMAGE_STATE_MISMATCH', src, 'Link the external image to one unique state in that route and step without a live capture.');
+    }
+    mappedStates.add(key);
+  }
 }
 
 async function clearCandidateImages(imagesDir) {
@@ -69,9 +116,9 @@ export async function buildScreenshotCaptures(workspace, slug, { keepIntermediat
       return 0;
     }
     let captures;
-    try { captures = selectGuideCaptures(manifest, slug, guide); }
+    try { captures = await selectGuideCaptures(manifest, slug, guide, workspace); }
     catch (error) {
-      throw candidateError(error.message, { file: error.file || manifestPath, code: error.code || 'INVALID_CAPTURE_MANIFEST' });
+      throw candidateError(error.message, { file: error.file || manifestPath, code: error.code || 'INVALID_CAPTURE_MANIFEST', issues: error.issues });
     }
     await clearCandidateImages(imagesDir);
     if (!captures.length) { completed = true; return 0; }

@@ -58,6 +58,8 @@ export function readGuideSteps(body) {
         fit: attribute(node, 'fit'),
         path: attribute(node, 'walkthroughPath'),
         stage: attribute(node, 'walkthroughStage'),
+        sourceKind: attribute(node, 'sourceKind') ?? 'capture',
+        attribution: attribute(node, 'attribution'),
         actor: step?.actor,
         secondary: step?.variant === 'secondary',
       };

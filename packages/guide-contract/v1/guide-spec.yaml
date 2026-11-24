@@ -188,20 +188,44 @@ research:
         Preserve the full
         1600x900 viewport and use the annotation overlay to focus attention.
 
-      external_image_fallback: >-
-        Prefer live capture. When an access gate prevents capture of a useful screen,
-        check official provider or Composio documentation for an image first.
-        Consider third-party guides only if first-party material cannot fill the gap.
-        Verify the exact product, relevant controls, method, role, plan, and screen
-        state against current evidence. Use only imagery with a documented reuse
-        basis and no sensitive data. Record the local asset, source page and image
-        URLs, retrieval date, affected step, screen state, blocker, matching
-        evidence, and reuse basis in internal job metadata. Keep this separate
-        from live capture receipts. Use verified external images inline when the
-        publisher supports their provenance. They do not count toward live
-        walkthrough coverage. Keep provenance out of visible prose, captions,
-        and alt text. If no usable image or publishing support exists, use sourced
-        written instructions and record the missing screen in the handoff.
+      external_image_fallback: |-
+        1. Identify the missing state. When a useful live screen cannot be
+           captured, record the affected route, step, evidence state, and live
+           capture blocker. Name the settings path, the control the reader needs,
+           and whether the picture must show the state before or after the action.
+           If a step spans several screens, evaluate each missing state separately.
+        2. Find a candidate. Search for the product, settings path, and control
+           in official provider or Composio documentation first. Search third-party
+           guides if the official images do not cover that state. Open the source
+           page and inspect the actual image. A search thumbnail, alt text, or
+           description alone cannot establish a visual match.
+        3. Verify the match. Compare the image with current official instructions
+           for the same setup route. Confirm that it shows the right screen,
+           control, and before-or-after state. Check the account role, plan, and
+           app type when they change the UI. A different sample app name or theme
+           is acceptable when the instructions still apply. Reject an image that
+           shows a different action, hides a required control, shows a confusing
+           example value, exposes sensitive data, or lacks a documented basis
+           for reuse. Check whether the reuse terms require attribution or other
+           publication conditions.
+        4. Index the result. In the External image candidates section of
+           research-notes.md, give each evaluated image a stable imageId and
+           record routeId, stepId, stateId, sourcePageUrl, directImageUrl,
+           retrievedOn, and reuseBasis. Reference the route ID from setupPlan,
+           the written GuideStep ID, and the state ID from .guide-evidence.json.
+           Record the official source used to verify the match, the visible
+           controls and state that matched, and any differences. Mark the image
+           accepted or rejected and give the reason. Select at most one image per
+           state. If none is usable, record the sources checked and why.
+        5. Use the result. Add the selected PNG to the capture manifest with
+           kind external, the indexed provenance, and a short callout with no
+           element target. Place the GuideImage marked sourceKind external
+           beside the instruction it illustrates. Record the local asset
+           reference and honor required attribution. Preserve the original live
+           evidence outcome without an asset value for that state. External
+           images stay inline, outside the player and live coverage tally. If
+           no image can be attached, keep the index entry and use sourced
+           written instructions with the exact control names.
 
 content:
   article_order:

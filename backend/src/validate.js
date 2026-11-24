@@ -163,12 +163,17 @@ export async function validatePackage(dir,slug) {
   for(const id of pathAnchors) if(!ids.has(id)) fail(`Unresolved walkthrough path #${id}`, 'WALKTHROUGH_PATH_TARGET', 'Link to an existing written setup section.', id);
   if (/<br\s*\/?\s*>|\bstyle\s*=|<p>\s*<\/p>/i.test(source)) failRequirement('Disallowed spacer or inline style');
   const inlineImages=new Set(), actionableImages=new Set();
-  for(const {src, alt, title, stage, secondary, actor} of structure.screenshots) {
+  for(const {src, alt, title, stage, secondary, actor, sourceKind='capture', attribution, path: walkthroughPath} of structure.screenshots) {
     const prefix=`/images/article/${slug}/`;
     if(typeof src!=='string'||!src.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(src.slice(prefix.length))||
        typeof alt!=='string'||!alt.trim()||typeof title!=='string'||!title.trim()) {failRequirement('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
+    if (!['capture','external'].includes(sourceKind)) fail(`Invalid sourceKind for ${src}`, 'GUIDE_IMAGE_SOURCE_KIND', 'Use sourceKind="external" for attributed references or omit it for captured screenshots.', src);
+    if (attribution !== undefined && (typeof attribution !== 'string' || !attribution.trim())) fail(`Invalid attribution for ${src}`, 'GUIDE_IMAGE_ATTRIBUTION', 'Use a short, non-empty attribution string.', src);
+    if (sourceKind !== 'external' && attribution !== undefined) fail(`Attribution is only supported for external references: ${src}`, 'GUIDE_IMAGE_ATTRIBUTION', 'Set sourceKind="external" when adding attribution.', src);
+    if (sourceKind === 'external' && (stage !== undefined || walkthroughPath !== undefined)) fail(`External reference cannot be assigned to walkthrough slides: ${src}`, 'EXTERNAL_IMAGE_WALKTHROUGH', 'Omit walkthroughPath and walkthroughStage for external references.', src);
     const name=src.slice(prefix.length);
     inlineImages.add(name);
+    if (sourceKind === 'external') continue;
     if (stage!==undefined && !isWalkthroughStage(stage)) fail(`Invalid walkthroughStage for ${src}`, 'WALKTHROUGH_IMAGE_STAGE', 'Use a supported walkthrough stage.', src);
     if (secondary || stage==='navigation') continue;
     actionableImages.add(name);
@@ -319,7 +324,7 @@ export async function validatePackage(dir,slug) {
           fail(`Primary path ${method.id} step ${step.number} triggers provider review and needs a Provider wait item immediately after it.`, 'PROVIDER_WAIT_REQUIRED', 'Add an elapsed provider wait after the review submission.', `${method.id}#step-${step.number}`);
         }
         const blocker=typeof timed.screenshotBlocker==='string'?timed.screenshotBlocker.trim():'';
-        if(!step.screenshots.length&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs an inline GuideImage or a documented screenshotBlocker`, 'STEP_CAPTURE_REQUIRED', 'Supply a screenshot or document why it is unavailable.', `${method.id}#step-${step.number}`);
+        if(!step.screenshots.some(image=>image.sourceKind!=='external')&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs a captured GuideImage or a documented screenshotBlocker`, 'STEP_CAPTURE_REQUIRED', 'Supply a captured screenshot or document why it is unavailable.', `${method.id}#step-${step.number}`);
       }
     }
     for (const method of methodsBySection.values()) fail(`Setup path ${method.id} needs a link to its method section`);

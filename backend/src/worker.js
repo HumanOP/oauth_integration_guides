@@ -89,7 +89,7 @@ export async function runCodex(job,dir,{onStart=()=>{},onProgress=()=>{},onSessi
 
 ${job.recovery_count ? 'RECOVERY: Continue the same job from the research evidence, notes, draft and capture manifest already in this workspace. Keep successful capture receipts and draft sections. Open the current provider or Composio screen and verify whether any prior state-changing action already succeeded before repeating it. Complete the missing work only.\n\n' : 'Save research findings and capture receipts incrementally in the job workspace so completed work survives an interruption.\n\n'}JOB OUTPUT:
 - Draft: output/${job.slug}/guide.mdx. Set frontmatter order to 1000 and draft to true. For a terminal blocker, follow the authoring contract's blocked handoff instead.
-- Capture manifest: .capture-manifest.json at the job workspace root. The backend writes the referenced SVGs to output/${job.slug}/images/.
+- Capture manifest: .capture-manifest.json at the job workspace root. Include only the entries you use. For an approved external reference, save its PNG under .capture-tmp/screenshots/ and use the external entry format. The backend writes the referenced SVGs to output/${job.slug}/images/.
 - Research evidence: ${researchEvidenceFilename} at the job workspace root. Save reached states and exceptions incrementally using the authoring contract.
 - Use only this job workspace and the configured research and browser tools.
 

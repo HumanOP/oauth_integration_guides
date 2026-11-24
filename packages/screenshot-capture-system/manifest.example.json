@@ -22,6 +22,26 @@
       "annotation": {
         "mode": "none"
       }
+    },
+    {
+      "kind": "external",
+      "screenshot": ".capture-tmp/screenshots/step-03-reference.png",
+      "output": "output/example/images/step-03-reference.svg",
+      "annotation": {
+        "mode": "callout",
+        "title": "Set the callback URL",
+        "text": "Open Redirects and enter the callback URL shown in your Auth Config."
+      },
+      "provenance": {
+        "routeId": "own-app",
+        "stepId": "example-step-3",
+        "stateId": "redirect-editor",
+        "sourcePageUrl": "https://docs.example.org/setup/redirects",
+        "directImageUrl": "https://docs.example.org/images/redirect-editor.png",
+        "retrievedOn": "2026-01-01",
+        "reuseBasis": "Example only: documented permission to reproduce this image with attribution.",
+        "attribution": "Example Docs. Used with permission."
+      }
     }
   ]
 }
