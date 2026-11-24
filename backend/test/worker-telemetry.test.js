@@ -26,9 +26,11 @@ test('guide telemetry uses readable phases, aggregates repeats, and bounds priva
 
   assert.deepEqual(warnings,['Provider and Composio research · browser_navigate · profile_busy · 1s']);
   assert.match(debug[0],/browser_navigate · slow/);
-  assert.equal(info[0],'Provider and Composio research · Context compacted · 2s');
-  assert.match(info[1],/47 tool calls succeeded · 4 failed · 1 slow · repeated: browser_navigate:profile_busy ×4/);
-  assert.equal(info[2],'Capture · 1 succeeded · 0 failed');
+  assert.equal(info.length,4);
+  assert.equal(info[0],'Provider and Composio research · Started');
+  assert.equal(info[1],'Provider and Composio research · Context compacted · 2s');
+  assert.match(info[2],/47 tool calls succeeded · 4 failed · 1 slow · repeated: browser_navigate:profile_busy ×4/);
+  assert.equal(info[3],'Capture · 1 succeeded · 0 failed');
   const [summary]=telemetry.lines(false).trim().split('\n').map(JSON.parse);
   assert.equal(summary.failed,4);
   assert.equal(summary.successful,47);
@@ -39,6 +41,37 @@ test('guide telemetry uses readable phases, aggregates repeats, and bounds priva
   assert.equal(telemetry.lines(true).trim().split('\n').length,41);
   assert.match(telemetry.lines(false),/"phase":"Provider and Composio research"/);
   assert.doesNotMatch([telemetry.lines(true), ...warnings, ...info].join('\n'),/private-source-value|private-profile-path/);
+});
+
+test('active phases report status every ten seconds and stop reporting after finish', t => {
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
+  const messages = [];
+  const telemetry = guideTelemetry({ report: (level, phase, message) => messages.push({ level, phase, message }) });
+  telemetry.start('authoring');
+  t.mock.timers.tick(9_999);
+  assert.equal(messages.length, 1);
+  t.mock.timers.tick(1);
+  assert.match(messages.at(-1).message, /Worker active · Waiting for the first Codex update · 10s/);
+  for (let i = 0; i < 12; i++) t.mock.timers.tick(10_000);
+  assert.equal(messages.filter(({ level, message }) => level === 'warn' && message.includes('No Codex updates')).length, 1);
+  telemetry.observe({ method: 'item/completed', params: {
+    item: { id: 'lookup', type: 'mcpToolCall', tool: 'browser_navigate', status: 'failed', error: { message: 'ENOTFOUND private-host' } },
+  } });
+  telemetry.observe({ method: 'item/started', params: { item: { id: 'next', type: 'commandExecution' } } });
+  t.mock.timers.tick(10_000);
+  assert.match(messages.at(-1).message, /Last Codex update 10s ago · Running a local command · started 10s ago/);
+  assert.match(messages.at(-1).message, /Last network error: dns_error · 10s ago/);
+  assert.doesNotMatch(JSON.stringify(messages), /private-host/);
+
+  telemetry.start('repair-1');
+  const afterSwitch = messages.length;
+  t.mock.timers.tick(10_000);
+  assert.equal(messages.length, afterSwitch + 1);
+  assert.equal(messages.at(-1).phase, 'Candidate review repair 1');
+  telemetry.finish();
+  const afterFinish = messages.length;
+  t.mock.timers.tick(30_000);
+  assert.equal(messages.length, afterFinish);
 });
 
 test('capture diagnostics preserve a safe reason after recent events roll over',()=>{

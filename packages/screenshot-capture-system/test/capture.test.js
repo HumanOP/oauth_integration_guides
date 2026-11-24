@@ -16,12 +16,18 @@ const makeManifest = () => ({ schema_version: 1, viewport: { width: 1600, height
 ] });
 const record = { capture_contract: 'screenshot-v1', viewport: { width: 1600, height: 900 }, target: null };
 
-function pngFixture() {
+function pngFixture(width = 1600, height = 900, metadata = '') {
   const crc = bytes => { let n=0xffffffff; for(const b of bytes){n^=b;for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);}return(n^0xffffffff)>>>0; };
   const chunk = (type,data) => {const name=Buffer.from(type),len=Buffer.alloc(4),sum=Buffer.alloc(4);len.writeUInt32BE(data.length);sum.writeUInt32BE(crc(Buffer.concat([name,data])));return Buffer.concat([len,name,data,sum]);};
-  const header=Buffer.alloc(13);header.writeUInt32BE(1600);header.writeUInt32BE(900,4);header[8]=8;header[9]=2;
-  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(Buffer.alloc((1600*3+1)*900))),chunk('IEND',Buffer.alloc(0))]);
+  const header=Buffer.alloc(13);header.writeUInt32BE(width);header.writeUInt32BE(height,4);header[8]=8;header[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),...(metadata ? [chunk('tEXt',Buffer.from(`Comment\0${metadata}`))] : []),chunk('IDAT',deflateSync(Buffer.alloc((width*3+1)*height))),chunk('IEND',Buffer.alloc(0))]);
 }
+
+const externalCapture = () => ({
+  kind: 'external', screenshot: '.capture-tmp/screenshots/external.png', output: 'output/demo/images/external.svg',
+  annotation: { mode: 'callout', title: 'Reusable consent example', text: 'Observed on public provider documentation.' },
+  provenance: { routeId: 'oauth-consent', stepId: 'review', stateId: 'provider-consent', sourcePageUrl: 'https://docs.example.org/oauth', directImageUrl: 'https://cdn.example.org/consent.png', retrievedOn: '2026-11-24', reuseBasis: 'Provider documentation permits reuse.', attribution: 'Example Provider' },
+});
 
 async function fixture(fn) {
   const workspace = await mkdtemp(path.join(tmpdir(), 'capture package '));
@@ -51,6 +57,67 @@ test('capture format rejects invalid metadata, aliases, escaping paths, and conf
     m=>{m.captures.push({...m.captures[0],record:'records/other.json',screenshot:'screens/other.png',output:'rendered/step.svg/other.svg'});},
   ];
   for(const mutate of mutations){const manifest=makeManifest();mutate(manifest);assert.throws(()=>validateCaptureManifest(manifest),CaptureError);}
+});
+
+test('external capture validates its explicit provenance branch and rejects unsafe URLs or record fields', () => {
+  const manifest = makeManifest();
+  manifest.captures = [externalCapture()];
+  assert.equal(validateCaptureManifest(manifest), manifest);
+  for (const mutate of [
+    c => { c.record = 'records/x.json'; }, c => { c.target = {}; },
+    c => { c.provenance.stateId = 'x'.repeat(256); },
+    c => { c.provenance.directImageUrl = 'http://docs.example.org/a.png'; },
+    c => { c.provenance.sourcePageUrl = 'https://127.0.0.1/private'; },
+    c => { c.provenance.directImageUrl = 'https://cdn.example.org/a.png?X-Amz-Signature=abc'; },
+    c => { c.provenance.retrievedOn = '2026-02-31'; },
+    c => { c.provenance.extra = 'must not be embedded'; },
+    c => { c.annotation.extra = 'must not be embedded'; },
+  ]) {
+    const bad = externalCapture(); mutate(bad);
+    assert.throws(() => validateCaptureManifest({ ...manifest, captures: [bad] }), CaptureError);
+  }
+  const duplicate = externalCapture(); duplicate.output = 'rendered/step.svg';
+  assert.throws(() => validateCaptureManifest({ ...manifest, captures: [manifest.captures[0], duplicate] }), CaptureError);
+});
+
+test('external capture builds an aspect-preserving untargeted callout SVG and sanitizes image metadata', async () => {
+  const workspace = await mkdtemp(path.join(tmpdir(), 'external capture '));
+  const manifest = { schema_version: 1, viewport: { width: 1600, height: 900 }, captures: [externalCapture()] };
+  try {
+    await mkdir(path.join(workspace, '.capture-tmp/screenshots'), { recursive: true });
+    await mkdir(path.join(workspace, 'output/demo/images'), { recursive: true });
+    await writeFile(path.join(workspace, '.capture-tmp/screenshots/external.png'), pngFixture(1, 1, 'private source metadata'));
+    await writeFile(path.join(workspace, '.capture-manifest.json'), JSON.stringify(manifest));
+    await buildCaptures(workspace, '.capture-manifest.json', { manifest, keepIntermediates: true });
+    const svg = await readFile(path.join(workspace, 'output/demo/images/external.svg'), 'utf8');
+    assert.match(svg, /width="1600" height="900"/);
+    assert.match(svg, /EXTERNAL REFERENCE/);
+    assert.match(svg, /preserveAspectRatio="xMidYMid meet"/);
+    assert.match(svg, /"kind":"external"/);
+    assert.match(svg, /"routeId":"oauth-consent"/);
+    assert.match(svg, /Reusable consent example/);
+    assert.doesNotMatch(svg, /xlink:href="data:image\/png/);
+    assert.doesNotMatch(svg, /"record"|"target"|must not be embedded/);
+    assert.doesNotMatch(svg, /private source metadata/);
+    assert.equal((svg.match(/data:image\/png;base64,/g) ?? []).length, 1);
+    const footerY = Number(svg.match(/<rect x="0" y="(\d+)" width="1600" height="\d+" fill="#ffffff"\/>/)[1]);
+    const shortTextY = [...svg.matchAll(/<text x="48" y="(\d+)"[^>]*>(?:Reusable consent example|Observed on public provider documentation\.)<\/text>/g)].map(match => Number(match[1]));
+    assert.equal(shortTextY.length, 2);
+    assert.ok(shortTextY.every(y => y >= footerY && y < 900));
+
+    const longCapture = externalCapture();
+    longCapture.output = 'output/demo/images/external-long.svg';
+    longCapture.annotation.title = 'Long title '.repeat(45).slice(0, 500);
+    longCapture.annotation.text = 'Long attribution note '.repeat(40).slice(0, 500);
+    const longManifest = { ...manifest, captures: [longCapture] };
+    await buildCaptures(workspace, '.capture-manifest.json', { manifest: longManifest, keepIntermediates: true });
+    const longSvg = await readFile(path.join(workspace, longCapture.output), 'utf8');
+    const longFooterY = Number(longSvg.match(/<rect x="0" y="(\d+)" width="1600" height="\d+" fill="#ffffff"\/>/)[1]);
+    const longTextYs = [...longSvg.matchAll(/<text x="48" y="(\d+)"[^>]*>/g)].map(match => Number(match[1]));
+    assert.ok(longFooterY < 760);
+    assert.ok(longTextYs.length > 4);
+    assert.ok(longTextYs.every(y => y >= longFooterY && y < 900));
+  } finally { await rm(workspace, { recursive: true, force: true }); }
 });
 
 test('JSON errors keep file and parse location; serialized JSON records still work',async()=>fixture(async(workspace,manifest)=>{

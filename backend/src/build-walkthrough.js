@@ -107,13 +107,17 @@ export async function buildWalkthrough(packageDir) {
     if (![image.src, image.alt, image.title].every(value => typeof value === 'string' && value.trim())) {
       throw new Error('Every GuideImage needs literal src, alt, and walkthroughTitle attributes before walkthrough generation');
     }
+    if (!['capture', 'external'].includes(image.sourceKind)) throw Error('GuideImage sourceKind must be "capture" or "external"');
+    if (image.sourceKind === 'external' && (image.stage !== undefined || image.path !== undefined)) {
+      throw Error('External GuideImage references cannot have walkthroughStage or walkthroughPath');
+    }
     if (image.stage !== undefined && !isWalkthroughStage(image.stage)) {
       throw Error('GuideImage walkthroughStage must name a supported stage');
     }
   }
   if (!images.length) throw new Error('Cannot build walkthrough: the guide has no GuideImage screenshots');
 
-  const { label, markup } = renderWalkthrough(images.filter(image => !image.secondary && image.stage !== 'navigation'),
+  const { label, markup } = renderWalkthrough(images.filter(image => image.sourceKind !== 'external' && !image.secondary && image.stage !== 'navigation'),
     plan, frontmatter.title || 'Guide');
   frontmatter.toc.unshift({ id: walkthroughId, label });
   const header = `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`;

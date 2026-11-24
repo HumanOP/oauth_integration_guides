@@ -9,7 +9,9 @@ function harness(initial={status:'not_requested'}) {
   const phases=Array.from({length:5},()=>({dataset:{},setAttribute(){},removeAttribute(){}}));
   const progress={hidden:true,querySelectorAll:()=>phases};
   const elements=Object.fromEntries(['description','provider','status','guide','published-guide'].map(key=>[key,{textContent:'',hidden:false,disabled:false,addEventListener(_name,fn){this.listener=fn;}}]));
-  const section={dataset:{apiBase:'https://example.ngrok-free.dev'},querySelector(selector){if(selector==='[data-request-progress]')return progress;return elements[selector.match(/^\[data-request-(.*)\]$/)?.[1] || (selector==='[data-published-guide]'?'published-guide':'')];}};
+  const heading={dataset:{},querySelector:selector=>selector==='[data-request-provider]'?elements.provider:null};
+  const ownerDocument={querySelector:selector=>selector==='[data-request-page-title]'?heading:null};
+  const section={ownerDocument,dataset:{apiBase:'https://example.ngrok-free.dev'},querySelector(selector){if(selector==='[data-request-progress]')return progress;return elements[selector.match(/^\[data-request-(.*)\]$/)?.[1] || (selector==='[data-published-guide]'?'published-guide':'')];}};
   const location={search:'?providerId=discord&fresh=1',origin:'https://guides.test',href:'https://guides.test/auth/request-guide?providerId=discord&fresh=1'};
   const values=new Map([['guide-request-job:discord','old-deleted-job']]);
   const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
@@ -20,7 +22,7 @@ function harness(initial={status:'not_requested'}) {
     if(url.endsWith('/v1/requests')){response={status:'in_progress',job:{id:jobId,state:'queued'}};return {ok:true,json:async()=>({status:'requested',job:response.job})};}
     return {ok:true,json:async()=>({provider:{id:'discord'},...response})};
   }};
-  return {section,elements,progress,phases,location,storage,calls,timers,warnings,options,setResponse:r=>{response=r;},setUnavailable:v=>{unavailable=v;}};
+  return {section,heading,elements,progress,phases,location,storage,calls,timers,warnings,options,setResponse:r=>{response=r;},setUnavailable:v=>{unavailable=v;}};
 }
 
 test('a new visit checks provider status without creating a request',async()=>{
@@ -39,6 +41,9 @@ test('returning and new visitors discover queued and running work from the provi
   for(const state of ['queued','generating','reviewing','publishing']){
     const h=harness({status:'in_progress',job:{id:jobId,state}});
     await initializeGuideRequest(h.section,h.options);
+    assert.equal(h.elements.provider.textContent,'Discord');
+    assert.equal(h.heading.dataset.pageTitle,'Guide for Discord');
+    assert.equal(h.section.ownerDocument.title,'Guide for Discord | Composio');
     assert.equal(h.elements.guide.hidden,true);assert.equal(h.progress.hidden,false);
     assert.match(h.elements.description.textContent,state==='queued'?/has been requested/:/preparing the Discord guide/);
     assert.equal(h.phases[state==='queued'?0:state==='reviewing'?2:state==='publishing'?4:1].dataset.state,'current');

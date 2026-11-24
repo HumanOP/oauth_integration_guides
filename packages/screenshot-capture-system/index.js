@@ -7,6 +7,8 @@ const builder = fileURLToPath(new URL('./build_screenshot_capture.py', import.me
 const packageDir = path.dirname(builder);
 const viewport = { width: 1600, height: 900 };
 const modes = new Set(['auto', 'spotlight', 'arrow', 'none']);
+const MAX_PNG_BYTES = 20 * 1024 * 1024;
+const idPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,254}$/;
 
 export class CaptureError extends Error {
   constructor(message, details = {}) {
@@ -78,14 +80,54 @@ export function validateCaptureManifest(manifest) {
   }
   const paths = new Set();
   for (const item of manifest.captures) {
-    if (!item || typeof item !== 'object') fail('Every screenshot capture needs record, screenshot, and output paths.');
-    for (const [key, extension] of [['record', '.json'], ['screenshot', '.png'], ['output', '.svg']]) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) fail('Every screenshot capture needs screenshot and output paths.');
+    const external = item.kind === 'external';
+    if (external && ('record' in item || 'target' in item)) fail('External captures cannot include a record or target.');
+    if (!external && item.kind !== undefined) fail('Capture kind must be external when specified.');
+    for (const [key, extension] of [...(external ? [] : [['record', '.json']]), ['screenshot', '.png'], ['output', '.svg']]) {
       validateRelativePath(item[key], extension);
       if (paths.has(item[key])) fail('Screenshot capture manifest contains duplicate paths.');
       paths.add(item[key]);
     }
     const annotation = item.annotation;
-    if (!annotation || !modes.has(annotation.mode) || (annotation.mode !== 'none' &&
+    if (external) {
+      if (!annotation || annotation.mode !== 'callout' ||
+          ![annotation.title, annotation.text].every(value => typeof value === 'string' && value.trim() && value.length <= 500)) {
+        fail('External capture annotations need mode callout and descriptive title/text (up to 500 characters each).');
+      }
+      if (Object.keys(annotation).some(key => !['mode','title','text'].includes(key))) fail('External annotations contain unsupported fields.');
+      const provenance = item.provenance;
+      const id = value => typeof value === 'string' && idPattern.test(value);
+      const validDate = value => {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const date = new Date(`${value}T00:00:00Z`);
+        return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+      };
+      const url = value => {
+        if (typeof value !== 'string' || value.length > 2048) return false;
+        try {
+          const parsed = new URL(value), host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+          const ipv4 = host.split('.').map(Number);
+          const localV4 = ipv4.length === 4 && ipv4.every(n => Number.isInteger(n) && n >= 0 && n <= 255) &&
+            (ipv4[0] === 10 || ipv4[0] === 127 || ipv4[0] === 0 || (ipv4[0] === 169 && ipv4[1] === 254) ||
+             (ipv4[0] === 172 && ipv4[1] >= 16 && ipv4[1] <= 31) || (ipv4[0] === 192 && ipv4[1] === 168));
+          const localV6 = host === '::1' || host === '::' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:');
+          const secretKey = /(^|[-_])(token|secret|password|passwd|session|cookie|auth|authorization|signature|sig|credential|jwt)([-_]|$)/i;
+          return parsed.protocol === 'https:' && !parsed.username && !parsed.password && host && host !== 'localhost' && !host.endsWith('.localhost') && !host.endsWith('.local') && !localV4 && !localV6 &&
+            ![...parsed.searchParams.keys()].some(key => secretKey.test(key) || /^x-amz-(credential|signature|security-token)$/i.test(key));
+        }
+        catch { return false; }
+      };
+      if (!provenance || typeof provenance !== 'object' || Array.isArray(provenance) ||
+          !id(provenance.routeId) || !id(provenance.stepId) || !id(provenance.stateId) ||
+          !url(provenance.sourcePageUrl) || !url(provenance.directImageUrl) ||
+          !validDate(provenance.retrievedOn) ||
+          typeof provenance.reuseBasis !== 'string' || !provenance.reuseBasis.trim() || provenance.reuseBasis.length > 500 ||
+          (provenance.attribution !== undefined && (typeof provenance.attribution !== 'string' || provenance.attribution.length > 1000))) {
+        fail('External capture provenance needs valid route, step, state, source/image URLs, retrieval date, and reuse basis.');
+      }
+      if (Object.keys(provenance).some(key => !['routeId','stepId','stateId','sourcePageUrl','directImageUrl','retrievedOn','reuseBasis','attribution'].includes(key))) fail('External provenance contains unsupported fields.');
+    } else if (!annotation || !modes.has(annotation.mode) || (annotation.mode !== 'none' &&
         ![annotation.title, annotation.text].every(value => typeof value === 'string' && value.trim()))) {
       fail('Screenshot annotations need a supported mode and descriptive title/text, or mode none.');
     }
@@ -101,24 +143,36 @@ export async function preflightCaptures(workspace, captures) {
   for (const item of captures) {
     if (!item || typeof item !== 'object') throw new CaptureError('Capture must be an object.', { code: 'INVALID_CAPTURE_MANIFEST' });
     // Validate even direct callers; otherwise an escaping path could bypass the manifest check.
-    for (const [key, extension] of [['record', '.json'], ['screenshot', '.png'], ['output', '.svg']]) validateRelativePath(item[key], extension);
-    const recordPath = await checkPath(workspace, item.record);
-    let source = await readFile(recordPath, 'utf8');
-    let record;
-    try {
-      record = JSON.parse(source);
-      if (typeof record === 'string') { source = record; record = JSON.parse(source); }
-    } catch (error) {
-      throw new CaptureError(`Invalid capture JSON: ${item.record}`, { file: recordPath, code: 'INVALID_CAPTURE_JSON', ...jsonLocation(error, source) });
-    }
-    if (record?.capture_contract !== 'screenshot-v1' || record.viewport?.width !== viewport.width || record.viewport?.height !== viewport.height) {
-      throw new CaptureError(`Invalid capture record: ${item.record}`, { file: recordPath, code: 'INVALID_CAPTURE_RECORD' });
+    const external = item.kind === 'external';
+    for (const [key, extension] of [...(external ? [] : [['record', '.json']]), ['screenshot', '.png'], ['output', '.svg']]) validateRelativePath(item[key], extension);
+    if (external) validateCaptureManifest({ schema_version: 1, viewport, captures: [item] });
+    else {
+      const recordPath = await checkPath(workspace, item.record);
+      let source = await readFile(recordPath, 'utf8');
+      let record;
+      try {
+        record = JSON.parse(source);
+        if (typeof record === 'string') { source = record; record = JSON.parse(source); }
+      } catch (error) {
+        throw new CaptureError(`Invalid capture JSON: ${item.record}`, { file: recordPath, code: 'INVALID_CAPTURE_JSON', ...jsonLocation(error, source) });
+      }
+      if (record?.capture_contract !== 'screenshot-v1' || record.viewport?.width !== viewport.width || record.viewport?.height !== viewport.height) {
+        throw new CaptureError(`Invalid capture record: ${item.record}`, { file: recordPath, code: 'INVALID_CAPTURE_RECORD' });
+      }
     }
     const imagePath = await checkPath(workspace, item.screenshot);
+    if (external && (await lstat(imagePath)).size > MAX_PNG_BYTES) {
+      throw new CaptureError(`External capture PNG exceeds the 20 MiB safety limit: ${item.screenshot}`, { file: imagePath, code: 'INVALID_CAPTURE_PNG' });
+    }
     const png = await readFile(imagePath);
-    if (png.length < 24 || !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
-        png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== viewport.width || png.readUInt32BE(20) !== viewport.height) {
-      throw new CaptureError(`Capture PNG must be 1600x900: ${item.screenshot}`, { file: imagePath, code: 'INVALID_CAPTURE_PNG' });
+    const pngWidth = png.length >= 24 ? png.readUInt32BE(16) : 0;
+    const pngHeight = png.length >= 24 ? png.readUInt32BE(20) : 0;
+    const dimensionsOkay = external
+      ? pngWidth > 0 && pngHeight > 0 && pngWidth <= 8192 && pngHeight <= 8192 && pngWidth * pngHeight <= 40_000_000
+      : pngWidth === viewport.width && pngHeight === viewport.height;
+    if (png.length < (external ? 57 : 24) || (external && png.length > MAX_PNG_BYTES) || !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
+        png.toString('ascii', 12, 16) !== 'IHDR' || !dimensionsOkay) {
+      throw new CaptureError(`Capture PNG must be a safe, bounded 1600x900 PNG: ${item.screenshot}`, { file: imagePath, code: 'INVALID_CAPTURE_PNG' });
     }
     await checkPath(workspace, item.output, { output: true });
   }
@@ -162,7 +216,7 @@ export async function buildCaptures(workspace, manifestPath, { manifest, keepInt
   manifest ??= await readCaptureManifest(manifestPath);
   validateCaptureManifest(manifest);
   const manifestName = path.basename(manifestPath);
-  if (manifest.captures.some(item => [item.record,item.screenshot,item.output].some(name => name === manifestName || name.startsWith(`${manifestName}/`)))) {
+  if (manifest.captures.some(item => [item.record,item.screenshot,item.output].filter(Boolean).some(name => name === manifestName || name.startsWith(`${manifestName}/`)))) {
     throw new CaptureError('Capture manifest cannot also be a capture input or output.', { file: manifestPath, code: 'INVALID_CAPTURE_PATH' });
   }
   await preflightCaptures(workspace, manifest.captures);
@@ -176,7 +230,7 @@ export async function buildCaptures(workspace, manifestPath, { manifest, keepInt
   }
   if (!keepIntermediates) {
     for (const item of manifest.captures) {
-      await rm(path.join(workspace, item.record), { force: true });
+      if (item.kind !== 'external') await rm(path.join(workspace, item.record), { force: true });
       await rm(path.join(workspace, item.screenshot), { force: true });
     }
     await rm(manifestPath, { force: true });

@@ -33,11 +33,11 @@ function handoff() {
   };
 }
 
-async function withEvidence(evidence, callback) {
+async function withEvidence(evidence, callback, guide = source) {
   const workspace = await mkdtemp(path.join(tmpdir(), 'guide-coverage-'));
   try {
     if (evidence) await writeFile(path.join(workspace, researchEvidenceFilename), JSON.stringify(evidence));
-    await callback(await assessResearchCoverage(workspace, source));
+    await callback(await assessResearchCoverage(workspace, guide));
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }
@@ -68,7 +68,97 @@ test('missing or mismatched evidence cannot qualify a rendered candidate for aut
   });
 });
 
-test('GitHub poll leaves an evidence-gap PR for human review and tracks its eventual merge', async () => {
+test('Composio scope selection can verify permissions with one observed capture', async () => {
+  const evidence = handoff();
+  const states = evidence.routes[0].states;
+  states.splice(stages.indexOf('permissions'), 1);
+  const guide = source.replace(/^.*<GuideStep id="permissions".*\n/m, '');
+  const picker = states.find(state => state.stage === 'composio-configuration');
+  await withEvidence(evidence, report => {
+    assert.deepEqual(report.issues, [{ code: 'EVIDENCE_STAGE_UNVERIFIED', route: 1, stage: 'permissions' }]);
+  }, guide);
+  picker.coversPermissions = true;
+  await withEvidence(evidence, report => {
+    assert.equal(report.requiresReview, false);
+    assert.equal(report.counts.captured, 4);
+  }, guide);
+  Object.assign(picker, { outcome: 'blocked', reason: 'confirmed-access-gate', asset: undefined });
+  await withEvidence(evidence, report => {
+    assert.ok(report.issues.some(issue => issue.code === 'EVIDENCE_PERMISSION_CAPTURE_REQUIRED'));
+    assert.ok(report.issues.some(issue => issue.code === 'EVIDENCE_STAGE_UNVERIFIED' && issue.stage === 'permissions'));
+  }, guide);
+});
+
+test('no-ui evidence accepts public documentation query parameters and rejects credential parameters', async () => {
+  const evidence = handoff();
+  const connection = evidence.routes[0].states.find(state => state.stage === 'connection');
+  connection.source = 'https://docs.example.org/connect?version=v2';
+  await withEvidence(evidence, report => assert.equal(report.requiresReview, false));
+  connection.source += '&access_token=private-value';
+  await withEvidence(evidence, report => {
+    assert.ok(report.issues.some(issue => issue.code === 'EVIDENCE_SOURCE_URL_INVALID'));
+    assert.doesNotMatch(JSON.stringify(report), /private-value/);
+  });
+});
+
+test('evidence accepts matching SVG filenames up to 255 characters and diagnoses invalid asset names', async () => {
+  const evidence = handoff();
+  const provider = evidence.routes[0].states[0];
+  const filename = `${'a'.repeat(251)}.svg`;
+  const guide = source.replace('/provider-setup.svg', `/${filename}`);
+  provider.asset = filename;
+  await withEvidence(evidence, report => assert.equal(report.requiresReview, false), guide);
+  for (const asset of [`output/example/images/${filename}`, `a${filename}`]) {
+    provider.asset = asset;
+    await withEvidence(evidence, report => {
+      assert.deepEqual(report.issues[0], {
+        code: 'EVIDENCE_ASSET_FILENAME_INVALID', route: 1, state: 1,
+        stage: 'provider-setup', reason: 'expected-bare-svg-filename-max-255',
+      });
+      assert.equal(report.requiresReview, true);
+    }, guide);
+  }
+});
+
+test('a written-only route retains its evidence and flags gaps for human review', async () => {
+  const secondary = {
+    id: 'managed', link: { href: '#managed' }, steps: [],
+    walkthrough: 'written-only', requiresProviderSetup: false,
+  };
+  const mixedPlan = { ...plan, paths: [route, secondary], permissionReview: { ...plan.permissionReview, appliesToPathIds: ['oauth'] } };
+  const guide = source.replace(JSON.stringify(plan), JSON.stringify(mixedPlan)) + `
+<section className="guide-content-section" aria-labelledby="managed">
+<div className="guide-step-list">
+<GuideStep id="managed-config">Open the managed Auth Config form.</GuideStep>
+</div>
+</section>
+`;
+  const evidence = handoff();
+  evidence.routes.push({
+    id: 'managed',
+    states: [{
+      id: 'managed-form', stepId: 'managed-config', stage: 'composio-configuration',
+      outcome: 'blocked', reason: 'confirmed-access-gate', surface: 'Auth Config form',
+      action: 'Open settings', result: 'The settings page requires an authorized workspace role.',
+    }],
+  });
+  await withEvidence(evidence, report => {
+    assert.equal(report.requiresReview, true);
+    assert.equal(report.counts.captured, 5);
+    assert.equal(report.counts.blocked, 1);
+    assert.ok(report.issues.every(issue => issue.route === 2));
+    assert.ok(report.issues.some(issue => issue.reason === 'confirmed-access-gate'));
+  }, guide);
+});
+
+test('GitHub publishing rejects unchecked or incomplete coverage before contacting GitHub', async () => {
+  const github = new GitHub({}, () => assert.fail('GitHub must not be contacted'));
+  for (const coverage of [undefined, { requiresReview: true }]) {
+    await assert.rejects(github.publish({}, '', { coverage }), /research evidence must pass/);
+  }
+});
+
+test('GitHub poll does not auto-merge a legacy evidence-gap PR and tracks its external merge', async () => {
   const github = new GitHub({ owner: 'owner', repository: 'repo' });
   const methods = [];
   let merged = false;

@@ -80,6 +80,27 @@ test('validator checks walkthrough images, contents and section order',async()=>
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/not present in guide/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
+test('GuideImage exposes external source metadata and omits external references from walkthrough slides',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'guide-external-image-test-'));
+ try {
+  await mkdir(path.join(dir,'images'));
+  const original=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
+  const external=original.replace(
+   '<GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" walkthroughStage="provider-setup" />',
+   '<GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" sourceKind="external" attribution="Provider documentation" />');
+  await writeFile(path.join(dir,'guide.mdx'),external);
+  for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg','08-managed-config.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
+  const parsed=inspectAuthoredGuideLayout(external).guide.screenshots.find(image=>image.sourceKind==='external');
+  assert.equal(parsed.attribution,'Provider documentation');
+  assert.equal(parsed.path,undefined);
+  assert.equal(parsed.stage,undefined);
+  await buildWalkthrough(dir);
+  const built=await readFile(path.join(dir,'guide.mdx'),'utf8');
+  const player=built.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
+  assert.doesNotMatch(player,/01-create-app\.svg/);
+  assert.match(built,/sourceKind="external" attribution="Provider documentation"/);
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
 test('validator reports a missing guide as a validation error instead of ENOENT',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'guide-empty-test-'));
  try {assert.deepEqual((await validatePackage(dir,'example')).errors,['Missing or invalid guide.mdx']);}
@@ -207,7 +228,16 @@ test('contract guide example passes candidate validation with its walkthrough im
 test('GitHub merge rejects changes to the validated commit',async()=>{
  const { GitHub }=await import('../src/github.js'); const calls=[]; let head='different';
  const gh=new GitHub({owner:'o',repository:'r',branch:'main'}); gh.request=async(method,endpoint,body)=>{calls.push({method,endpoint,body});if(endpoint.endsWith('/pulls/7'))return {head:{sha:head},state:'open',merged:false};if(endpoint.endsWith('/merge'))return {merged:true};throw Error(endpoint)};
- const job={pr_number:7,head_sha:'abc'}; assert.equal(await gh.review(job),'changed'); assert.equal(calls.some(c=>c.method==='PUT'),false); head='abc'; assert.equal(await gh.review(job),'merged'); assert.equal(calls.at(-1).body.sha,'abc');
+ const job={pr_number:7,head_sha:'abc'};
+ assert.equal(await gh.review(job),'changed');
+ head='abc';
+ assert.equal(await gh.review(job),'waiting');
+ job.validation=JSON.stringify({coverage:{requiresReview:true}});
+ assert.equal(await gh.review(job),'waiting');
+ assert.equal(calls.some(c=>c.method==='PUT'),false);
+ job.validation=JSON.stringify({coverage:{requiresReview:false}});
+ assert.equal(await gh.review(job),'merged');
+ assert.equal(calls.at(-1).body.sha,'abc');
 });
 
 test('catalog sync paginates and preserves the previous file on failed refresh',async()=>{

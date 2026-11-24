@@ -157,9 +157,10 @@ research:
         the job handoff. Use documented control names and a relevant
         source link so the step is usable without an image. Preserve all other safe
         captures. Never fabricate a UI or imply an inaccessible screen was observed.
-        Every primary route must retain at least one safe screenshot for its walkthrough; if a
-        route has none, report that it cannot be marked complete. Keep raw captures
-        and research notes only in the temporary workspace. Compare the ordered
+        Retain the safe screenshots available for each primary route. When a route
+        has no usable route-specific player images, apply the written-only rule
+        in article_order.walkthrough. Keep raw captures and research notes only
+        in the temporary workspace. Compare the ordered
         route trace against the captures at handoff. List missing states, the
         blocker for each, and the written instruction that bridges the gap.
         Record state-level outcomes in `.guide-evidence.json` at the job root: one
@@ -170,7 +171,13 @@ research:
         outcomes `observed`, `documented`, `blocked`, or `out-of-scope`. Each
         in-scope row links its written `stepId`, names the exact `surface`, `action`,
         and `result`, and includes its screenshot `asset` when a useful safe capture
-        exists. Documented rows include the supporting official `source`; blocked
+        exists. Use the bare SVG filename in `asset`, such as `auth-config.svg`,
+        with at most 255 characters including the extension.
+        Match it to the image inside the exact `GuideStep` named by `stepId`, and
+        check the route and stage before handoff. Documented rows include the
+        supporting public official HTTPS `source`. Keep query parameters needed
+        to reach public documentation and omit tracking, credentials, and
+        session-specific values. Blocked
         or out-of-scope rows include the exact `reason`. Use only these exception
         reasons when applicable: `confirmed-access-gate`, `human-verification`,
         `capture-failed`, `credential-exposure`, `no-ui`, or `out-of-scope`. Use
@@ -182,26 +189,55 @@ research:
         primary inline image maps to exactly one unique evidence row in its route.
         Include `navigation` as a stage when capturing useful orientation that is
         not part of an actionable setup stage. For screenshot matching, map
-        `permissions` and `provider-review` evidence stages to the image
-        `provider-setup` walkthrough stage; otherwise use the same stage name.
+        provider-side `permissions` and `provider-review` evidence stages to
+        the image `provider-setup` walkthrough stage. Classify a permission
+        picker in Composio's Auth Config as `composio-configuration` in both
+        places. When that picker is the route's scope-selection surface and the
+        live image shows the selection control, set `coversPermissions: true`
+        on the observed evidence row. For the other stages, use the same name in
+        evidence and on the image.
         Never claim a screen was observed when it was only documented.
         Preserve the full
         1600x900 viewport and use the annotation overlay to focus attention.
 
-      external_image_fallback: >-
-        Prefer live capture. When an access gate prevents capture of a useful screen,
-        check official provider or Composio documentation for an image first.
-        Consider third-party guides only if first-party material cannot fill the gap.
-        Verify the exact product, relevant controls, method, role, plan, and screen
-        state against current evidence. Use only imagery with a documented reuse
-        basis and no sensitive data. Record the local asset, source page and image
-        URLs, retrieval date, affected step, screen state, blocker, matching
-        evidence, and reuse basis in internal job metadata. Keep this separate
-        from live capture receipts. Use verified external images inline when the
-        publisher supports their provenance. They do not count toward live
-        walkthrough coverage. Keep provenance out of visible prose, captions,
-        and alt text. If no usable image or publishing support exists, use sourced
-        written instructions and record the missing screen in the handoff.
+      external_image_fallback: |-
+        1. Identify the missing state. When a useful live screen cannot be
+           captured, record the affected route, step, evidence state, and live
+           capture blocker. Name the settings path, the control the reader needs,
+           and whether the picture must show the state before or after the action.
+           If a step spans several screens, evaluate each missing state separately.
+        2. Find a candidate. Search for the product, settings path, and control
+           in official provider or Composio documentation first. Search third-party
+           guides if the official images do not cover that state. Open the source
+           page and inspect the actual image. A search thumbnail, alt text, or
+           description alone cannot establish a visual match.
+        3. Verify the match. Compare the image with current official instructions
+           for the same setup route. Confirm that it shows the right screen,
+           control, and before-or-after state. Check the account role, plan, and
+           app type when they change the UI. A different sample app name or theme
+           is acceptable when the instructions still apply. Reject an image that
+           shows a different action, hides a required control, shows a confusing
+           example value, exposes sensitive data, or lacks a documented basis
+           for reuse. Check whether the reuse terms require attribution or other
+           publication conditions.
+        4. Index the result. In the External image candidates section of
+           research-notes.md, give each evaluated image a stable imageId and
+           record routeId, stepId, stateId, sourcePageUrl, directImageUrl,
+           retrievedOn, and reuseBasis. Reference the route ID from setupPlan,
+           the written GuideStep ID, and the state ID from .guide-evidence.json.
+           Record the official source used to verify the match, the visible
+           controls and state that matched, and any differences. Mark the image
+           accepted or rejected and give the reason. Select at most one image per
+           state. If none is usable, record the sources checked and why.
+        5. Use the result. Add the selected PNG to the capture manifest with
+           kind external, the indexed provenance, and a short callout with no
+           element target. Place the GuideImage marked sourceKind external
+           beside the instruction it illustrates. Record the local asset
+           reference and honor required attribution. Preserve the original live
+           evidence outcome without an asset value for that state. External
+           images stay inline, outside the player and live coverage tally. If
+           no image can be attached, keep the index entry and use sourced
+           written instructions with the exact control names.
 
 content:
   article_order:
@@ -243,7 +279,17 @@ content:
         the backend. Give every timed route with usable route-specific screenshots
         a branch in the player. When the route has no usable route-specific
         screenshots, set walkthrough to written-only on its setupPlan path.
-        Keep its timeline row and link to the written steps from the chooser.
+        A section linked by `setupPlan.paths` uses the default primary step
+        layout even when its walkthrough is written-only. Check that existing
+        route images are inside their matching primary steps before deciding
+        that a route has no usable screenshots. Shared and navigation images
+        do not supply a route-specific visual branch. Keep a written-only route's
+        timeline row and link to the written steps from the multi-route chooser.
+        At least one primary route must have a usable visual branch. If none
+        does after the capture fallback, preserve the draft and report the gap.
+        Written-only routes still require evidence handoffs. Required evidence gaps enter the repair loop. If checks still fail,
+        the job ends with its local diagnostics before the worker creates or
+        pushes a branch.
         Label it “Interactive Walkthrough” only when every visual route has
         images showing Composio configuration and connection or
         verification, plus provider setup unless `requiresProviderSetup` is false.
@@ -260,8 +306,9 @@ content:
         After selection, it uses the chosen route's actual length.
         Use concise walkthrough titles
         that name the product and action shown. Keep detailed instructions in the
-        written step. Set each route-specific image's
-        `walkthroughPath` to its `setupPlan.paths` id. Do not branch for a secondary
+        written step. When there are multiple primary methods, set each
+        route-specific image's `walkthroughPath` to its `setupPlan.paths` id.
+        Do not branch for a secondary
         suggestion. Keep its screenshots in the written steps. The backend copies the
         written step role into each slide title and determines coverage from stage values.
         Image titles, screenshot count, and the cover state do not establish coverage.

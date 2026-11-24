@@ -10,6 +10,7 @@ import { candidateError, reviewCandidate } from '../src/candidate-review.js';
 import { buildScreenshotCaptures } from '../src/screenshot-capture.js';
 
 const job={id:'job',name:'Example',provider_id:'example',slug:'example',kind:'new',state:'researching'};
+const passingCoverage = () => ({ requiresReview: false, issues: [], counts: { captured: 0, blocked: 0 } });
 const authoredDraft = `---
 title: Example
 toc:
@@ -37,6 +38,7 @@ test('validation returns errors to the same session, restores authored MDX, then
  const dir=await mkdtemp(path.join(tmpdir(),'repair-'));const app=new Session();let checks=0;
  try{
   await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
+   assessCoverage:passingCoverage,
    buildCaptures:async()=>{assert.equal(app.closed,false);assert.equal(await readFile(path.join(dir,'output/example/guide.mdx'),'utf8'),authoredDraft);},
    makeWalkthrough:async output=>writeFile(path.join(output,'guide.mdx'),'generated'),
    renderCandidate:async()=>{},
@@ -60,6 +62,7 @@ test('a headed introduction must be corrected before screenshot rendering', asyn
  ];
  try{
   await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
+   assessCoverage:passingCoverage,
    buildCaptures:async()=>{renders++;assert.equal(app.prompts.length,2);},
    makeWalkthrough:async()=>{},
    renderCandidate:async()=>{},
@@ -70,6 +73,28 @@ test('a headed introduction must be corrected before screenshot rendering', asyn
   assert.match(app.prompts[1],/remove any Introduction heading, section wrapper, and TOC entry/);
   assert.deepEqual(JSON.parse((await readFile(path.join(dir,'validation-events.jsonl'),'utf8')).trim()).stage,'authored-layout');
  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('research coverage failures return to the same session before rendering', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'repair-coverage-'));
+  const app = new Session();
+  let reviews = 0;
+  try {
+    await runCodex(job, dir, { appServer: app, validateCandidate: () => reviewCandidate(dir, 'example', {
+      buildCaptures: async () => {}, makeWalkthrough: async () => {},
+      inspect: async () => ({ sha256: 'ok' }),
+      assessCoverage: () => reviews++ === 0
+        ? { requiresReview: true, issues: [{ code: 'EVIDENCE_CAPTURE_MISMATCH', route: 1, state: 2 }] }
+        : passingCoverage(),
+      renderCandidate: async () => assert.equal(app.prompts.length, 2),
+    }) });
+    assert.equal(app.prompts.length, 2);
+    assert.match(app.prompts[1], /INCOMPLETE_RESEARCH_COVERAGE/);
+    assert.match(app.prompts[1], /EVIDENCE_CAPTURE_MISMATCH/);
+    assert.equal(app.closed, true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('persistent output errors allow exactly two repairs; infrastructure errors allow none',async()=>{
@@ -154,6 +179,7 @@ test('review logging reports the specific missing TOC target without source pros
   app.drafts=[authoredDraft.replace('toc:', 'toc:\n  - id: missing-target\n    label: private-source-value'),authoredDraft];
   try {
     await runCodex(job,dir,{appServer:app,validateCandidate:()=>reviewCandidate(dir,'example',{
+   assessCoverage:passingCoverage,
       buildCaptures:async()=>{},makeWalkthrough:async()=>{},inspect:async()=>({sha256:'ok'}),renderCandidate:async()=>{},
     })});
     const logged=await readFile(path.join(dir,'validation-events.jsonl'),'utf8');

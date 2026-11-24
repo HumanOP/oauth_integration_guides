@@ -15,7 +15,8 @@ const jobIdPattern = /^[0-9a-f-]{36}$/i;
 export function initializeGuideRequest(section, { fetcher = fetch, location = window.location, history = window.history, storage = globalThis.sessionStorage, logger = console, timer = setTimeout } = {}) {
   if (!section) return;
   const description = section.querySelector('[data-request-description]');
-  const label = section.querySelector('[data-request-provider]');
+  const pageTitle = section.ownerDocument.querySelector('[data-request-page-title]');
+  const label = pageTitle?.querySelector('[data-request-provider]');
   const status = section.querySelector('[data-request-status]');
   const progress = section.querySelector('[data-request-progress]');
   const progressItems = progress ? [...progress.querySelectorAll('[data-request-phase]')] : [];
@@ -211,7 +212,12 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       const catalog = await response.json();
       selected = catalog.toolkits?.find(item => item.id === id);
       if (!selected || typeof selected.name !== 'string') throw new Error('provider missing');
-      label.textContent = selected.name;
+      if (label) label.textContent = selected.name;
+      if (pageTitle) {
+        const title = `Guide for ${selected.name}`;
+        pageTitle.dataset.pageTitle = title;
+        section.ownerDocument.title = `${title} | Composio`;
+      }
     } catch {
       description.textContent = 'We could not confirm this provider. Please return to guide search and try again.';
       button.hidden = true;

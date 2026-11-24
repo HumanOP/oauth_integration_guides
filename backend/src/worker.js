@@ -14,7 +14,7 @@ import { inspectCandidate } from './review-package.js';
 import { buildScreenshotCaptures } from './screenshot-capture.js';
 import { buildWalkthrough } from './build-walkthrough.js';
 import { renderCandidate as renderPublishedCandidate } from './candidate-render.js';
-import { blockedHandoffFilename, reviewCandidate, recordReviewFailure } from './candidate-review.js';
+import { blockedHandoffFilename, reviewCandidate, recordReviewFailure, requirePublicationCoverage } from './candidate-review.js';
 import { researchEvidenceFilename, assessResearchCoverage } from './research-coverage.js';
 import { browserSessionFilename, captureThreadConfig, noSavedBrowserSession, playwrightClient } from './playwright-capture-mcp.js';
 const store=new Store(config.db), github=new GitHub(config), owner=randomUUID();
@@ -89,7 +89,7 @@ export async function runCodex(job,dir,{onStart=()=>{},onProgress=()=>{},onSessi
 
 ${job.recovery_count ? 'RECOVERY: Continue the same job from the research evidence, notes, draft and capture manifest already in this workspace. Keep successful capture receipts and draft sections. Open the current provider or Composio screen and verify whether any prior state-changing action already succeeded before repeating it. Complete the missing work only.\n\n' : 'Save research findings and capture receipts incrementally in the job workspace so completed work survives an interruption.\n\n'}JOB OUTPUT:
 - Draft: output/${job.slug}/guide.mdx. Set frontmatter order to 1000 and draft to true. For a terminal blocker, follow the authoring contract's blocked handoff instead.
-- Capture manifest: .capture-manifest.json at the job workspace root. The backend writes the referenced SVGs to output/${job.slug}/images/.
+- Capture manifest: .capture-manifest.json at the job workspace root. Include only the entries you use. For an approved external reference, save its PNG under .capture-tmp/screenshots/ and use the external entry format. The backend writes the referenced SVGs to output/${job.slug}/images/.
 - Research evidence: ${researchEvidenceFilename} at the job workspace root. Save reached states and exceptions incrementally using the authoring contract.
 - Use only this job workspace and the configured research and browser tools.
 
@@ -269,6 +269,7 @@ export async function processJob(job, deps = {}) {
   const db=deps.store || store, service=deps.github || github, runGenerator=deps.runCodex || runCodex, inspect=deps.inspectCandidate || inspectCandidate, buildCaptures=deps.buildScreenshotCaptures||buildScreenshotCaptures,makeWalkthrough=deps.buildWalkthrough||buildWalkthrough,settings=deps.config || config, leaseOwner=deps.owner || owner;
   const render = deps.renderCandidate ?? ((workspace, slug, candidate) =>
     renderPublishedCandidate(workspace, slug, candidate, { branch: settings.branch ?? config.branch }));
+  const assessCoverage = deps.assessCoverage ?? assessResearchCoverage;
   const dir=path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false,session=null,cleanupPromise=null,checked=null,terminalFailure=false;
   const validationRecord=result=>JSON.stringify({ok:true,errors:[],sha256:result.sha256,rendered:true,coverage:result.coverage});
   const report=guideLog(job);
@@ -276,7 +277,7 @@ export async function processJob(job, deps = {}) {
   const validateCandidate=async()=>{
     await assertLease();
     reviewAttempts++;
-    checked=await reviewCandidate(dir,job.slug,{buildCaptures,makeWalkthrough,inspect,renderCandidate:render,onAuthored:async source=>{
+    checked=await reviewCandidate(dir,job.slug,{buildCaptures,makeWalkthrough,inspect,renderCandidate:render,assessCoverage,onAuthored:async source=>{
       await assertLease();
       const backup=path.join(dir,authoredCheckpoint);
       const temporary=`${backup}.${leaseOwner}.tmp`;
@@ -418,7 +419,12 @@ export async function processJob(job, deps = {}) {
     await assertLease();
     const result=await inspect(output,job.slug); const validated=JSON.parse(job.validation || '{}');
     if (!validated.ok || validated.sha256!==result.sha256) throw Error('Candidate changed after validation');
-    const coverage = validated.coverage ?? await assessResearchCoverage(dir,result.source ?? await readFile(path.join(output,'guide.mdx'),'utf8'));
+    const coverage = validated.coverage ?? await assessCoverage(dir,result.source ?? await readFile(path.join(output,'guide.mdx'),'utf8'));
+    try { requirePublicationCoverage(coverage, dir); }
+    catch(error) {
+      await recordReviewFailure(dir,error,reviewAttempts,report);
+      throw error;
+    }
     if (validated.rendered !== true || !validated.coverage) {
       if (validated.rendered !== true) await render(dir,job.slug,result);
       await assertLease();
@@ -428,14 +434,9 @@ export async function processJob(job, deps = {}) {
     await assertLease();
     const pr = await service.publish(job,output,{...result,coverage});
     await assertLease();
-    const progress = coverage.requiresReview
-      ? 'Pull request opened for human review because setup evidence is incomplete.'
-      : 'Pull request opened. Waiting for GitHub checks and automatic merge.';
+    const progress = 'Pull request opened. Waiting for GitHub checks and automatic merge.';
     db.update(job.id,leaseOwner,{state:'awaiting_merge',pr_number:pr.number,pr_url:pr.url,head_sha:pr.sha,progress,thread_id:null,active_turn_id:null});
-    report('info','Publication',`PR #${pr.number} · ${coverage.requiresReview?'human review required':'awaiting merge'} · ${coverage.counts.captured} captured · ${coverage.counts.blocked} blocked · ${coverage.issues.length} coverage issues`);
-    for (const {code,route,state,stage,reason} of coverage.issues.slice(0,5)) {
-      report('warn','Publication',[code,route&&`route ${route}`,state&&`entry ${state}`,stage,reason].filter(Boolean).join(' · '));
-    }
+    report('info','Publication',`PR #${pr.number} · awaiting merge · ${coverage.counts.captured} captured · ${coverage.counts.blocked} blocked`);
     await rm(dir,{recursive:true,force:true});
   } catch(e) {
     terminalFailure=!lost&&!e.cleanupPending&&!e.checkpointRecoverable;
