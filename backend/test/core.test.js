@@ -99,12 +99,48 @@ test('GuideImage exposes external source metadata and omits external references 
   const player=built.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
   assert.doesNotMatch(player,/01-create-app\.svg/);
   assert.match(built,/sourceKind="external" attribution="Provider documentation"/);
+  assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 test('validator reports a missing guide as a validation error instead of ENOENT',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'guide-empty-test-'));
  try {assert.deepEqual((await validatePackage(dir,'example')).errors,['Missing or invalid guide.mdx']);}
  finally {await rm(dir,{recursive:true,force:true});}
+});
+
+test('a sourced guide without actionable route images keeps its written outline and has no player', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'guide-without-player-'));
+  try {
+    const original = await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx', import.meta.url), 'utf8');
+    const written = original.replace(/^<GuideImage [^\n]+\n/gm, '')
+      .replace(/<div slot="details">\s*<\/div>\n/g, '')
+      .replace('id: "custom-oauth",', 'id: "custom-oauth", walkthrough: "written-only",');
+    const guide = path.join(dir, 'guide.mdx');
+    const evidence = { documentedSteps: Array.from({length: 8}, (_, i) => ({
+      routeId: 'custom-oauth', stepId: `example-step-${i+1}`,
+    })) };
+    const inline = [
+      '<GuideImage src="/images/article/example/entry.svg" alt="Entry screen" walkthroughTitle="Open settings" walkthroughStage="navigation" />',
+      '<GuideImage src="/images/article/example/entry.svg" alt="Entry screen" walkthroughTitle="Open settings" walkthroughPath="shared" />',
+      '<GuideImage src="/images/article/example/entry.svg" alt="Entry screen" walkthroughTitle="Open settings" sourceKind="external" />',
+    ];
+    for (const image of ['', ...inline]) {
+      if (image) {
+        await mkdir(path.join(dir, 'images'), {recursive: true});
+        await writeFile(path.join(dir, 'images/entry.svg'), validSvg);
+      }
+      await writeFile(guide, written.replace(/(<GuideStep id="example-step-1"[^\n]+)\n/, `$1\n${image ? `\n${image}\n\n` : ''}`));
+      await buildWalkthrough(dir);
+      const candidate = await validatePackage(dir, 'example', evidence);
+      assert.deepEqual(candidate.errors, []);
+      assert.match(candidate.source, /export const sectionOutline = true;/);
+      assert.doesNotMatch(candidate.source, /InteractiveWalkthrough|id: interactive-walkthrough/);
+      assert.deepEqual(candidate.images, image ? ['entry.svg'] : []);
+    }
+    assert.ok((await validatePackage(dir, 'example')).issues.some(issue => issue.rule === 'STEP_CAPTURE_REQUIRED'));
+  } finally {
+    await rm(dir, {recursive: true, force: true});
+  }
 });
 
 test('validator accepts branched walkthroughs and requires path targets',async()=>{
@@ -220,6 +256,18 @@ test('contract guide example passes candidate validation with its walkthrough im
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/Remove writtenPaths/);
   assert.doesNotMatch(player,/01-create-app\.svg/);
   assert.ok(preview.images.includes('01-create-app.svg'));
+  await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(
+    /("Start authorization for an application user", kind: "agent",) screenshotBlocker: "[^"]+",/,
+    '$1',
+  ));
+  assert.ok((await validatePackage(dir,'example')).issues.some(issue =>
+    issue.rule==='STEP_CAPTURE_REQUIRED' && issue.target==='custom-oauth#step-6'));
+  assert.deepEqual((await validatePackage(dir,'example',{
+    noUiSteps: [{ routeId: 'custom-oauth', stepId: 'example-step-6' }],
+  })).errors,[]);
+  assert.deepEqual((await validatePackage(dir,'example',{
+    documentedSteps: [{ routeId: 'custom-oauth', stepId: 'example-step-6' }],
+  })).errors,[]);
   await writeFile(path.join(dir,'guide.mdx'),preview.source.replace(authorizeStep, authorizeStep + note));
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/example-step-7 repeats an ACCESS REQUIRED note/);
  } finally {await rm(dir,{recursive:true,force:true});}

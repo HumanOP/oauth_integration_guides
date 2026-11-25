@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { lstat, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { browserSessionFilename, createCaptureMcp, noSavedBrowserSession, playwrightClient } from '../src/playwright-capture-mcp.js';
+import { browserSessionFilename, browserWasNeverUsed, createCaptureMcp, noSavedBrowserSession, playwrightClient } from '../src/playwright-capture-mcp.js';
 
 const url = 'http://127.0.0.1:8931/mcp';
 const captureFiles = step => ({ record: `.capture-tmp/records/${step}.json`, screenshot: `.capture-tmp/screenshots/${step}.png` });
@@ -32,7 +32,11 @@ test('job MCP shares one upstream session across navigation, one-call capture, r
     if (expired) return new Response(null, {status:404});
     if (method === 'notifications/initialized') return new Response(null, { status:202 });
     if (method === 'tools/list') return json({ tools:['browser_navigate','browser_close','browser_run_code_unsafe'].map(name => ({name})) });
-    if (params.name === 'browser_navigate') { page = params.arguments.url; return json({content:[]}); }
+    if (params.name === 'browser_navigate') {
+      assert.equal(await browserWasNeverUsed(workspace), false);
+      page = params.arguments.url;
+      return json({content:[]});
+    }
     if (params.name === 'browser_close') { assert.equal(page,'https://docs.composio.dev/docs');return json({content:[]}); }
     assert.equal(params.name,'browser_run_code_unsafe');
     runtimeCalls++;
@@ -57,6 +61,7 @@ test('job MCP shares one upstream session across navigation, one-call capture, r
     assert.equal((await call('browser_run_code_unsafe',{})).result.isError,true);
     assert.equal((await call('capture_step',{step:'../escape'})).result.isError,true);
     assert.equal(runtimeCalls,0);
+    assert.equal(await browserWasNeverUsed(workspace),true);
 
     await call('browser_navigate',{url:'https://docs.composio.dev/docs'});
     const {result} = await call('capture_step',{step:'docs',selector:'h1'});
@@ -105,6 +110,7 @@ test('checkpoint fallback closes only the saved browser session and never initia
     assert.equal(await call('tools/call',params),noSavedBrowserSession);
     assert.deepEqual(requests,[]);
     await writeFile(path.join(workspace,browserSessionFilename),JSON.stringify({id:'old-session',version:'2025-03-26',endpoint:url}));
+    assert.equal(await browserWasNeverUsed(workspace),false);
     assert.deepEqual(await call('tools/call',params),{content:[]});
     assert.deepEqual(requests,[['old-session','tools/call','browser_close']]);
   } finally {await rm(workspace,{recursive:true,force:true});}

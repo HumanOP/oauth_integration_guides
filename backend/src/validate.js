@@ -6,7 +6,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { parseExpressionAt } from 'acorn';
 import { repo } from './config.js';
-import { isWalkthroughStage } from './build-walkthrough.js';
+import { isWalkthroughImage, isWalkthroughStage } from './build-walkthrough.js';
 import { primaryStageIds, readGuideSteps, readLiteral, readSetupPlan } from './guide-layout.js';
 function hasInstructionText(node) {
   return (node.type==='text' && Boolean(node.value.trim())) ||
@@ -69,7 +69,7 @@ export function validateReviewEstimateLinks(plan) {
   }
   return errors;
 }
-export async function validatePackage(dir,slug) {
+export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps = [], authoredOnly = false, resolveEvidence } = {}) {
   const errors=[], issues=[];
   const fail=(message, rule, expected, target)=> {
     errors.push(message);
@@ -81,10 +81,10 @@ export async function validatePackage(dir,slug) {
   const entries=await readdir(dir,{withFileTypes:true}); if(entries.some(e=>!['guide.mdx','images'].includes(e.name)||e.isSymbolicLink())) failRequirement('Package may contain only guide.mdx and images/');
   const guideEntry=entries.find(e=>e.name==='guide.mdx');
   if(!guideEntry||!guideEntry.isFile()||guideEntry.isSymbolicLink()) return {ok:false,errors:['Missing or invalid guide.mdx'],images:[],source:''};
-  const source=await readFile(guide,'utf8'); const m=source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n/); if(!m) throw Error('Missing YAML frontmatter');
-  let front; try {front=YAML.parse(m[1],{uniqueKeys:true});} catch(e) {throw Error(`Invalid frontmatter: ${e.message}`);}
+  const source=await readFile(guide,'utf8'); const m=source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n/); if(!m) throw new SyntaxError('Missing YAML frontmatter');
+  let front; try {front=YAML.parse(m[1],{uniqueKeys:true});} catch(e) {throw new SyntaxError(`Invalid frontmatter: ${e.message}`);}
   const ajv=new Ajv2020({allErrors:true,strict:false}); addFormats(ajv);
-  const frontSchema=JSON.parse(await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8')); const check=ajv.compile(frontSchema); if(!check(front)) fail(`Frontmatter: ${ajv.errorsText(check.errors)}`, 'FRONTMATTER_SCHEMA', 'Match the guide frontmatter schema.', frontmatter);
+  const frontSchema=JSON.parse(await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8')); const check=ajv.compile(frontSchema); if(!check(front)) fail(`Frontmatter: ${ajv.errorsText(check.errors)}`, 'FRONTMATTER_SCHEMA', 'Match the guide frontmatter schema.', 'frontmatter');
   if(front?.draft!==true) failRequirement('Candidate must have draft: true');
   const body=source.slice(m[0].length);
   let structure={steps:[],screenshots:[],accessNotes:[]};
@@ -163,6 +163,7 @@ export async function validatePackage(dir,slug) {
   for(const id of pathAnchors) if(!ids.has(id)) fail(`Unresolved walkthrough path #${id}`, 'WALKTHROUGH_PATH_TARGET', 'Link to an existing written setup section.', id);
   if (/<br\s*\/?\s*>|\bstyle\s*=|<p>\s*<\/p>/i.test(source)) failRequirement('Disallowed spacer or inline style');
   const inlineImages=new Set(), actionableImages=new Set();
+  const expectsPlayer=structure.screenshots.some(image=>isWalkthroughImage(image)&&image.path!=='shared');
   for(const {src, alt, title, stage, secondary, actor, sourceKind='capture', attribution, path: walkthroughPath} of structure.screenshots) {
     const prefix=`/images/article/${slug}/`;
     if(typeof src!=='string'||!src.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(src.slice(prefix.length))||
@@ -175,8 +176,9 @@ export async function validatePackage(dir,slug) {
     inlineImages.add(name);
     if (sourceKind === 'external') continue;
     if (stage!==undefined && !isWalkthroughStage(stage)) fail(`Invalid walkthroughStage for ${src}`, 'WALKTHROUGH_IMAGE_STAGE', 'Use a supported walkthrough stage.', src);
-    if (secondary || stage==='navigation') continue;
+    if (!isWalkthroughImage({ sourceKind, secondary, stage })) continue;
     actionableImages.add(name);
+    if (authoredOnly || (!expectsPlayer && !walkthroughs.length)) continue;
     const slide=walkthroughImages.get(src);
     if(slide?.title!==title) fail(`Inline image is missing from walkthrough or has a different title: ${src}`, 'WALKTHROUGH_IMAGE_TITLE', 'Use the inline image and its walkthrough title in the generated player.', src);
     else if(slide.actor!==actor) fail(`Walkthrough role must match its written step: ${src}`, 'WALKTHROUGH_IMAGE_ACTOR', 'Match the walkthrough actor to its written step.', src);
@@ -184,18 +186,27 @@ export async function validatePackage(dir,slug) {
   for(const image of images) if(!actionableImages.has(image)) fail(`Walkthrough image is not present in guide as an actionable screenshot: ${image}`);
   for(const image of inlineImages) images.add(image);
   if(/!\[[^\]]*\]\(|<img\b/i.test(source)) failRequirement('Use GuideImage for guide screenshots');
-  let files=[]; try {const imageDir=path.join(dir,'images'); if(!(await lstat(imageDir)).isDirectory()) throw Error('Invalid directory'); files=await readdir(imageDir,{withFileTypes:true});} catch {failRequirement('Missing or invalid images directory');}
-  for(const file of files) {if(!file.isFile() || !images.has(file.name)) fail(`Unexpected image file: ${file.name}`, 'UNREFERENCED_IMAGE', 'Include only images referenced by the guide.', file.name);}
-  for(const image of images) {
-    if(!files.some(f=>f.name===image&&f.isFile())) {fail(`Missing image: ${image}`, 'MISSING_IMAGE', 'Provide the referenced SVG image.', image);continue;}
-    const data=await readFile(path.join(dir,'images',image)); const svg=data.toString('utf8');
-    if(data.length<100||data.length>30*1024*1024||!/^<svg\s/.test(svg)) {fail(`Invalid SVG: ${image}`, 'INVALID_IMAGE_FORMAT', 'Provide a valid SVG within the size limit.', image);continue;}
-    if(!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)||!/width="1600"/.test(svg)||!/height="900"/.test(svg)||!/viewBox="0 0 1600 900"/.test(svg)||!/<image\b[^>]*href="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(svg)) fail(`SVG is missing its expected embedded 1600x900 screenshot: ${image}`, 'MISSING_EMBEDDED_CAPTURE', 'Embed the screenshot in the expected 1600×900 SVG.', image);
-    if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`, 'UNSAFE_IMAGE_CONTENT', 'Use a self-contained SVG without script or remote resources.', image);
+  if (!authoredOnly) {
+    let files=[];
+    try {
+      const imageDir=path.join(dir,'images');
+      if(!(await lstat(imageDir)).isDirectory()) throw Error('Invalid directory');
+      files=await readdir(imageDir,{withFileTypes:true});
+    } catch(error) {
+      if (error.code!=='ENOENT'||images.size) failRequirement('Missing or invalid images directory');
+    }
+    for(const file of files) {if(!file.isFile() || !images.has(file.name)) fail(`Unexpected image file: ${file.name}`, 'UNREFERENCED_IMAGE', 'Include only images referenced by the guide.', file.name);}
+    for(const image of images) {
+      if(!files.some(f=>f.name===image&&f.isFile())) {fail(`Missing image: ${image}`, 'MISSING_IMAGE', 'Provide the referenced SVG image.', image);continue;}
+      const data=await readFile(path.join(dir,'images',image)); const svg=data.toString('utf8');
+      if(data.length<100||data.length>30*1024*1024||!/^<svg\s/.test(svg)) {fail(`Invalid SVG: ${image}`, 'INVALID_IMAGE_FORMAT', 'Provide a valid SVG within the size limit.', image);continue;}
+      if(!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)||!/width="1600"/.test(svg)||!/height="900"/.test(svg)||!/viewBox="0 0 1600 900"/.test(svg)||!/<image\b[^>]*href="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(svg)) fail(`SVG is missing its expected embedded 1600x900 screenshot: ${image}`, 'MISSING_EMBEDDED_CAPTURE', 'Embed the screenshot in the expected 1600×900 SVG.', image);
+      if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`, 'UNSAFE_IMAGE_CONTENT', 'Use a self-contained SVG without script or remote resources.', image);
+    }
   }
   let setupPlanValue=null;
   try { setupPlanValue=readSetupPlan(body); }
-  catch(e) { fail(`Setup plan: ${e.message}`); }
+  catch(e) { fail(`Setup plan: ${e.message}`, 'INVALID_SETUP_PLAN', 'Use a literal setupPlan object.', 'setupPlan'); }
   if(setupPlanValue!==null) {
     try {
       const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8')));
@@ -242,6 +253,11 @@ export async function validatePackage(dir,slug) {
   }
 
   const primaryPaths=Array.isArray(setupPlanValue?.paths)?setupPlanValue.paths:[];
+  if (resolveEvidence && setupPlanValue && !issues.some(issue=>issue.rule==='INVALID_GUIDE_MDX')) {
+    const evidence = await resolveEvidence();
+    noUiSteps = evidence?.noUiSteps ?? [];
+    documentedSteps = evidence?.documentedSteps ?? [];
+  }
   const primarySections=new Set(primaryPaths.map(method=>method?.link?.href?.slice(1)));
   const routeSections=new Set([...primarySections, ...structure.steps.map(step=>step.sectionId)]
     .filter(id=>!followUpSections.has(id)));
@@ -290,21 +306,23 @@ export async function validatePackage(dir,slug) {
   }
 
   if (primaryPaths.length) {
-    const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
-    const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
-    if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) failRequirement('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
-    if(!walkthroughValue) failRequirement('A primary setup method requires an InteractiveWalkthrough');
-    if (primaryPaths.every((method) => method.walkthrough === 'written-only')) {
-      failRequirement('At least one setup path must have visual walkthrough steps.');
-    }
-    for (const method of primaryPaths) {
-      const option = walkthroughValue?.paths.find((item) => item.id === method.id);
-      if (!option) continue;
-      if (option.href !== method.link?.href) fail(`Walkthrough path ${method.id} must link to its setup section.`);
-      const writtenOnly = method.walkthrough === 'written-only';
-      if (writtenOnly === Boolean(option.steps.length)) {
-        fail(`Walkthrough path ${method.id} must ${writtenOnly ? 'link to written steps only' : 'include visual steps'}.`);
+    if (!authoredOnly && (expectsPlayer || walkthroughs.length)) {
+      const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
+      const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
+      if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) failRequirement('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
+      if(!walkthroughValue) failRequirement('A primary setup method requires an InteractiveWalkthrough');
+      for (const method of primaryPaths) {
+        const option = walkthroughValue?.paths.find((item) => item.id === method.id);
+        if (!option) continue;
+        if (option.href !== method.link?.href) fail(`Walkthrough path ${method.id} must link to its setup section.`);
+        const writtenOnly = method.walkthrough === 'written-only';
+        if (writtenOnly === Boolean(option.steps.length)) {
+          fail(`Walkthrough path ${method.id} must ${writtenOnly ? 'link to written steps only' : 'include visual steps'}.`);
+        }
       }
+    }
+    if (expectsPlayer && primaryPaths.every((method) => method.walkthrough === 'written-only')) {
+      failRequirement('At least one setup path must have visual walkthrough steps.');
     }
     const methodsBySection=new Map(primaryPaths.map(method=>[method.link?.href?.slice(1),method]));
     for (const heading of headingTargets.filter(target=>target.level===2)) {
@@ -324,7 +342,9 @@ export async function validatePackage(dir,slug) {
           fail(`Primary path ${method.id} step ${step.number} triggers provider review and needs a Provider wait item immediately after it.`, 'PROVIDER_WAIT_REQUIRED', 'Add an elapsed provider wait after the review submission.', `${method.id}#step-${step.number}`);
         }
         const blocker=typeof timed.screenshotBlocker==='string'?timed.screenshotBlocker.trim():'';
-        if(!step.screenshots.some(image=>image.sourceKind!=='external')&&!blocker) fail(`Primary path ${method.id} step ${step.number} needs a captured GuideImage or a documented screenshotBlocker`, 'STEP_CAPTURE_REQUIRED', 'Supply a captured screenshot or document why it is unavailable.', `${method.id}#step-${step.number}`);
+        const matchesStep = evidence => evidence.routeId === method.id && evidence.stepId === step.id;
+        const sourced = documentedSteps.some(matchesStep) || noUiSteps.some(matchesStep);
+        if(!step.screenshots.length&&!blocker&&!sourced) fail(`Primary path ${method.id} step ${step.number} needs an illustration or sourced directions for a step without an image`, 'STEP_CAPTURE_REQUIRED', 'Provide a live capture, a matched external reference, or documented directions for the step.', `${method.id}#step-${step.number}`);
       }
     }
     for (const method of methodsBySection.values()) fail(`Setup path ${method.id} needs a link to its method section`);

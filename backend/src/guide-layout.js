@@ -175,7 +175,10 @@ export function inspectAuthoredGuideLayout(source) {
   }
 
   const guide = readGuideSteps(tree);
-  const headings = collectHeadings(tree, readSetupPlan(body));
+  let plan;
+  try { plan = readSetupPlan(body); }
+  catch { throw layoutError('INVALID_SETUP_PLAN', 'Use a literal setupPlan object.', 1, 1); }
+  const headings = collectHeadings(tree, plan);
   visit(tree, node => {
     if (element(node, 'InteractiveWalkthrough')) {
       failAt('RESERVED_GUIDE_WALKTHROUGH', 'Remove the authored InteractiveWalkthrough. The backend inserts it after the opening paragraph.', node);
@@ -234,7 +237,13 @@ export function inspectAuthoredGuideLayout(source) {
       : missingH2
         ? { rule: 'TOC_HEADING_MISSING', target: missingH2.id, expected: 'Include the section heading ID in the TOC.' }
         : { rule: 'TOC_ORDER', target: ids[outOfOrder], expected: 'List heading IDs in document order.', entry: outOfOrder + 1 };
-    throw layoutError('INVALID_AUTHORED_TOC', `${reason} Start with before-you-start. The backend adds the walkthrough entry.`, 1, 1, issue);
+    const error = layoutError('INVALID_AUTHORED_TOC', `${reason} Start with before-you-start. The backend adds the walkthrough entry.`, 1, 1, issue);
+    if (invalidIndex !== -1) {
+      error.issues = tocHeadings.flatMap((heading, index) => heading ? [] : [{
+        ...issue, target: ids[index], entry: index + 1,
+      }]);
+    }
+    throw error;
   }
 
   const importEnd = tree.children.flatMap(node => node.data?.estree?.body ?? [])

@@ -1,11 +1,11 @@
 ---
 const { src, alt = '', walkthroughTitle, sourceKind = 'capture', attribution } = Astro.props;
 ---
-{sourceKind === 'external' && attribution ? (
+{sourceKind === 'external' ? (
   <figure class="guide-image">
     <img alt={alt} src={src} />
-    <figcaption>{attribution}</figcaption>
+    <figcaption>Reference image{attribution ? ` · ${attribution}` : ''}</figcaption>
   </figure>
 ) : (
-  <img alt={alt} src={src} data-walkthrough-title={sourceKind === 'external' ? undefined : walkthroughTitle} />
+  <img alt={alt} src={src} data-walkthrough-title={walkthroughTitle} />
 )}

@@ -8,11 +8,16 @@ import { deflateSync } from 'node:zlib';
 import { runCodex, processJob } from '../src/worker.js';
 import { candidateError, reviewCandidate } from '../src/candidate-review.js';
 import { buildScreenshotCaptures } from '../src/screenshot-capture.js';
+import { browserActivityFilename } from '../src/playwright-capture-mcp.js';
 
 const job={id:'job',name:'Example',provider_id:'example',slug:'example',kind:'new',state:'researching'};
 const passingCoverage = () => ({ requiresReview: false, issues: [], counts: { captured: 0, blocked: 0 } });
 const authoredDraft = `---
 title: Example
+order: 1
+destination: internal
+readTime: 1
+draft: true
 toc:
   - id: before-you-start
     label: Before you start
@@ -29,7 +34,11 @@ class Session {
   async startThread({cwd}){this.cwd=cwd;return 'same-thread';}
   onNotification(fn){this.events.on('event',fn);return()=>this.events.off('event',fn);}
   async startTurn(thread,prompt){assert.equal(thread,'same-thread');this.prompts.push(prompt);return `turn-${this.prompts.length}`;}
-  async waitForTurn(){await writeFile(path.join(this.cwd,'output/example/guide.mdx'),this.drafts[this.prompts.length-1] ?? authoredDraft);return 'completed';}
+  async waitForTurn(){
+    await writeFile(path.join(this.cwd,browserActivityFilename),'');
+    await writeFile(path.join(this.cwd,'output/example/guide.mdx'),this.drafts[this.prompts.length-1] ?? authoredDraft);
+    return 'completed';
+  }
   async cleanupThread(){this.closed=true;return {browserClosed:true,turnCompleted:true,activeTurnId:'cleanup'};}
   async deleteThread(){assert.ok(this.closed);this.deleted=true;}
 }
@@ -116,6 +125,7 @@ test('worker exhausts same-session repairs without publishing and retains only f
  try{
   await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},heartbeat(){return true;},update(_id,_owner,fields){Object.assign(row,fields);}},github:{async publish(){published=true;}},
    runCodex:(value,dir,options)=>runCodex(value,dir,{...options,appServer:app}),
+   assessCoverage:passingCoverage,
    renderCandidate:async()=>{},buildScreenshotCaptures:async dir=>{
     await mkdir(path.join(dir,'output/example/images'),{recursive:true});await writeFile(path.join(dir,'output/example/images/failed.svg'),'capture');
     await writeFile(path.join(dir,'.capture-tmp/records/failed.json'),'private-capture-content');
@@ -127,18 +137,27 @@ test('worker exhausts same-session repairs without publishing and retains only f
  }finally{await rm(work,{recursive:true,force:true});}
 });
 
-test('invalid capture JSON is identified before annotation and retained only within the repair window',async()=>{
+test('preflight groups TOC and capture errors before annotation and retains inputs only within the repair window',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'capture-repair-'));let row={...job};let report;
  try{
   await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},update(_id,_owner,fields){Object.assign(row,fields);},heartbeat(){return true;}},github:{publish(){throw Error('must not publish');}},
    runCodex:async(_job,dir,options)=>{
     await mkdir(path.join(dir,'.capture-tmp/records'),{recursive:true});await mkdir(path.join(dir,'.capture-tmp/screenshots'),{recursive:true});
-    await writeFile(path.join(dir,'output/example/guide.mdx'),authoredDraft+'\n<GuideImage src="/images/article/example/step.svg" />');
+    const draft = authoredDraft.replace('    label: Before you start\n',
+      '    label: Before you start\n  - id: bad-heading\n    label: Bad heading\n  - id: other-heading\n    label: Other heading\n');
+    await writeFile(path.join(dir,'output/example/guide.mdx'),draft+'\n<GuideImage src="/images/article/example/step.svg" alt="Screen" walkthroughTitle="Screen" />');
     await writeFile(path.join(dir,'.capture-tmp/records/step.json'),'{\n  broken: true\n}');
     await writeFile(path.join(dir,'.capture-manifest.json'),JSON.stringify({schema_version:1,viewport:{width:1600,height:900},captures:[{record:'.capture-tmp/records/step.json',screenshot:'.capture-tmp/screenshots/step.png',output:'output/example/images/step.svg',annotation:{mode:'none'}}]}));
     try{await options.validateCandidate();}catch(error){report=error;await access(path.join(dir,'.capture-tmp/records/step.json'));throw error;}
-   },buildScreenshotCaptures});
-  assert.equal(row.state,'failed');assert.equal(report.code,'INVALID_CAPTURE_JSON');assert.equal(report.line,2);assert.equal(report.column,3);
+   },buildScreenshotCaptures:async()=>assert.fail('Preflight must run before annotation.')});
+  assert.equal(row.state,'failed');
+  assert.equal(report.code,'CANDIDATE_PREFLIGHT_FAILED');
+  assert.deepEqual(report.issues.filter(issue=>issue.rule==='TOC_TARGET_INELIGIBLE').map(issue=>issue.target), ['bad-heading','other-heading']);
+  const captureIssue = report.issues.find(issue=>issue.rule==='INVALID_CAPTURE_JSON');
+  assert.equal(captureIssue.target,'.capture-tmp/records/step.json');
+  assert.equal(captureIssue.line,2);
+  assert.equal(captureIssue.column,3);
+  assert.ok(report.issues.some(issue=>issue.rule==='EVIDENCE_HANDOFF_MISSING'));
   await assert.rejects(access(path.join(work,'job/.capture-tmp')));
   await assert.rejects(access(path.join(work,'job/.capture-manifest.json')));
  }finally{await rm(work,{recursive:true,force:true});}

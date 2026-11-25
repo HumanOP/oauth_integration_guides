@@ -7,6 +7,7 @@ import { EventEmitter } from 'node:events';
 import {processJob,cleanupWorkspaces,eventLabel,runCodex,missingGuideReason} from '../src/worker.js';
 import {validatePackage} from '../src/validate.js';
 import {publicJob} from '../src/public-job.js';
+import {browserActivityFilename,browserSessionFilename} from '../src/playwright-capture-mcp.js';
 
 const passingCoverage = () => ({ requiresReview: false, issues: [], counts: { captured: 0, blocked: 0 } });
 const authoredDraft = `---
@@ -31,7 +32,7 @@ test('a valid candidate with missing research evidence fails before opening a pu
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
  const store={update(id,owner,fields){if(fields.state)events.push(fields.state);if(fields.state==='failed')assert.match(fields.error,/research evidence is incomplete/);},heartbeat(){return true;}};
  const github={async publish(){events.push('unexpected-pr');}};
- try {await processJob(job,{store,github,config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{events.push('codex');await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{events.push('validate');return {ok:true,sha256:'hash'};},renderCandidate:async()=>{events.push('render');}}); assert.deepEqual(events,['generating','codex','reviewing','validate','failed']);} finally {await rm(work,{recursive:true,force:true});}
+ try {await processJob(job,{store,github,config:{work,leaseMs:120000},owner:'worker',runCodex:async(_job,dir)=>{events.push('codex');await mkdir(path.join(dir,'output','example','images'),{recursive:true});await writeFile(path.join(dir,'output','example','guide.mdx'),authoredDraft);},buildScreenshotCaptures:async()=>0,buildWalkthrough:async()=>({screenshotCount:0,primaryPathCount:0}),inspectCandidate:async()=>{events.push('validate');return {ok:true,sha256:'hash'};},renderCandidate:async()=>{events.push('render');}}); assert.deepEqual(events,['generating','codex','reviewing','failed']);} finally {await rm(work,{recursive:true,force:true});}
 });
 test('failed validation never publishes',async()=>{
  const work=await mkdtemp(path.join(tmpdir(),'worker-flow-')); const events=[]; const job={id:'job',slug:'example',state:'researching'};
@@ -94,7 +95,8 @@ test('a documentation-based guide without screenshots can finish and validate',a
   assert.match(prompt,/Close the browser when the backend requests final cleanup/);
   assert.doesNotMatch(prompt,/before reporting the guide task complete|overrides any instruction below to close/i);
   assert.doesNotMatch(prompt,/Apply the specification's screenshot-blocker rule/);
-  assert.match(prompt,/screenshotBlocker field/);
+  assert.match(prompt,/A sourced documented row can support the step without an image/);
+  assert.match(prompt,/A live test is optional/);
   assert.match(prompt,/ACCESS REQUIRED:[\s\S]*first affected step/);
   assert.match(prompt,/source_policy:[\s\S]*official documentation[\s\S]*community-reported/);
   assert.match(prompt,/complete current official scope\/permission inventory/);
@@ -184,7 +186,7 @@ for (const checkpoint of ['research','authored','validated']) {
     const output=path.join(workspace,'output','example');
     await mkdir(output,{recursive:true});
     await writeFile(path.join(workspace,'research-notes.md'),'Existing research');
-    await writeFile(path.join(workspace,'.capture-manifest.json'),'{}');
+    await writeFile(path.join(workspace,'.capture-manifest.json'),JSON.stringify({schema_version:1,viewport:{width:1600,height:900},captures:[]}));
     if(checkpoint==='authored') await writeFile(path.join(workspace,'.guide-authored-checkpoint.mdx'),authoredDraft);
     if(checkpoint!=='research') await writeFile(path.join(output,'guide.mdx'),'Previously generated');
     store.update(id,'previous-worker',{
@@ -255,4 +257,31 @@ test('a missing Codex thread with no previous browser calls can complete recover
     assert.equal(result.browserClosed,true);
     assert.deepEqual(checkpoints,['browser closed','turn complete']);
   } finally {await rm(work,{recursive:true,force:true});}
+});
+
+test('completed authoring only closes Playwright when a browser tool may have run', async () => {
+  for (const scenario of ['unreachable', 'discovery-only', 'tool-dispatched', 'legacy-session']) {
+    const dir = await mkdtemp(path.join(tmpdir(), 'worker-browser-cleanup-'));
+    try {
+      const app = new FakeAppServer({slug:'example',mdx:authoredDraft,close:false});
+      const cleanup = app.cleanupThread.bind(app);
+      let closeCalls = 0;
+      app.cleanupThread = async options => { closeCalls++; return cleanup(options); };
+      const wait = app.waitForTurn.bind(app);
+      app.waitForTurn = async () => {
+        const status = await wait();
+        if (scenario !== 'unreachable') {
+          const saved = {id:'test-session',version:'2025-03-26',endpoint:'http://127.0.0.1:8931/mcp'};
+          if (scenario !== 'legacy-session') saved.tracksBrowserActivity = true;
+          await writeFile(path.join(dir,browserSessionFilename),JSON.stringify(saved));
+        }
+        if (scenario === 'tool-dispatched') await writeFile(path.join(dir,browserActivityFilename),'');
+        return status;
+      };
+      const result = await runCodex({id:'job',name:'Example',provider_id:'example',slug:'example',kind:'new'},dir,{appServer:app});
+      assert.equal(result.turnCompleted,true,scenario);
+      assert.equal(result.browserClosed,true,scenario);
+      assert.equal(closeCalls,scenario === 'tool-dispatched' || scenario === 'legacy-session' ? 1 : 0,scenario);
+    } finally { await rm(dir,{recursive:true,force:true}); }
+  }
 });
