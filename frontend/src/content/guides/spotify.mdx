@@ -1,0 +1,221 @@
+---
+title: How to connect Spotify to Composio with your own OAuth app
+order: 1000
+destination: internal
+authMethods:
+  - your-oauth
+readTime: 9
+draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-own-oauth-app
+    label: Use your own Spotify OAuth app
+  - id: set-up-spotify
+    label: Set up Spotify
+  - id: configure-composio
+    label: Configure Composio
+  - id: finish-spotify-setup
+    label: Register Spotify settings
+  - id: connect-and-verify
+    label: Connect and verify
+  - id: production-readiness
+    label: Production readiness
+---
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import Note from "../../components/ArticleBlocks/Note.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "spotify-setup-time",
+  timelineTitle: "Estimated setup time",
+  paths: [{
+    id: "spotify-own-oauth",
+    label: "Use your own Spotify OAuth app",
+    requiresProviderSetup: true,
+    link: { label: "Use your own Spotify OAuth app", href: "#use-your-own-oauth-app" },
+    steps: [
+      { number: "1", title: "Sign in to Spotify for Developers", kind: "manual", estimate: { low: 2, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You already have a Spotify account with Developer Dashboard access.", high: "Account setup or an additional identity check takes longer." }, sources: [] }, dependency: "A Spotify account with Developer Dashboard access is required.", parallelizableWith: [] },
+      { number: "2", title: "Create a Spotify app", kind: "manual", estimate: { low: 5, high: 12, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "App details and the required terms are ready.", high: "You need to review app details or complete account setup." }, sources: ["https://developer.spotify.com/documentation/web-api/concepts/apps"] }, dependency: "After signing in to Spotify for Developers.", parallelizableWith: [] },
+      { number: "3", title: "Create the Spotify Auth Config", kind: "agent", estimate: { low: 3, high: 8, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Spotify client credentials are available and the required scope is known.", high: "Project navigation or reviewing feature-specific scopes takes longer." }, sources: ["https://docs.composio.dev/docs/auth-configuration/custom-auth-configs"] }, dependency: "Requires the Spotify Client ID and Client Secret from the app overview.", parallelizableWith: [] },
+      { number: "4", title: "Register the Composio callback in Spotify", kind: "agent", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The callback is copied from the Auth Config form.", high: "The app settings take longer to locate or save." }, sources: ["https://developer.spotify.com/documentation/web-api/concepts/redirect_uri"] }, dependency: "Use the exact Redirect URI displayed by the Spotify Auth Config.", parallelizableWith: [] },
+      { number: "5", title: "Allowlist the Spotify user", kind: "manual", estimate: { low: 2, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The connecting user's Spotify name and email are known.", high: "The app owner needs to confirm the account details or invitation." }, sources: ["https://developer.spotify.com/documentation/web-api/concepts/quota-modes"], display: "2–5 min when Development Mode applies" }, dependency: "Only for an app in Development Mode; skip for an app already in Extended Quota Mode.", parallelizableWith: [], appliesWhen: "The Spotify app is in Development Mode." },
+      { number: "6", title: "Start Spotify authorization for an application user", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The saved Auth Config ID and stable application user ID are available.", high: "You need to locate the saved config or wire the redirect into your application." }, sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"] }, dependency: "After saving the Auth Config and identifying the application user.", parallelizableWith: [] },
+      { number: "7", title: "Authorize the Spotify account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account owner is signed in and approves the requested scopes.", high: "Sign-in, MFA, account selection, or consent review takes longer." }, sources: ["https://developer.spotify.com/documentation/web-api/concepts/authorization"] }, dependency: "After the application returns the authorization link and the user is eligible to use the app.", parallelizableWith: [] },
+      { number: "8", title: "Verify the Spotify connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The connection is active and the profile action is available.", high: "You need to investigate a missing scope, app limit, or account mismatch." }, sources: ["https://developer.spotify.com/documentation/web-api/reference/get-current-users-profile"] }, dependency: "After Spotify authorization completes for the same application user.", parallelizableWith: [] },
+    ],
+  }],
+  permissionReview: {
+    id: "spotify-scope-reference",
+    summary: "Compare Spotify OAuth scopes",
+    appliesToPathIds: ["spotify-own-oauth"],
+    note: "Reference only: choose scopes in the Spotify Auth Config picker. Impact ratings are editorial and do not predict a Spotify review time; Spotify publishes no scope-specific approval estimates.",
+    references: [{ label: "Spotify OAuth scopes", href: "https://developer.spotify.com/documentation/web-api/concepts/scopes" }],
+    permissions: [
+      { id: "ugc-image-upload", name: "ugc-image-upload", description: "Write access to user-provided images.", impactLevel: 2 },
+      { id: "user-read-playback-state", name: "user-read-playback-state", description: "Read the user's player state and Spotify Connect devices.", impactLevel: 2 },
+      { id: "user-modify-playback-state", name: "user-modify-playback-state", description: "Control playback on the user's Spotify clients and Spotify Connect devices.", impactLevel: 3 },
+      { id: "user-read-currently-playing", name: "user-read-currently-playing", description: "Read the user's currently playing content.", impactLevel: 2 },
+      { id: "app-remote-control", name: "app-remote-control", description: "Communicate with the Spotify app on the user's device; Spotify lists this for its iOS and Android SDKs.", impactLevel: 3 },
+      { id: "streaming", name: "streaming", description: "Control tracks with the Web Playback SDK; Spotify requires the user to have Premium.", impactLevel: 3 },
+      { id: "playlist-read-private", name: "playlist-read-private", description: "Read the user's private playlists.", impactLevel: 2 },
+      { id: "playlist-read-collaborative", name: "playlist-read-collaborative", description: "Include collaborative playlists when reading playlists.", impactLevel: 2 },
+      { id: "playlist-modify-private", name: "playlist-modify-private", description: "Create, update, or delete the user's private playlists.", impactLevel: 3 },
+      { id: "playlist-modify-public", name: "playlist-modify-public", description: "Create, update, or delete the user's public playlists.", impactLevel: 3 },
+      { id: "user-follow-modify", name: "user-follow-modify", description: "Follow or unfollow artists and users.", impactLevel: 2 },
+      { id: "user-follow-read", name: "user-follow-read", description: "Read the artists and users followed by the user.", impactLevel: 2 },
+      { id: "user-read-playback-position", name: "user-read-playback-position", description: "Read the user's playback position in content.", impactLevel: 2 },
+      { id: "user-top-read", name: "user-top-read", description: "Read the user's top artists and tracks.", impactLevel: 2 },
+      { id: "user-read-recently-played", name: "user-read-recently-played", description: "Read the user's recently played tracks.", impactLevel: 2 },
+      { id: "user-library-modify", name: "user-library-modify", description: "Save items to or remove items from the user's library.", impactLevel: 3 },
+      { id: "user-library-read", name: "user-library-read", description: "Read the user's saved library items and check whether items are saved.", impactLevel: 2 },
+      { id: "user-read-email", name: "user-read-email", description: "Read the user's Spotify email address.", impactLevel: 3 },
+      { id: "user-read-private", name: "user-read-private", description: "Read private profile details, including subscription information; required for the current-user profile check used here.", impactLevel: 2 },
+      { id: "user-personalized", name: "user-personalized", description: "Read personalized user content.", impactLevel: 2 },
+      { id: "user-soa-link", name: "user-soa-link", description: "Link a partner user account to a Spotify account; Spotify Open Access partner flow.", impactLevel: 4 },
+      { id: "user-soa-unlink", name: "user-soa-unlink", description: "Unlink a partner user account from Spotify; Spotify Open Access partner flow.", impactLevel: 4 },
+      { id: "soa-manage-entitlements", name: "soa-manage-entitlements", description: "Modify entitlements for linked users; Spotify Open Access partner flow.", impactLevel: 5 },
+      { id: "soa-manage-partner", name: "soa-manage-partner", description: "Update partner information; Spotify Open Access partner flow.", impactLevel: 4 },
+      { id: "soa-create-partner", name: "soa-create-partner", description: "Create partner accounts; Spotify identifies this as platform-partners-only Open Access.", impactLevel: 5 },
+    ],
+  },
+};
+
+<p>We’ll connect Spotify through your own OAuth app, with a least-privilege profile check and the Development Mode user limit called out before launch.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Spotify to Composio with your own OAuth app"
+  mode="preview"
+  steps={[{ image: "/images/article/spotify/spotify-login.svg", alt: "Spotify sign-in page with email, phone, and federated sign-in options", title: "Spotify: Sign in to the developer dashboard", actor: "manual" },
+    { image: "/images/article/spotify/composio-auth-configs.svg", alt: "Composio project Auth Configs page with the create entry point", title: "Composio: Open Auth Configs", actor: "agent" },
+    { image: "/images/article/spotify/composio-search-spotify.svg", alt: "Composio toolkit search with Spotify OAuth 2.0 as the result", title: "Composio: Select Spotify OAuth 2.0", actor: "agent" },
+    { image: "/images/article/spotify/composio-spotify-auth-form.svg", alt: "Spotify OAuth 2.0 Auth Config form with Client ID, Client Secret, and Redirect URI fields", title: "Composio: Enter Spotify credentials", actor: "agent" },
+    { image: "/images/article/spotify/composio-scope-picker.svg", alt: "Composio Spotify scope picker showing the selected default permissions", title: "Composio: Choose Spotify scopes", actor: "agent" }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>Have a Spotify account with access to the <a href="https://developer.spotify.com/dashboard">Spotify Developer Dashboard</a> and accept Spotify's developer terms when creating the app.</li>
+  <li>If your app is in Development Mode, its owner needs Spotify Premium and each connecting Spotify account must be allowlisted; the mode and limits affect who can connect.</li>
+  <li>Have access to the Composio project where you will create the Spotify Auth Config, plus a server-side application that assigns each user a stable, immutable ID.</li>
+  <li>For this guide's read-only identity check, request only <code>user-read-private</code>. Add other scopes only when your product uses the corresponding Spotify actions.</li>
+</ul>
+<p>Spotify's toolkit currently supports a customer-owned OAuth app. Composio-managed OAuth is not listed as available for Spotify, so this guide follows the custom OAuth route. See the <a href="https://docs.composio.dev/toolkits/spotify">Spotify toolkit page</a> for the current method.</p>
+<SetupPlan plan={setupPlan} view="timeline" />
+<p>The timeline uses low-confidence planning ranges for active setup work; it excludes time to obtain account access or a production quota decision.</p>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own Spotify OAuth app</h2>
+<p>Your OAuth app controls the consent branding and requested Spotify scopes. Create one Auth Config in the intended Composio project and reuse it for your application users.</p>
+<ul>
+  <li><a href="#set-up-spotify">Set up Spotify</a></li>
+  <li><a href="#configure-composio">Configure Composio</a></li>
+  <li><a href="#connect-and-verify">Connect and verify</a></li>
+</ul>
+
+<h3 id="set-up-spotify">Set up Spotify</h3>
+<div className="guide-step-list">
+<GuideStep id="spotify-step-1" title="Step 1: Sign in to Spotify for Developers" actor="manual">
+<p>Open the <a href="https://developer.spotify.com/dashboard">Spotify Developer Dashboard</a> and sign in with the Spotify account that will own your app. Use an account you control; a Google login works only when it is linked to that Spotify account. If Spotify says it cannot find an account after you choose Google, select <strong>Log in another way</strong> and enter the email and password for your existing Spotify account. If needed, use Spotify's <a href="https://support.spotify.com/us/article/google-login-help/">Google login help</a> to reset your password or manage login methods. Return to the Developer Dashboard after signing in.</p>
+<Note label="ACCESS REQUIRED:" text="You need a Spotify account with Developer Dashboard access; sign in to an existing account or complete Spotify account setup before creating an app." />
+<GuideImage src="/images/article/spotify/spotify-login.svg" alt="Spotify sign-in page with email, phone, and federated sign-in options" walkthroughTitle="Spotify: Sign in to the developer dashboard" walkthroughStage="provider-setup" />
+</GuideStep>
+
+<GuideStep id="spotify-step-2" title="Step 2: Create a Spotify app" actor="manual">
+<p>In the Developer Dashboard, choose <strong>Create app</strong>. Enter an app name and description, review and accept Spotify's Developer Terms of Service, then create the app. Spotify shows the app overview with its <strong>Client ID</strong>, <strong>Client Secret</strong>, <strong>App Status</strong>, and <strong>Edit Settings</strong> control.</p>
+<p>Copy the Client ID and Client Secret into your approved secret manager or another secure server-side store. Never put the Client Secret in browser or mobile code. Check App Status: new apps start in Development Mode, which requires Premium for the app owner and allows up to five allowlisted Spotify users per app. See <a href="https://developer.spotify.com/documentation/web-api/concepts/apps">Create an app</a> and <a href="https://developer.spotify.com/documentation/web-api/concepts/quota-modes">Spotify quota modes</a>.</p>
+</GuideStep>
+</div>
+<p>You now have the Spotify app credentials. Keep the app overview available while you create the matching Composio configuration.</p>
+
+<h3 id="configure-composio">Configure Composio</h3>
+<div className="guide-step-list">
+<GuideStep id="spotify-step-3" title="Step 3: Create the Spotify Auth Config" actor="agent">
+<p>In the Composio Platform, open the project for this environment, select <strong>Auth Configs</strong>, and choose <strong>Create</strong>. Search for <strong>Spotify</strong>, select the <strong>OAuth 2.0</strong> method, and continue to its credentials form.</p>
+<GuideImage src="/images/article/spotify/composio-auth-configs.svg" alt="Composio project Auth Configs page with the create entry point" walkthroughTitle="Composio: Open Auth Configs" walkthroughStage="composio-configuration" />
+<GuideImage src="/images/article/spotify/composio-search-spotify.svg" alt="Composio toolkit search with Spotify OAuth 2.0 as the result" walkthroughTitle="Composio: Select Spotify OAuth 2.0" walkthroughStage="composio-configuration" />
+<p>Enter the Spotify <strong>Client ID</strong> and <strong>Client Secret</strong> in the matching fields. Copy the <strong>Redirect URI</strong> displayed in this Auth Config; it is the callback you must register in Spotify. The current Platform form showed <code>https://backend.composio.dev/api/v1/auth-apps/add</code>. Composio also documents a v3 callback; use the exact value selected for your Auth Config, and make the same value match on both sides.</p>
+<GuideImage src="/images/article/spotify/composio-spotify-auth-form.svg" alt="Spotify OAuth 2.0 Auth Config form with Client ID, Client Secret, and Redirect URI fields" walkthroughTitle="Composio: Enter Spotify credentials" walkthroughStage="composio-configuration" />
+<p>For the profile verification in this guide, keep <code>user-read-private</code> and remove unrelated defaults. Add a scope only when a feature needs it; changing the Auth Config's scopes does not retroactively change an already granted connection, so have the user authorize again after a scope change. The picker opened with seven defaults in the observed Platform UI; that selection is not the complete official scope inventory.</p>
+<GuideImage src="/images/article/spotify/composio-scope-picker.svg" alt="Composio Spotify scope picker showing the selected default permissions" walkthroughTitle="Composio: Choose Spotify scopes" walkthroughStage="composio-configuration" />
+<p>Save the Auth Config. Copy its <strong>Auth Config ID</strong> from the saved config and keep it in your server-side application configuration; return to this same Composio project when you need to review or update it. For field behavior, see <a href="https://docs.composio.dev/docs/auth-configuration/custom-auth-configs">Composio custom Auth Configs</a>.</p>
+<SetupPlan plan={setupPlan} view="permission-review" />
+</GuideStep>
+</div>
+<p>The Composio project now holds the saved Spotify Auth Config and its ID. Use the callback you copied from that config in the Spotify app settings next.</p>
+
+<h3 id="finish-spotify-setup">Register Spotify settings</h3>
+<div className="guide-step-list">
+
+<GuideStep id="spotify-step-4" title="Step 4: Register the Composio callback in Spotify" actor="agent">
+<p>Return to the Spotify app overview, choose <strong>Edit Settings</strong>, and add the exact Redirect URI you copied from the Composio Auth Config under <strong>Redirect URIs</strong>. Save the Spotify settings. Spotify requires an exact match; HTTPS is required except for IP-literal loopback addresses, and <code>localhost</code> is not accepted. See <a href="https://developer.spotify.com/documentation/web-api/concepts/redirect_uri">Spotify redirect URI requirements</a>.</p>
+<p>When Spotify saves this value, the provider app and the saved Composio Auth Config share the same callback.</p>
+</GuideStep>
+
+<GuideStep id="spotify-step-5" title="Step 5: Allowlist the Spotify user" actor="manual">
+<p>For a Development Mode app, open the app's <strong>Settings</strong>, choose <strong>Users Management</strong>, then select <strong>Add new user</strong>. Enter the name and Spotify email for the account that will authorize, then invite that user to install and use the app. Skip this step if the app is already in Extended Quota Mode.</p>
+<p>A user can sometimes sign in without being allowlisted, but Spotify says API requests for that user and app then fail with <code>403</code>. Check the app's current mode and allowlist in Spotify's <a href="https://developer.spotify.com/documentation/web-api/concepts/quota-modes">quota mode instructions</a>.</p>
+</GuideStep>
+</div>
+<p>Your Spotify app now has the Composio callback, and Development Mode users are allowlisted when that restriction applies. Continue in your application with the saved Composio project and Auth Config ID.</p>
+
+<h3 id="connect-and-verify">Connect and verify</h3>
+<div className="guide-step-list">
+<GuideStep id="spotify-step-6" title="Step 6: Start Spotify authorization for an application user" actor="agent">
+<p>On your server, use the saved Auth Config ID and the stable ID your application assigns to the user. Start the custom OAuth connection and return the resulting <code>redirectUrl</code> to that user through your application.</p>
+<CodeBlock code={`const authConfigId = process.env.COMPOSIO_SPOTIFY_AUTH_CONFIG_ID!;
+const userId = currentUser.id; // Use an immutable application ID.
+
+const connectionRequest = await composio.connectedAccounts.initiate(
+  userId,
+  authConfigId,
+);
+
+return { redirectUrl: connectionRequest.redirectUrl };`} />
+<p>Keep the Composio API key on the server. The project and saved Auth Config determine the Spotify app; the application user ID keeps this connection separate from other users. Composio documents <code>initiate()</code> for custom OAuth configs; its managed OAuth migration does not apply to this Spotify route. See <a href="https://docs.composio.dev/docs/tools-direct/authenticating-tools">Connect an account with the Composio SDK</a>.</p>
+</GuideStep>
+
+<GuideStep id="spotify-step-7" title="Step 7: Authorize the Spotify account" actor="manual">
+<p>Open the authorization URL in your application. The Spotify account owner signs in, checks the app name and requested scopes on Spotify's consent screen, and approves only if they recognize the app and agree to the access. For Development Mode, the Spotify account must be on the app's allowlist. The connection receives only the scopes the person grants.</p>
+<p>If Spotify reports an unapproved app user, have the app owner add that Spotify account in <strong>Users Management</strong>, then restart authorization.</p>
+</GuideStep>
+
+<GuideStep id="spotify-step-8" title="Step 8: Verify the Spotify connection" actor="agent">
+<p>After authorization, open Composio's <strong>Connected Accounts</strong> and find the Spotify account for the same application user and Auth Config ID. Confirm its status is <strong>ACTIVE</strong>, then carry its connected-account ID into Spotify's read-only <strong>Get Current User's Profile</strong> action, <code>SPOTIFY_GET_CURRENT_USER_S_PROFILE</code>. This check uses <code>user-read-private</code>; it does not need the separate <code>user-read-email</code> scope.</p>
+<CodeBlock code={`const profile = await composio.tools.execute(
+  "SPOTIFY_GET_CURRENT_USER_S_PROFILE",
+  {
+    userId,
+    connectedAccountId,
+    version: "<current-tool-version>",
+    arguments: {},
+  },
+);
+
+const spotifyAccountId = profile.data.account_id;`} />
+<p>Replace the version placeholder with the current version shown for this tool in Composio. Spotify's <code>account_id</code> is the stable, public, pseudoanonymous identifier for account linking; compare it with the expected account ID if you already have one. On first-time linking, it identifies the account that approved the connection. A successful Connect Link alone does not prove the API action works; use this read-only result and inspect the Composio log if it fails. Sources: <a href="https://developer.spotify.com/documentation/web-api/reference/get-current-users-profile">Spotify profile endpoint</a>, <a href="https://developer.spotify.com/documentation/web-api/references/changes/may-2026">Spotify account_id change</a>, <a href="https://docs.composio.dev/reference/sdk-reference/typescript/tools">Composio TypeScript tool execution</a>, and <a href="https://docs.composio.dev/docs/production-readiness">Composio production checks</a>.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+  <li><strong>Check Spotify access before launch.</strong> Development Mode is for apps under construction or single-account use; it requires Premium for the app owner and limits each app to five allowlisted users. Spotify currently accepts new Extended Quota applications from organizations, with criteria including an established legal entity, a launched service, at least 250,000 monthly active users, availability in key markets, commercial viability, and compliance with its terms. Confirm the app's <strong>App Status</strong> and review the <a href="https://developer.spotify.com/documentation/web-api/concepts/quota-modes">current quota requirements</a> before onboarding customers.</li>
+  <li><strong>Keep environments and identities isolated.</strong> Use stable application user IDs, separate Composio projects when environments must not share connected accounts or Auth Configs, and store project API keys in a server-side secret manager. See <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a>.</li>
+  <li><strong>Test reconnect and tenant boundaries.</strong> Check both first-time and returning-user flows, confirm another user cannot use the connection, and define how your application handles missing or expired authorization.</li>
+  <li><strong>Limit tool authority.</strong> Restrict the tools available to the feature, and require user confirmation before any destructive or externally visible action. Request new Spotify scopes only when the product needs the added data or action.</li>
+</ul>
+</section>
