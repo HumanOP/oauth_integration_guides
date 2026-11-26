@@ -11,6 +11,10 @@ export function isWalkthroughStage(value) {
   return walkthroughStages.has(value);
 }
 
+export function isWalkthroughImage(image) {
+  return image.sourceKind === 'capture' && !image.secondary && image.stage !== 'navigation';
+}
+
 function hasCompleteCoverage(images, route) {
   const stages = new Set(images.map(image => image.stage));
   return (route?.requiresProviderSetup === false || stages.has('provider-setup')) &&
@@ -98,7 +102,6 @@ export async function buildWalkthrough(packageDir) {
   const guidePath = path.join(packageDir, 'guide.mdx');
   const source = await readFile(guidePath, 'utf8');
   const { frontmatter, body, guide, openingEnd, importEnd } = inspectAuthoredGuideLayout(source);
-  if (importEnd === undefined) throw new Error('Cannot build walkthrough: guide has no component imports');
 
   const plan = readSetupPlan(source) ?? {};
 
@@ -115,22 +118,30 @@ export async function buildWalkthrough(packageDir) {
       throw Error('GuideImage walkthroughStage must name a supported stage');
     }
   }
-  if (!images.length) throw new Error('Cannot build walkthrough: the guide has no GuideImage screenshots');
-
-  const { label, markup } = renderWalkthrough(images.filter(image => image.sourceKind !== 'external' && !image.secondary && image.stage !== 'navigation'),
-    plan, frontmatter.title || 'Guide');
-  frontmatter.toc.unshift({ id: walkthroughId, label });
-  const header = `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`;
-  const playerImport = '\nimport InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"\n';
+  const visualImages = images.filter(isWalkthroughImage);
+  const player = visualImages.some(image => image.path !== 'shared')
+    ? renderWalkthrough(visualImages, plan, frontmatter.title || 'Guide')
+    : null;
+  if (player && importEnd === undefined) throw new Error('Cannot build walkthrough: guide has no component imports');
+  if (player) frontmatter.toc.unshift({ id: walkthroughId, label: player.label });
+  const header = player
+    ? `---\n${YAML.stringify(frontmatter).trimEnd()}\n---\n`
+    : source.slice(0, source.length - body.length);
+  const playerImport = player
+    ? '\nimport InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"\n'
+    : '';
   const outline = steps.length ? '\nexport const sectionOutline = true;\n' : '';
-  await writeFile(guidePath, [
-    header,
-    body.slice(0, importEnd),
-    playerImport,
-    outline,
-    body.slice(importEnd, openingEnd),
-    `\n\n${markup}\n`,
-    body.slice(openingEnd),
-  ].join(''));
+  const metadataEnd = importEnd ?? 0;
+  if (player || outline) {
+    await writeFile(guidePath, [
+      header,
+      body.slice(0, metadataEnd),
+      playerImport,
+      outline,
+      body.slice(metadataEnd, openingEnd),
+      player ? `\n\n${player.markup}\n` : '',
+      body.slice(openingEnd),
+    ].join(''));
+  }
   return { screenshotCount: images.length, primaryPathCount: plan.paths?.length ?? 0 };
 }

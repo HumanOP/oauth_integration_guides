@@ -5,9 +5,37 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { captureStep, captureStepTool } from '../../packages/screenshot-capture-system/capture-step.js';
 
 export const browserSessionFilename = '.playwright-mcp-session.json';
+export const browserActivityFilename = '.playwright-browser-activity';
 export const noSavedBrowserSession = Symbol('no saved browser session');
 const protocolVersion = '2025-03-26';
 const hiddenTools = new Set(['browser_run_code', 'browser_run_code_unsafe', captureStepTool.name]);
+
+async function readSavedSession(workspace) {
+  const file = path.join(workspace, browserSessionFilename);
+  try {
+    const info = await lstat(file);
+    if (!info.isFile()) throw Error('Invalid Playwright session file.');
+    return JSON.parse(await readFile(file, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  }
+}
+
+export async function browserWasNeverUsed(workspace) {
+  try {
+    await lstat(path.join(workspace, browserActivityFilename));
+    return false;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const saved = await readSavedSession(workspace);
+  // Older sessions did not record tool dispatch separately from discovery.
+  return saved === undefined || (
+    saved?.tracksBrowserActivity === true && typeof saved.id === 'string' &&
+    typeof saved.version === 'string' && typeof saved.endpoint === 'string'
+  );
+}
 
 export function captureThreadConfig(workspace, endpoint) {
   return {
@@ -26,7 +54,9 @@ export function captureThreadConfig(workspace, endpoint) {
 // reach the same browser instead of opening a fresh one on the shared profile.
 export function playwrightClient(endpoint, workspace, request = fetch, { savedSessionOnly = false } = {}) {
   const stateFile = path.join(workspace, browserSessionFilename);
+  const activityFile = path.join(workspace, browserActivityFilename);
   let state;
+  let activityRecorded = false;
   let nextId = 0;
   async function send(method, params, { notify = false, session = state } = {}) {
     const id = ++nextId;
@@ -73,14 +103,9 @@ export function playwrightClient(endpoint, workspace, request = fetch, { savedSe
 
   async function connect() {
     if (state) return;
-    let saved;
-    try {
-      const info = await lstat(stateFile);
-      if (!info.isFile() || info.isSymbolicLink()) throw Error('Invalid Playwright session file.');
-      saved = JSON.parse(await readFile(stateFile, 'utf8'));
-    } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    if (saved) {
-      if (typeof saved.id !== 'string' || typeof saved.version !== 'string' || saved.endpoint !== endpoint) {
+    const saved = await readSavedSession(workspace);
+    if (saved !== undefined) {
+      if (typeof saved?.id !== 'string' || typeof saved.version !== 'string' || saved.endpoint !== endpoint) {
         throw Error('Invalid saved Playwright session for this guide job.');
       }
       state = saved;
@@ -93,7 +118,7 @@ export function playwrightClient(endpoint, workspace, request = fetch, { savedSe
     if (!initial.sessionId || typeof initial.result?.protocolVersion !== 'string') {
       throw Error('Playwright MCP must support an HTTP session for guide capture.');
     }
-    const created = { id: initial.sessionId, version: initial.result.protocolVersion, endpoint };
+    const created = { id: initial.sessionId, version: initial.result.protocolVersion, endpoint, tracksBrowserActivity: true };
     await send('notifications/initialized', {}, { notify: true, session: created });
     await writeFile(stateFile, JSON.stringify(created), { flag: 'wx', mode: 0o600 });
     state = created;
@@ -102,6 +127,13 @@ export function playwrightClient(endpoint, workspace, request = fetch, { savedSe
   return async (method, params) => {
     await connect();
     if (!state) return noSavedBrowserSession;
+    if (method === 'tools/call' && !activityRecorded) {
+      // Record before forwarding: even a failed or interrupted call may open the browser.
+      await writeFile(activityFile, '', { flag: 'wx', mode: 0o600 }).catch(error => {
+        if (error.code !== 'EEXIST') throw error;
+      });
+      activityRecorded = true;
+    }
     return (await send(method, params)).result;
   };
 }

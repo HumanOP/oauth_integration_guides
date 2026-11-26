@@ -72,11 +72,17 @@ export async function readCaptureManifest(manifestPath) {
 }
 
 /** Validate the screenshot-v1 format; guide/job limits belong to the caller. */
-export function validateCaptureManifest(manifest) {
-  const fail = message => { throw new CaptureError(message, { code: 'INVALID_CAPTURE_MANIFEST' }); };
-  if (!manifest || manifest.schema_version !== 1 || manifest.viewport?.width !== viewport.width ||
-      manifest.viewport?.height !== viewport.height || !Array.isArray(manifest.captures) || !manifest.captures.length) {
-    fail('Screenshot capture manifest must use schema version 1, a 1600x900 viewport, and at least one capture.');
+export function validateCaptureManifest(manifest, { allowEmpty = false } = {}) {
+  const fail = (message, field) => {
+    const code = 'INVALID_CAPTURE_MANIFEST';
+    throw new CaptureError(message, { code, issues: field ? [{ rule: code, target: field, expected: message }] : undefined });
+  };
+  if (manifest?.schema_version !== 1) fail('Set schema_version to 1.', 'schema_version');
+  if (manifest.viewport?.width !== viewport.width || manifest.viewport?.height !== viewport.height) {
+    fail('Set the viewport to 1600×900.', 'viewport');
+  }
+  if (!Array.isArray(manifest.captures) || (!allowEmpty && !manifest.captures.length)) {
+    fail(allowEmpty ? 'Set captures to an array.' : 'Set captures to an array with at least one capture.', 'captures');
   }
   const paths = new Set();
   for (const item of manifest.captures) {

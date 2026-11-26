@@ -44,13 +44,15 @@ function publicSource(value) {
 }
 
 /**
- * Validate relationships, then retain only enumerated outcomes and ordinals.
+ * Validate relationships and report enumerated outcomes, ordinals, and sourced step IDs.
  * Panel labels, browser observations and source URLs stay in the job workspace.
  */
 export async function assessResearchCoverage(workspace, source) {
   const issues = [];
+  const noUiSteps = [];
+  const documentedSteps = [];
   const counts = { observed: 0, documented: 0, blocked: 0, outOfScope: 0, captured: 0 };
-  const report = () => ({ version: 1, requiresReview: issues.length > 0, counts, issues });
+  const report = () => ({ version: 1, requiresReview: issues.length > 0, counts, issues, noUiSteps, documentedSteps });
   const issue = (code, route, state, stage, reason) => issues.push({
     code,
     ...(route !== undefined && { route }),
@@ -88,6 +90,11 @@ export async function assessResearchCoverage(workspace, source) {
 
     const written = steps.filter(step => step.sectionId === plan.link.href.slice(1));
     const matchedSteps = new Set(), verifiedStages = new Set(), seenStates = new Set(), seenAssets = new Set();
+    const routeNoUiSteps = new Set();
+    const routeUiSteps = new Set();
+    const routeDocumentedSteps = new Set();
+    const documentedStates = new Set();
+    const unsourcedStates = [];
     for (const [index, record] of records.entries()) {
       const state = index + 1;
       const stage = stages.includes(record?.stage) ? record.stage : undefined;
@@ -117,6 +124,7 @@ export async function assessResearchCoverage(workspace, source) {
       }
       matchedSteps.add(step.id);
       counts[outcome]++;
+      if (reason !== 'no-ui' || asset !== undefined) routeUiSteps.add(step.id);
       if (asset !== undefined) {
         if (typeof asset !== 'string' || !guideSvgFilenamePattern.test(asset)) {
           issue('EVIDENCE_ASSET_FILENAME_INVALID', route, state, stage, 'expected-bare-svg-filename-max-255');
@@ -141,13 +149,33 @@ export async function assessResearchCoverage(workspace, source) {
           issue('EVIDENCE_SOURCE_URL_INVALID', route, state, stage, 'expected-public-https-documentation');
           continue;
         }
+        routeNoUiSteps.add(step.id);
+      } else if (outcome === 'documented' && reason !== 'no-ui' && reason !== 'out-of-scope') {
+        if (!publicSource(source)) {
+          issue('EVIDENCE_SOURCE_URL_INVALID', route, state, stage, 'expected-public-https-documentation');
+          continue;
+        }
+        routeDocumentedSteps.add(step.id);
+        documentedStates.add(`${step.id}/${stage}`);
       } else {
-        issue('EVIDENCE_STATE_NEEDS_REVIEW', route, state, stage, reason);
+        unsourcedStates.push({ stepId: step.id, state, stage, reason });
         continue;
       }
       verifiedStages.add(stage);
     }
 
+    const unsupportedSteps = new Set();
+    for (const { stepId, state, stage, reason } of unsourcedStates) {
+      if (documentedStates.has(`${stepId}/${stage}`)) continue;
+      unsupportedSteps.add(stepId);
+      issue('EVIDENCE_STATE_NEEDS_REVIEW', route, state, stage, reason);
+    }
+    for (const stepId of routeDocumentedSteps) {
+      if (!unsupportedSteps.has(stepId)) documentedSteps.push({ routeId: plan.id, stepId });
+    }
+    for (const stepId of routeNoUiSteps) {
+      if (!routeUiSteps.has(stepId)) noUiSteps.push({ routeId: plan.id, stepId });
+    }
     for (const [index, step] of written.entries()) {
       if (!matchedSteps.has(step.id)) issue('EVIDENCE_STEP_MISSING', route, index + 1);
       for (const image of step.screenshots) {

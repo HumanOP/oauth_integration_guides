@@ -88,9 +88,13 @@ research:
         route. For a dashboard test, identify whose connection the dashboard control
         creates. For application onboarding, confirm the supported SDK or API entry
         point, the user and configuration identifiers it accepts, and where to check
-        the resulting connection. When safe, complete a test connection using a
-        job-scoped integration and the assigned test identity with minimum
-        documented scopes. Do not complete a customer connection or consent on a
+        the resulting connection. A live test is optional. When useful and safe,
+        use a job-scoped integration, the assigned test identity, and minimum
+        documented scopes. If a test is unavailable or blocked, use official
+        documentation to give the developer their exact connection and verification
+        actions and the expected result. Describe any prerequisite the developer
+        will face. Claim a successful test only when observed on that route.
+        Do not complete a customer connection or consent on a
         customer's behalf. Explore relevant tabs and nested settings, then
         trace the path back to the saved project/configuration after switching
         products. Follow the current UI from the Platform dashboard rather than
@@ -142,14 +146,17 @@ research:
         only if it can be shown without account details, one-time codes, QR codes,
         or challenge contents. Title and annotate each image for the action it
         actually shows. If live capture cannot show the required screen, apply
-        external_image_fallback and continue authoring. Put a concise reason in that step's setupPlan
-        screenshotBlocker field. Reuse the same text throughout the guide when
+        external_image_fallback and continue authoring. A matched external reference
+        can illustrate the step. If no image qualifies, write the exact action and
+        expected result from official documentation and record the source on the
+        matching documented evidence row. For code-only connection or verification,
+        record sourced no-ui evidence in the handoff. Reuse the same text throughout the guide when
         the blocker and remedy are the same. If a material access requirement
         changes how the reader can proceed, put one <Note label="ACCESS REQUIRED:"
         text="..." /> in the visible default slot of its first affected step.
         State the access needed and the reader's exact
         next action in one short sentence. Access notes are independent of
-        screenshotBlocker: a missing capture alone does not require an access note,
+        image availability: a missing capture alone does not require an access note,
         and a reader-facing access requirement still needs a note when a screenshot
         is available. A note may sit beside a relevant screenshot. Keep ordinary
         sign-in instructions in the numbered step. Keep capture errors,
@@ -207,8 +214,8 @@ research:
            and whether the picture must show the state before or after the action.
            If a step spans several screens, evaluate each missing state separately.
         2. Find a candidate. Search for the product, settings path, and control
-           in official provider or Composio documentation first. Search third-party
-           guides if the official images do not cover that state. Open the source
+           in official provider or Composio documentation first. If needed, use Google
+           Images or another image search to find public guides that show the state. Open the source
            page and inspect the actual image. A search thumbnail, alt text, or
            description alone cannot establish a visual match.
         3. Verify the match. Compare the image with current official instructions
@@ -229,13 +236,15 @@ research:
            controls and state that matched, and any differences. Mark the image
            accepted or rejected and give the reason. Select at most one image per
            state. If none is usable, record the sources checked and why.
-        5. Use the result. Add the selected PNG to the capture manifest with
+        5. Use the result. Save the selected image as a PNG in the job workspace
+           and open that local copy before adding it to the capture manifest with
            kind external, the indexed provenance, and a short callout with no
            element target. Place the GuideImage marked sourceKind external
            beside the instruction it illustrates. Record the local asset
            reference and honor required attribution. Preserve the original live
            evidence outcome without an asset value for that state. External
-           images stay inline, outside the player and live coverage tally. If
+           images satisfy the inline illustration requirement for their matched step
+           and stay outside the player and live coverage tally. If
            no image can be attached, keep the index entry and use sourced
            written instructions with the exact control names.
 
@@ -275,7 +284,8 @@ content:
         requiresProviderSetup: false only when the selected route needs no provider
         setup; otherwise omit it or set it true. After annotation, the backend builds
         the visual player from these stage declarations immediately after the opening
-        paragraph and prepends its TOC entry. Leave the player and its TOC entry to
+        paragraph and prepends its TOC entry when usable route-specific captures
+        exist. Leave the player and its TOC entry to
         the backend. Give every timed route with usable route-specific screenshots
         a branch in the player. When the route has no usable route-specific
         screenshots, set walkthrough to written-only on its setupPlan path.
@@ -285,8 +295,9 @@ content:
         that a route has no usable screenshots. Shared and navigation images
         do not supply a route-specific visual branch. Keep a written-only route's
         timeline row and link to the written steps from the multi-route chooser.
-        At least one primary route must have a usable visual branch. If none
-        does after the capture fallback, preserve the draft and report the gap.
+        If no primary route has a usable visual branch after the capture fallback,
+        keep the written setup, timeline, and any valid inline images. The backend
+        omits the player and its TOC entry.
         Written-only routes still require evidence handoffs. Required evidence gaps enter the repair loop. If checks still fail,
         the job ends with its local diagnostics before the worker creates or
         pushes a branch.

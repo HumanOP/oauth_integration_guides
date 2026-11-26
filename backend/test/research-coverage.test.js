@@ -47,6 +47,7 @@ test('coverage accepts route-matched screenshots and sourced application-code ac
   await withEvidence(handoff(), report => {
     assert.equal(report.requiresReview, false);
     assert.deepEqual(report.counts, { observed: 5, documented: 1, blocked: 0, outOfScope: 0, captured: 5 });
+    assert.deepEqual(report.noUiSteps, [{ routeId: 'oauth', stepId: 'connection' }]);
   });
 });
 
@@ -97,8 +98,43 @@ test('no-ui evidence accepts public documentation query parameters and rejects c
   connection.source += '&access_token=private-value';
   await withEvidence(evidence, report => {
     assert.ok(report.issues.some(issue => issue.code === 'EVIDENCE_SOURCE_URL_INVALID'));
+    assert.deepEqual(report.noUiSteps, []);
     assert.doesNotMatch(JSON.stringify(report), /private-value/);
   });
+});
+
+test('a code action does not waive a screenshot for a UI state in the same step', async () => {
+  const evidence = handoff();
+  const states = evidence.routes[0].states;
+  const connection = states.find(state => state.stage === 'connection');
+  states.push({ ...connection, id: 'connection-ui', outcome: 'blocked', reason: 'capture-failed' });
+  await withEvidence(evidence, report => {
+    assert.deepEqual(report.noUiSteps, []);
+    assert.ok(report.issues.some(issue => issue.reason === 'capture-failed'));
+  });
+});
+
+test('sourced directions cover an untested connection and verification on the same route', async () => {
+  const evidence = handoff();
+  const states = evidence.routes[0].states;
+  const verification = states.find(state => state.stage === 'verification');
+  Object.assign(verification, { outcome: 'documented', asset: undefined, source: 'https://docs.example.org/verify' });
+  states.push({ ...verification, id: 'verification-blocker', outcome: 'blocked', source: undefined,
+    reason: 'confirmed-access-gate', result: 'The assigned test account lacks access.' });
+  const guide = source.replace(/<GuideImage [^>]*verification\.svg[^>]*\/>/, 'Check the connection status for the application user.');
+
+  await withEvidence(evidence, report => {
+    assert.equal(report.requiresReview, false);
+    assert.deepEqual(report.documentedSteps, [{ routeId: 'oauth', stepId: 'verification' }]);
+    assert.equal(report.counts.captured, 4);
+    assert.equal(report.counts.blocked, 1);
+  }, guide);
+  delete verification.source;
+  await withEvidence(evidence, report => {
+    assert.equal(report.requiresReview, true);
+    assert.deepEqual(report.documentedSteps, []);
+    assert.ok(report.issues.some(issue => issue.code === 'EVIDENCE_STAGE_UNVERIFIED' && issue.stage === 'verification'));
+  }, guide);
 });
 
 test('evidence accepts matching SVG filenames up to 255 characters and diagnoses invalid asset names', async () => {
@@ -120,7 +156,7 @@ test('evidence accepts matching SVG filenames up to 255 characters and diagnoses
   }
 });
 
-test('a written-only route retains its evidence and flags gaps for human review', async () => {
+test('a written-only route with unsupported actions fails local coverage checks', async () => {
   const secondary = {
     id: 'managed', link: { href: '#managed' }, steps: [],
     walkthrough: 'written-only', requiresProviderSetup: false,

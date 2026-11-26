@@ -3,6 +3,8 @@ import path from 'node:path';
 import { inspectAuthoredGuideLayout } from './guide-layout.js';
 import { renderCandidate as renderPublishedCandidate } from './candidate-render.js';
 import { assessResearchCoverage, researchEvidenceFilename } from './research-coverage.js';
+import { preflightGuideCaptures } from './screenshot-capture.js';
+import { validatePackage } from './validate.js';
 
 export const blockedHandoffFilename = '.guide-blocked.json';
 
@@ -21,7 +23,9 @@ export function requirePublicationCoverage(coverage, workspace) {
     issues: findings.map(({ code, route, state, stage, reason }) => ({
       rule: code,
       target: [route && `route-${route}`, state && `entry-${state}`, stage].filter(Boolean).join('/'),
-      expected: reason ?? 'Resolve the evidence gap using verified research.',
+      expected: code === 'EVIDENCE_STATE_NEEDS_REVIEW'
+        ? 'Document the developer action and expected result from an official source, or capture the relevant state.'
+        : reason ?? 'Resolve the evidence gap using verified research.',
     })),
   });
 }
@@ -66,6 +70,69 @@ function safeTarget(value) {
   return value;
 }
 
+export async function preflightCandidate(workspace, slug, authored, { assessCoverage, onAuthored }) {
+  const guide = path.join(workspace, 'output', slug, 'guide.mdx');
+  const manifest = path.join(workspace, '.capture-manifest.json');
+  const failures = [];
+  let coverage;
+  try {
+    inspectAuthoredGuideLayout(authored);
+  } catch (error) {
+    if (!error.correctable) throw error;
+    failures.push(Object.assign(error, { stage: 'authored-layout', file: guide }));
+  }
+  if (!failures.length) await onAuthored(authored);
+
+  let checked;
+  try {
+    checked = await validatePackage(path.dirname(guide), slug, {
+      authoredOnly: true,
+      resolveEvidence: async () => {
+        coverage = await assessCoverage(workspace, authored);
+        return coverage;
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    if (!failures.some(failure => failure.stage === 'authored-layout')) {
+      failures.push(candidateError(error.message, { code: 'INVALID_GUIDE_FRONTMATTER', stage: 'authored-layout', file: guide }));
+    }
+  }
+  if (checked && !checked.ok) {
+    failures.push(candidateError(`Validation failed: ${checked.errors.join('; ')}`, {
+      code: 'INVALID_CANDIDATE', stage: 'validation', file: guide, issues: checked.issues,
+    }));
+  }
+
+  const canMap = checked && !checked.issues.some(({rule}) =>
+    ['INVALID_GUIDE_MDX', 'INVALID_SETUP_PLAN', 'SETUP_PLAN_SCHEMA'].includes(rule));
+  try {
+    const issues = await preflightGuideCaptures(workspace, slug, authored, { checkMappings: canMap === true });
+    if (issues.length) throw candidateError('Fix the missing or invalid capture inputs.', {
+      issues, file: manifest, code: 'INVALID_CAPTURE_INPUTS',
+    });
+  } catch (error) {
+    if (!error.correctable) throw error;
+    failures.push(Object.assign(error, { stage: 'screenshots', file: error.file || manifest }));
+  }
+  if (canMap) {
+    coverage ??= await assessCoverage(workspace, authored);
+    try { requirePublicationCoverage(coverage, workspace); }
+    catch (error) { failures.push(error); }
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) {
+    throw candidateError(failures.map(error => `${error.stage}: ${error.message}`).join('\n'), {
+      stage: 'preflight', code: 'CANDIDATE_PREFLIGHT_FAILED',
+      issues: failures.flatMap(error => (error.issues?.length ? error.issues : [{ rule: error.code }]).map(issue => ({
+        stage: error.stage, file: path.relative(workspace, path.resolve(workspace, error.file)),
+        line: error.line, column: error.column, ...issue,
+      }))),
+    });
+  }
+  return coverage;
+}
+
 // Keep diagnostics useful without persisting source snippets or browser contents.
 export async function recordReviewFailure(workspace, error, attempt, report) {
   const relative = error.file && path.relative(workspace, path.resolve(workspace, error.file));
@@ -76,8 +143,8 @@ export async function recordReviewFailure(workspace, error, attempt, report) {
     column: error.column || null, repairAttempts: attempt,
     correctable: error.correctable === true,
   };
-  const issues = [...new Set((error.issues || []).map(({rule, target, expected, entry: tocEntry}) => JSON.stringify({
-    rule, target: safeTarget(target), expected, tocEntry,
+  const issues = [...new Set((error.issues || []).map(({rule, target, expected, entry: tocEntry, stage, file, line, column}) => JSON.stringify({
+    rule, target: safeTarget(target), expected, tocEntry, stage, file: safeTarget(file), line, column,
   })))].map(issue => JSON.parse(issue));
   if (report) {
     const grouped=new Map();
@@ -104,6 +171,7 @@ export async function reviewCandidate(workspace, slug, {
   inspect,
   renderCandidate = renderPublishedCandidate,
   assessCoverage = assessResearchCoverage,
+  preflight,
   onStage = () => {},
   onAuthored = () => {},
 }) {
@@ -120,17 +188,22 @@ export async function reviewCandidate(workspace, slug, {
     if(info.isSymbolicLink()||!info.isFile())throw candidateError('guide.mdx must be a regular file.',{file:guide,code:'INVALID_CANDIDATE_PATH'});
     authored = await readFile(guide, 'utf8');
     onStage(stage);
-    inspectAuthoredGuideLayout(authored);
-    await onAuthored(authored);
+    let coverage;
+    if (preflight) coverage = await preflight(workspace, slug, authored, { assessCoverage, onAuthored });
+    else {
+      inspectAuthoredGuideLayout(authored);
+      await onAuthored(authored);
+    }
     stage = 'screenshots'; onStage(stage);
     await buildCaptures(workspace, slug, { keepIntermediates: true });
     stage = 'walkthrough'; onStage(stage);
     walkthroughStarted = true;
     await makeWalkthrough(path.dirname(guide));
+    stage = 'research-coverage';
+    coverage ??= await assessCoverage(workspace, authored);
     stage = 'validation'; onStage(stage);
-    const checked = await inspect(path.dirname(guide), slug);
+    const checked = await inspect(path.dirname(guide), slug, coverage);
     stage = 'research-coverage'; onStage(stage);
-    const coverage = await assessCoverage(workspace, authored);
     requirePublicationCoverage(coverage, workspace);
     stage = 'astro-render'; onStage(stage);
     await renderCandidate(workspace, slug, checked);

@@ -1,6 +1,6 @@
 import { readFile, readdir, rm, lstat } from 'node:fs/promises';
 import path from 'node:path';
-import { buildCaptures, readCaptureManifest, validateCaptureManifest } from '../../packages/screenshot-capture-system/index.js';
+import { buildCaptures, preflightCaptures, readCaptureManifest, validateCaptureManifest } from '../../packages/screenshot-capture-system/index.js';
 import { candidateError } from './candidate-review.js';
 import { readGuideSteps, readSetupPlan } from './guide-layout.js';
 import { readResearchEvidence } from './research-coverage.js';
@@ -8,10 +8,13 @@ import { readResearchEvidence } from './research-coverage.js';
 const manifestName = '.capture-manifest.json';
 export const guideSvgFilenamePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,250}\.svg$/;
 const imageReferencePattern = /\/images\/article\/([a-z0-9][a-z0-9-]*)\/([a-zA-Z0-9][a-zA-Z0-9._-]*\.svg)/g;
+const referencedImages = (guide, slug) => new Set(
+  [...guide.matchAll(imageReferencePattern)].filter(match => match[1] === slug).map(match => match[2]),
+);
 
 // The package owns capture format validation. This adapter enforces guide-job policy.
-async function selectGuideCaptures(manifest, slug, guide, workspace) {
-  validateCaptureManifest(manifest);
+async function selectGuideCaptures(manifest, slug, guide, workspace, { checkMappings = true } = {}) {
+  validateCaptureManifest(manifest, { allowEmpty: true });
   if (manifest.captures.length > 40) throw Error('Screenshot capture manifest must contain between 1 and 40 captures.');
   const prefix = `output/${slug}/images/`;
   for (const item of manifest.captures) {
@@ -23,14 +26,54 @@ async function selectGuideCaptures(manifest, slug, guide, workspace) {
       throw Error(`Screenshot output must be under ${prefix} with a single SVG filename of at most 255 characters.`);
     }
   }
-  const referenced = new Set([...guide.matchAll(imageReferencePattern)].filter(match => match[1] === slug).map(match => match[2]));
+  const referenced = referencedImages(guide, slug);
   const outputs = new Set(manifest.captures.map(item => item.output.slice(prefix.length)));
-  for (const image of referenced) if (!outputs.has(image)) throw Error(`Guide references an SVG without a capture: ${image}`);
+  const missing = [...referenced].filter(image => !outputs.has(image));
+  if (missing.length) throw candidateError(`Guide references an SVG without a capture: ${missing.join(', ')}`, {
+    code: 'INVALID_CAPTURE_MANIFEST',
+    issues: missing.map(target=>({rule:'CAPTURE_REFERENCE_MISSING',target,expected:'Add the referenced SVG output to captures or remove the image reference.'})),
+  });
   const captures = manifest.captures.filter(item => referenced.has(item.output.slice(prefix.length)));
-  if (captures.some(item => item.kind === 'external') || /\bsourceKind\s*=/.test(guide)) {
+  if (checkMappings && (captures.some(item => item.kind === 'external') || /\bsourceKind\s*=/.test(guide))) {
     await validateExternalMappings(captures, slug, guide, workspace);
   }
   return captures;
+}
+
+async function readGuideCaptures(workspace, slug, guide, options) {
+  const manifestPath = path.join(workspace, manifestName);
+  let manifest;
+  try { manifest = await readCaptureManifest(manifestPath); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    if (referencedImages(guide, slug).size) {
+      throw candidateError('Guide references screenshots, but Codex did not provide a capture manifest.', { file: manifestPath, code: 'MISSING_CAPTURE_MANIFEST' });
+    }
+    return { manifestPath, captures: [] };
+  }
+  try {
+    return { manifestPath, manifest, captures: await selectGuideCaptures(manifest, slug, guide, workspace, options) };
+  } catch (error) {
+    if (error.syscall) throw error;
+    throw candidateError(error.message, { file: error.file || manifestPath, code: error.code || 'INVALID_CAPTURE_MANIFEST', issues: error.issues });
+  }
+}
+
+export async function preflightGuideCaptures(workspace, slug, guide, options) {
+  const { captures } = await readGuideCaptures(workspace, slug, guide, options);
+  const issues = [];
+  for (const capture of captures) {
+    try { await preflightCaptures(workspace, [capture]); }
+    catch (error) {
+      if (!error.correctable) throw error;
+      const expected = capture.kind === 'external'
+        ? 'Place the inspected reference PNG at its screenshot path, or remove the reference and keep sourced directions.'
+        : 'Provide a valid capture record and PNG at the manifest paths.';
+      issues.push({ rule: error.code, target: error.file ? path.relative(workspace, error.file) : capture.output,
+        expected, line: error.line, column: error.column });
+    }
+  }
+  return issues;
 }
 
 async function validateExternalMappings(captures, slug, guide, workspace) {
@@ -88,7 +131,6 @@ export async function buildScreenshotCaptures(workspace, slug, { keepIntermediat
   workspace = path.resolve(workspace);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw Error('Screenshot output slug is invalid.');
   const tempDir = path.join(workspace, '.capture-tmp');
-  const manifestPath = path.join(workspace, manifestName);
   const outputDir = path.join(workspace, 'output', slug);
   const imagesDir = path.join(outputDir, 'images');
   const guidePath = path.join(outputDir, 'guide.mdx');
@@ -104,22 +146,7 @@ export async function buildScreenshotCaptures(workspace, slug, { keepIntermediat
       throw Error('Guide output must use a real directory and guide.mdx file.');
     }
     const guide = await readFile(guidePath, 'utf8');
-    let manifest;
-    try { manifest = await readCaptureManifest(manifestPath); }
-    catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-      if ([...guide.matchAll(imageReferencePattern)].some(match => match[1] === slug)) {
-        throw candidateError('Guide references screenshots, but Codex did not provide a capture manifest.', { file: manifestPath, code: 'MISSING_CAPTURE_MANIFEST' });
-      }
-      await clearCandidateImages(imagesDir);
-      completed = true;
-      return 0;
-    }
-    let captures;
-    try { captures = await selectGuideCaptures(manifest, slug, guide, workspace); }
-    catch (error) {
-      throw candidateError(error.message, { file: error.file || manifestPath, code: error.code || 'INVALID_CAPTURE_MANIFEST', issues: error.issues });
-    }
+    const { manifest, manifestPath, captures } = await readGuideCaptures(workspace, slug, guide);
     await clearCandidateImages(imagesDir);
     if (!captures.length) { completed = true; return 0; }
     const count = await buildCaptures(workspace, manifestPath, { manifest: { ...manifest, captures }, keepIntermediates });
@@ -131,7 +158,7 @@ export async function buildScreenshotCaptures(workspace, slug, { keepIntermediat
     if (!completed && safeOutput) await rm(imagesDir, { recursive: true, force: true });
     if (!keepIntermediates) {
       await rm(tempDir, { recursive: true, force: true });
-      await rm(manifestPath, { force: true });
+      await rm(path.join(workspace, manifestName), { force: true });
     }
   }
 }

@@ -25,6 +25,14 @@ test('a guide without screenshots needs no manifest and clears stale candidate i
   await assert.rejects(access(path.join(workspace,'.capture-tmp')));
 }));
 
+test('an empty manifest is valid only without referenced guide images',async()=>fixture(async workspace=>{
+  await writeManifest(workspace,[]);
+  assert.equal(await buildScreenshotCaptures(workspace,'example',{keepIntermediates:true}),0);
+  await writeFile(path.join(workspace,'output/example/guide.mdx'),'<GuideImage src="/images/article/example/step.svg" />');
+  await assert.rejects(buildScreenshotCaptures(workspace,'example'),error=>
+    error.issues.some(issue=>issue.rule==='CAPTURE_REFERENCE_MISSING'&&issue.target==='step.svg'));
+}));
+
 test('referenced images require a manifest and report a repairable guide error',async()=>fixture(async workspace=>{
   await writeFile(path.join(workspace,'output/example/guide.mdx'),'<GuideImage src="/images/article/example/step.svg" />');
   await assert.rejects(buildScreenshotCaptures(workspace,'example'),error=>error.code==='MISSING_CAPTURE_MANIFEST'&&error.correctable);
