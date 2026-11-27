@@ -10,6 +10,19 @@ const operationLabels = new Map([
   ['fileChange', 'Writing files'],
   ['contextCompaction', 'Compacting context'],
 ]);
+const failureLabels = {
+  profile_busy: 'Browser profile is busy',
+  sign_in_rejected: 'Sign-in was rejected',
+  page_did_not_advance: 'Page did not advance',
+  target_missing: 'Expected control was not found',
+  target_ambiguous: 'More than one control matched',
+  target_not_visible: 'Control was outside the visible page',
+  viewport_mismatch: 'Screenshot viewport size did not match',
+  dns_error: 'DNS lookup failed',
+  connection_error: 'Network connection failed',
+  timeout: 'Tool timed out',
+  tool_error: 'Tool reported a failure',
+};
 
 function phaseLabel(phase) {
   if (phase === 'authoring') return 'Provider and Composio research';
@@ -69,16 +82,13 @@ export function guideTelemetry({ report, now = Date.now }) {
     clearInterval(statusTimer);
     const summary = {
       at: new Date(now()).toISOString(), phase: phaseLabel(phase), durationMs: now() - started,
-      successful, failed, slow, tokens,
+      successful, failed, slow, tokens, captures, captureFailures, lastNetworkError,
       exceptions: [...failures].map(([key, details]) => ({key, ...details})),
     };
     summaries.push(summary);
-    const repeats = summary.exceptions.filter(({count}) => count > 1).map(({key,count})=>`${key} ×${count}`);
-    report('info',summary.phase, [elapsed(summary.durationMs),`${successful} tool calls succeeded`,`${failed} failed`,
-      slow ? `${slow} slow` : '', repeats.length ? `repeated: ${repeats.join(', ')}` : ''].filter(Boolean).join(' · '));
-    if (captures) {
-      report('info','Capture',`${captures-captureFailures} succeeded · ${captureFailures} failed`);
-    }
+    report('info',summary.phase, [`Ended after ${elapsed(summary.durationMs)}`,
+      failed && `${failed} tool failure${failed === 1 ? '' : 's'}`,
+      captures && `${captures-captureFailures}/${captures} screenshots captured`].filter(Boolean).join(' · '));
     phase = undefined;
   }
 
@@ -107,13 +117,12 @@ export function guideTelemetry({ report, now = Date.now }) {
     if (quietWarning) warnedQuiet = true;
     const active = [...starts.values()].at(-1);
     const activity = quiet >= QUIET_WARNING_MS ? `No Codex updates for ${elapsed(quiet)}`
-      : lastActivity === null ? `Waiting for the first Codex update · ${elapsed(quiet)}`
-      : `Last Codex update ${elapsed(quiet)} ago`;
-    report(quietWarning?'warn':'info',phaseLabel(phase),[
-      'Worker active', activity,
-      active && `${active.label} · started ${elapsed(at-active.at)} ago`,
-      `${successful} tool calls succeeded · ${failed} failed`,
-      lastNetworkError && `Last network error: ${lastNetworkError.reason} · ${elapsed(at-lastNetworkError.at)} ago`,
+      : active?.label ? `${active.label} · ${elapsed(at-active.at)}`
+      : lastActivity === null ? 'Waiting for Codex to respond'
+      : 'Codex is active';
+    report(quietWarning?'warn':'status',phaseLabel(phase),[
+      activity, `${elapsed(at-started)} in phase`,
+      quiet >= QUIET_WARNING_MS && active?.label && `Last operation: ${active.label}`,
     ].filter(Boolean).join(' · '));
     return true;
   }
@@ -123,12 +132,13 @@ export function guideTelemetry({ report, now = Date.now }) {
     const item = params?.item;
     if (method === 'item/started' || method === 'item/completed' || method === 'turn/started' ||
         method === 'turn/completed' || /^item\/[^/]+\/(?:delta|progress|outputDelta)$/.test(method ?? '')) {
+      if (warnedQuiet) report('info',phaseLabel(phase),'Codex updates resumed');
       lastActivity = now();
       warnedQuiet = false;
     }
     if (method === 'item/started' && item?.id) {
       const label = item.type==='mcpToolCall' ? toolName(item.tool) : operationLabels.get(item.type);
-      if (label) starts.set(item.id,{at:now(),label});
+      if (label || item.type==='mcpToolCall') starts.set(item.id,{at:now(),label:label==='unknown' ? null : label});
       return;
     }
     if (method === 'thread/tokenUsage/updated') {
@@ -175,7 +185,10 @@ export function guideTelemetry({ report, now = Date.now }) {
       return;
     }
     failures.set(key, {count:1, firstAt:new Date(now()).toISOString(), firstDurationMs:durationMs});
-    report(reason?'warn':'debug',phaseLabel(phase),[`${tool} · ${outcome}`,durationMs === undefined ? '' : elapsed(durationMs)].filter(Boolean).join(' · '));
+    report(reason?'warn':'debug',phaseLabel(phase),[
+      reason ? failureLabels[reason] : 'Slow tool call', tool==='unknown' ? '' : tool,
+      durationMs >= 1000 ? elapsed(durationMs) : '',
+    ].filter(Boolean).join(' · '));
   }
 
   function lines(includeRecent) {

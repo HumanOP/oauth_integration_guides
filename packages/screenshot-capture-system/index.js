@@ -128,9 +128,10 @@ export function validateCaptureManifest(manifest, { allowEmpty = false } = {}) {
           !id(provenance.routeId) || !id(provenance.stepId) || !id(provenance.stateId) ||
           !url(provenance.sourcePageUrl) || !url(provenance.directImageUrl) ||
           !validDate(provenance.retrievedOn) ||
-          typeof provenance.reuseBasis !== 'string' || !provenance.reuseBasis.trim() || provenance.reuseBasis.length > 500 ||
+          (provenance.reuseBasis !== undefined &&
+            (typeof provenance.reuseBasis !== 'string' || !provenance.reuseBasis.trim() || provenance.reuseBasis.length > 500)) ||
           (provenance.attribution !== undefined && (typeof provenance.attribution !== 'string' || provenance.attribution.length > 1000))) {
-        fail('External capture provenance needs valid route, step, state, source/image URLs, retrieval date, and reuse basis.');
+        fail('External capture provenance needs valid route, step, state, source/image URLs, and retrieval date. Optional credit and rights metadata must be valid when supplied.');
       }
       if (Object.keys(provenance).some(key => !['routeId','stepId','stateId','sourcePageUrl','directImageUrl','retrievedOn','reuseBasis','attribution'].includes(key))) fail('External provenance contains unsupported fields.');
     } else if (!annotation || !modes.has(annotation.mode) || (annotation.mode !== 'none' &&

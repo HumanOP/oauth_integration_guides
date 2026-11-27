@@ -150,7 +150,8 @@ export async function assessResearchCoverage(workspace, source) {
           continue;
         }
         routeNoUiSteps.add(step.id);
-      } else if (outcome === 'documented' && reason !== 'no-ui' && reason !== 'out-of-scope') {
+      } else if ((outcome === 'documented' && reason !== 'no-ui' && reason !== 'out-of-scope') ||
+                 (outcome === 'observed' && source !== undefined && ['credential-exposure', 'capture-failed'].includes(reason))) {
         if (!publicSource(source)) {
           issue('EVIDENCE_SOURCE_URL_INVALID', route, state, stage, 'expected-public-https-documentation');
           continue;

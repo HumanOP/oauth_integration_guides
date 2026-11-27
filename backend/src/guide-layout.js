@@ -94,7 +94,9 @@ export function readSetupPlan(source) {
   const declaration = source.match(/(?:export\s+)?const\s+setupPlan\s*=/);
   if (!declaration) return null;
   const start = declaration.index + declaration[0].length;
-  return readLiteral(parseExpressionAt(source, start, { ecmaVersion: 'latest' }));
+  const value = readLiteral(parseExpressionAt(source, start, { ecmaVersion: 'latest' }));
+  if (value === null) throw Error('setupPlan must be an object');
+  return value;
 }
 
 function collectHeadings(tree, plan) {
@@ -132,7 +134,7 @@ export function primaryStageIds(body, plan) {
 }
 
 /** Check the authored structure that walkthrough generation depends on. */
-export function inspectAuthoredGuideLayout(source) {
+export function inspectAuthoredGuideLayout(source, { checkPlanRoutes = true } = {}) {
   const header = source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n/);
   if (!header) throw layoutError('MISSING_GUIDE_FRONTMATTER', 'Add YAML frontmatter before the article.', 1, 1);
 
@@ -176,7 +178,7 @@ export function inspectAuthoredGuideLayout(source) {
 
   const guide = readGuideSteps(tree);
   let plan;
-  try { plan = readSetupPlan(body); }
+  try { plan = checkPlanRoutes ? readSetupPlan(body) : null; }
   catch { throw layoutError('INVALID_SETUP_PLAN', 'Use a literal setupPlan object.', 1, 1); }
   const headings = collectHeadings(tree, plan);
   visit(tree, node => {
@@ -209,11 +211,12 @@ export function inspectAuthoredGuideLayout(source) {
   if (new Set(authoredHeadingIds).size !== authoredHeadingIds.length) {
     throw layoutError('DUPLICATE_GUIDE_HEADING_ID', 'Give each authored heading a distinct ID and update its TOC entry.', 1, 1);
   }
-  const targetById = new Map(headings.filter(heading => heading.eligible).map(heading => [heading.id, heading]));
+  const targetById = new Map(headings.filter(heading => heading.eligible ||
+    (!checkPlanRoutes && heading.isSectionHeading)).map(heading => [heading.id, heading]));
   const tocHeadings = ids.map(id => targetById.get(id));
   const invalidIndex = tocHeadings.findIndex(heading => !heading);
   const missingH2 = authoredHeadings.find(heading => !ids.includes(heading.id));
-  if (guide.steps.length) {
+  if (checkPlanRoutes && guide.steps.length) {
     for (const heading of headings.filter(heading => heading.level === 'h3' && heading.isSectionHeading)) {
       if (!heading.eligible) {
         failAt('INVALID_AUTHORED_TOC', 'Use direct h3 stage headings inside primary method sections.', heading.node, { rule: 'TOC_STAGE_INELIGIBLE', target: heading.id, expected: 'Place the stage heading directly inside its primary method section.' });

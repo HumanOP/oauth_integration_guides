@@ -206,6 +206,7 @@ ${captureManifest}`;
       throw Object.assign(new Error('The worker lease was lost before guide generation began.'),{cleanupPending:true,threadId,activeTurnId});
     }
     if(cleanupOnly){
+      if (!ownsJob()) throw Object.assign(new Error('Job ownership changed before browser cleanup.'),{cleanupPending:true});
       const cleanup=await session.stopAndClose();
       browserClosed=cleanup.browserClosed;turnCompleted=cleanup.turnCompleted;activeTurnId=cleanup.activeTurnId;
       onBrowserClosed(threadId);onTurnCompleted(threadId,activeTurnId);
@@ -312,8 +313,10 @@ export async function processJob(job, deps = {}) {
     db.update(job.id,leaseOwner,{checkpoint:'validated',validation:validationRecord(checked)});
     return checked;
   };
-  const recordBrowserClosed=()=>{try{if (!lost && !leaseIsCurrent()) return; db.update(job.id,leaseOwner,{browser_closed_at:Date.now(),progress:'The browser session is closed.'});}catch {report('warn','Cleanup','Could not record browser-close confirmation.');}};
-  const recordTurnCompleted=(_threadId,turnId)=>{try{if (!lost && !leaseIsCurrent()) return; db.update(job.id,leaseOwner,{active_turn_id:turnId||null,cleanup_turn_completed_at:Date.now()});}catch {report('warn','Cleanup','Could not record turn completion.');}};
+  // An interrupted authoring job may have acquired a cleanup lease in handleLeaseLoss.
+  const canRecordCleanup=()=>lost && job.state!=='cleanup_pending' || leaseIsCurrent();
+  const recordBrowserClosed=()=>{try{if (!canRecordCleanup()) return; db.update(job.id,leaseOwner,{browser_closed_at:Date.now(),progress:'The browser session is closed.'});}catch {report('warn','Cleanup','Could not record browser-close confirmation.');}};
+  const recordTurnCompleted=(_threadId,turnId)=>{try{if (!canRecordCleanup()) return; db.update(job.id,leaseOwner,{active_turn_id:turnId||null,cleanup_turn_completed_at:Date.now()});}catch {report('warn','Cleanup','Could not record turn completion.');}};
   const ensureCleanup=()=>{
     if(cleanupPromise)return cleanupPromise;
     if(!session)return Promise.resolve(null);
@@ -326,6 +329,10 @@ export async function processJob(job, deps = {}) {
   function handleLeaseLoss() {
     if (lost) return;
     lost=true;
+    if (job.state==='cleanup_pending') {
+      report('warn','Recovery','Cleanup lease lost. Keeping the saved browser session available for recovery.');
+      return;
+    }
     try {
       if (db.beginCleanup(job.id,leaseOwner,settings.leaseMs)) {
         report('warn','Recovery','Lease lost. Closing the browser before retrying.');
@@ -344,18 +351,29 @@ export async function processJob(job, deps = {}) {
         return true;
       }
       const current=db.getJob?.(job.id);
+      const cleaning=current?.state==='cleanup_pending';
       if (current?.lease_owner===leaseOwner && current.lease_until!==null && current.lease_until<=now &&
-          ['researching','generating','reviewing','publishing'].includes(current.state)) {
+          (cleaning || ['researching','generating','reviewing','publishing'].includes(current.state))) {
         const sleep=sleepDetector({leaseUntil:current.lease_until,leaseMs:settings.leaseMs,observedAt:now});
-        if (sleep && db.renewExpiredLease(job.id,leaseOwner,current.lease_until,settings.leaseMs)) {
+        if (sleep && db.renewExpiredLease(job.id,leaseOwner,current.lease_until,settings.leaseMs,current.state)) {
           leaseUntil=now+settings.leaseMs;
-          report('info','Recovery',`Lease renewed after macOS sleep · ${Math.round((sleep.wokeAt-sleep.asleepAt)/1000)}s asleep`);
-          wakeCheck=Promise.resolve().then(()=>session?.recheckAfterWake?.()).catch(()=>{
-            report('warn','Recovery','Could not verify the Codex turn after macOS woke.');
-            handleLeaseLoss();
-          });
+          const leaseLabel=cleaning?'Cleanup lease':'Lease';
+          report('info','Recovery',sleep.maintenance
+            ? `${leaseLabel} renewed during macOS maintenance wake.`
+            : `${leaseLabel} renewed after macOS sleep · ${Math.round((sleep.wokeAt-sleep.asleepAt)/1000)}s asleep`);
+          if (!cleaning && !sleep.maintenance) {
+            wakeCheck=Promise.resolve().then(()=>session?.recheckAfterWake?.()).catch(()=>{
+              report('warn','Recovery','Could not verify the Codex turn after macOS woke.');
+              handleLeaseLoss();
+            });
+          }
           return true;
         }
+        if (cleaning) report('warn','Recovery',sleep
+          ? 'Cleanup lease renewal was rejected because the saved lease or job state changed.'
+          : 'Cleanup lease expired without a qualifying macOS wake.');
+      } else if (job.state==='cleanup_pending') {
+        report('warn','Recovery','Cleanup lease renewal was rejected because its owner, expiry, or job state changed.');
       }
     } catch(error) {
       report('error','Recovery','Lease heartbeat failed.');
@@ -401,7 +419,15 @@ export async function processJob(job, deps = {}) {
       report('info','Cleanup','Resuming browser cleanup');
       if (await finishInterruption()) return;
       if(!job.thread_id) throw Object.assign(new Error('This expired job has no saved Codex thread to close its browser session.'),{cleanupPending:true});
-      await runGenerator(job,dir,{cleanupOnly:true,ownsJob,onStart:()=>{},onProgress:message=>{try{db.update(job.id,leaseOwner,{progress:message});}catch{}},onSession:async(value,threadId)=>{session=value;db.update(job.id,leaseOwner,{thread_id:threadId});},onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null})});
+      await runGenerator(job,dir,{
+        cleanupOnly:true,ownsJob:()=>ownsJob()&&leaseIsCurrent(),
+        onProgress:message=>{try{db.update(job.id,leaseOwner,{progress:message});}catch{}},
+        onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId});},
+        onTurnId:async(_threadId,turnId)=>{try{if(leaseIsCurrent())db.update(job.id,leaseOwner,{active_turn_id:turnId});}catch{}},
+        onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,
+        onThreadReleased:()=>db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null}),
+      });
+      await assertLease();
       if(!await finishInterruption()) throw Object.assign(new Error('Browser closure was not durably confirmed; cleanup remains pending.'),{cleanupPending:true});
       return;
     }

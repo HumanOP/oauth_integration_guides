@@ -1,9 +1,11 @@
 version: 1
 purpose: >-
   Write for a developer connecting their own production application or agent to
-  the provider through Composio. Use the existing shared site components.
-  Accuracy and credential safety take priority; explain a blocker instead of
-  implying an untested connection works.
+  the provider through Composio. Help the developer plan launch: explain who can
+  use the integration at each stage, what they must do before release, and how
+  long setup and any external approvals may take. Use the existing guide layout
+  and shared site components. Explain blockers accurately and protect credentials.
+  Describe untested connection results as expected outcomes.
 
 research:
   route_selection: >-
@@ -59,6 +61,18 @@ research:
         consent, connection checks, plan limits, and review or release gates. Use
         https://docs.composio.dev/docs/production-readiness as the reference for
         Composio guidance when researching launch decisions for the route.
+        For each primary route, check what a successful connection enables and
+        whether the intended audience can use it in production. Follow the
+        provider's linked eligibility, review, quota, access, or distribution
+        documentation when those rules affect launch. Identify material
+        differences between testing, limited use, and wider deployment. For
+        each applicable approval, establish who qualifies, what the developer
+        submits, when they can submit it, who can use the integration meanwhile,
+        and what confirms approval. Trace successive approvals in order and
+        research each wait separately. Use timing only for the stage the source
+        describes. If timing is unavailable, keep the required wait and explain
+        the uncertainty. Where no review applies, state what setup or access
+        condition makes the route ready for its intended audience.
     - id: inspect_provider_flow
       instructions: >-
         Use Playwright MCP to inspect the developer portal and attempt the relevant
@@ -216,21 +230,21 @@ research:
         2. Find a candidate. Search for the product, settings path, and control
            in official provider or Composio documentation first. If needed, use Google
            Images or another image search to find public guides that show the state. Open the source
-           page and inspect the actual image. A search thumbnail, alt text, or
-           description alone cannot establish a visual match.
+           page and open the full image. If a transformed URL fails, look for
+           the original image URL on the source page or try a different
+           candidate. Verify the image you can actually open in the workspace.
         3. Verify the match. Compare the image with current official instructions
            for the same setup route. Confirm that it shows the right screen,
            control, and before-or-after state. Check the account role, plan, and
            app type when they change the UI. A different sample app name or theme
            is acceptable when the instructions still apply. Reject an image that
            shows a different action, hides a required control, shows a confusing
-           example value, exposes sensitive data, or lacks a documented basis
-           for reuse. Check whether the reuse terms require attribution or other
-           publication conditions.
+           example value, or exposes sensitive data. Honor any explicit reuse
+           restrictions and credit the source where appropriate.
         4. Index the result. In the External image candidates section of
            research-notes.md, give each evaluated image a stable imageId and
            record routeId, stepId, stateId, sourcePageUrl, directImageUrl,
-           retrievedOn, and reuseBasis. Reference the route ID from setupPlan,
+           retrievedOn, and optional attribution or reuse details. Reference the route ID from setupPlan,
            the written GuideStep ID, and the state ID from .guide-evidence.json.
            Record the official source used to verify the match, the visible
            controls and state that matched, and any differences. Mark the image
@@ -332,10 +346,13 @@ content:
         when they affect getting started. Link to the relevant starting dashboard,
         settings page, or guide step where helpful. State access and plan
         requirements directly and give a practical next action if the reader lacks
-        access. Flag a later restriction here
-        only if it changes whether the reader should start or which route to choose.
+        access. Flag a later restriction here if it changes whether the reader
+        should start, which route to choose, or when the intended audience can
+        use the integration. State what the active setup estimate gets the
+        developer to and show any applicable launch waits separately.
         Explain step-specific requirements at the first action that needs them.
-        Put launch-only details in the optional Production readiness section.
+        Use Production readiness for eligibility details and links to the
+        relevant actions in the setup route.
         Keep the shared timeline under “Estimated setup time” here. When there are
         multiple primary methods, use the shared in-page links to their complete
         procedures. Keep the selector here once and explain when each route fits.
@@ -441,9 +458,11 @@ content:
         in the applicable route, before affected users connect. State its
         condition (for example, public launch), give it a timed active-work item
         there, and put the separate elapsed provider-wait item immediately after
-        it in the timeline. Name
-        the status that confirms readiness and who can proceed while the app is in
-        draft or under review. Use this follow-up section to explain eligibility,
+        it in the timeline. Include conditional approval actions even when a
+        developer can complete a test connection beforehand. Explain what uses
+        remain available if the developer cannot meet the production eligibility
+        criteria. Name the status that confirms readiness and who can proceed
+        while the app is in draft or under review. Use this follow-up section to explain eligibility,
         distinguish requirements from recommendations, link back to the numbered
         route action, and link to release requirements for separate authentication
         methods. For applicable credential and revocation guidance, name the
@@ -474,11 +493,11 @@ content:
       Show provider waits in the timeline legend and bars as elapsed time.
       Prefer provider-published timing, then dated community reports for the same
       review process.
-      Pending submissions provide lower bounds. If evidence is sparse, make
-      a broad low-confidence model estimate and record sources and what sets
-      its bounds. Match the time scale to the evidence and account for the
-      queue and any applicable follow-up. Present the result as planning
-      guidance, never a provider commitment.
+      A pending submission can support a lower bound for the same review stage.
+      Use a low-confidence model estimate only when its bounds are defensible.
+      If they are unavailable, keep the elapsed wait with `unknownEstimate: true`.
+      Match the time scale to the evidence and account for any applicable
+      follow-up. Present the result as planning guidance, never a provider commitment.
     - >-
       Put approval evidence beside the relevant submission or permission choice.
       For permission review timing, prefer provider documentation, then relevant

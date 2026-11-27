@@ -137,6 +137,24 @@ test('sourced directions cover an untested connection and verification on the sa
   }, guide);
 });
 
+test('a sourced observed action with withheld media can support its step on one row', async () => {
+  const evidence = handoff();
+  const config = evidence.routes[0].states.find(state => state.stage === 'composio-configuration');
+  Object.assign(config,{asset:undefined,reason:'credential-exposure',source:'https://docs.example.org/configure'});
+  const guide = source.replace(/<GuideImage [^>]*composio-configuration\.svg[^>]*\/>/, 'Set the credentials from your own app.');
+  await withEvidence(evidence, report => {
+    assert.equal(report.requiresReview,false);
+    assert.deepEqual(report.documentedSteps,[{routeId:'oauth',stepId:config.stepId}]);
+    assert.equal(report.counts.captured,4);
+  },guide);
+  config.source = 'http://docs.example.org/configure';
+  await withEvidence(evidence, report => {
+    assert.equal(report.requiresReview,true);
+    assert.deepEqual(report.documentedSteps,[]);
+    assert.ok(report.issues.some(issue=>issue.code==='EVIDENCE_SOURCE_URL_INVALID'));
+  },guide);
+});
+
 test('evidence accepts matching SVG filenames up to 255 characters and diagnoses invalid asset names', async () => {
   const evidence = handoff();
   const provider = evidence.routes[0].states[0];

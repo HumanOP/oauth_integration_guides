@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { lstat, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { browserSessionFilename, browserWasNeverUsed, createCaptureMcp, noSavedBrowserSession, playwrightClient } from '../src/playwright-capture-mcp.js';
 
 const url = 'http://127.0.0.1:8931/mcp';
@@ -113,5 +114,45 @@ test('checkpoint fallback closes only the saved browser session and never initia
     assert.equal(await browserWasNeverUsed(workspace),false);
     assert.deepEqual(await call('tools/call',params),{content:[]});
     assert.deepEqual(requests,[['old-session','tools/call','browser_close']]);
+  } finally {await rm(workspace,{recursive:true,force:true});}
+});
+
+test('capture masks sensitive elements before returning a PNG and fails when a mask is missing', async () => {
+  const workspace = await mkdtemp(path.join(os.tmpdir(),'capture-redact-'));
+  let matches = 1;
+  let screenshots = 0;
+  const mask = { count: async()=>matches, isVisible: async()=>true };
+  const png = fixturePngHeader();
+  const page = {
+    url: ()=>'https://docs.example.org/form',
+    setViewportSize: async()=>{},
+    locator: selector=>{assert.equal(selector,'#private-value');return mask;},
+    evaluate: async()=>({capture_contract:'screenshot-v1',viewport:{width:1600,height:900},title:'private title',
+      target:{label:'private value'}}),
+    screenshot: async options=>{
+      screenshots++;
+      assert.equal(options.mask[0],mask);
+      assert.equal(options.maskColor,'#151515');
+      return png;
+    },
+  };
+  const client = createCaptureMcp(workspace, async(method,params)=>{
+    if (method==='tools/list') return {tools:[{name:'browser_run_code_unsafe'}]};
+    try {
+      const result = await runInNewContext(params.arguments.code,{URL})(page);
+      return {content:[{type:'text',text:JSON.stringify(result)}]};
+    } catch(error) {return {isError:true,content:[{type:'text',text:`### Error\n${error.message}`}]};}
+  });
+  const capture = step=>client({id:1,method:'tools/call',params:{name:'capture_step',arguments:{step,redactSelectors:['#private-value']}}});
+  try {
+    assert.ok(!(await capture('safe')).result.isError);
+    const record = JSON.parse(await readFile(path.join(workspace,captureFiles('safe').record),'utf8'));
+    assert.equal(record.title,'');
+    assert.equal(record.target.label,'Highlighted control');
+    matches = 0;
+    const failed = await capture('missing');
+    assert.match(failed.result.content[0].text,/CAPTURE_REDACTION_UNAVAILABLE/);
+    assert.equal(screenshots,1);
+    await assert.rejects(lstat(path.join(workspace,captureFiles('missing').screenshot)),{code:'ENOENT'});
   } finally {await rm(workspace,{recursive:true,force:true});}
 });

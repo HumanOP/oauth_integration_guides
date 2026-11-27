@@ -16,6 +16,31 @@ function hasInstructionText(node) {
 const contract=path.join(repo,'packages/guide-contract/v1');
 const guideActors=new Set(['manual','agent','mixed','review']);
 const followUpSections=new Set(['troubleshooting','production-readiness']);
+function setupPlanSchemaIssues(errors) {
+  const issues = [];
+  for (const { instancePath, schemaPath, keyword, params, message } of errors) {
+    // Report the rule that describes the choice, rather than every rejected branch.
+    if (keyword === 'if' || /^#\/(?:\$defs\/step\/)?oneOf\/\d/.test(schemaPath) || /^#\/anyOf\/\d/.test(schemaPath)) continue;
+    const fields = instancePath.split('/').slice(1);
+    if (keyword === 'required') fields.push(params.missingProperty);
+    const target = 'setupPlan' + fields.map(field => /^\d+$/.test(field) ? `[${field}]` : `.${field}`).join('');
+    if (target === 'setupPlan' && keyword === 'additionalProperties' && params.additionalProperty === 'legend') {
+      issues.push({ rule: 'SETUP_LEGEND_OVERRIDE', target: 'setupPlan.legend', expected: 'Omit setupPlan.legend and explain actor requirements in the relevant steps.' });
+      continue;
+    }
+    let expected = message;
+    if (keyword === 'required') expected = 'Add this required field.';
+    // An unknown key can contain arbitrary input. Log its containing object.
+    if (keyword === 'additionalProperties') expected = 'Remove fields that are absent from the schema for this object.';
+    if (keyword === 'enum') expected = `Use one of: ${params.allowedValues.join(', ')}.`;
+    if (keyword === 'const') expected = `Use ${JSON.stringify(params.allowedValue)}.`;
+    if (keyword === 'oneOf') expected = 'Use exactly one of estimate, reviewEstimateRef, or unknownEstimate (true for a provider wait).';
+    if (keyword === 'anyOf') expected = 'Include paths, permissionReview, or both.';
+    if (keyword === 'type' && /^setupPlan\.paths\[\d+\]\.steps\[\d+\]\.number$/.test(target)) expected = 'Use a string step number, such as "1".';
+    issues.push({ rule: 'SETUP_PLAN_SCHEMA', target, expected });
+  }
+  return issues;
+}
 export function validateReviewEstimateLinks(plan) {
   const errors=[];
   const review=plan?.permissionReview;
@@ -204,19 +229,20 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
       if(/<script\b|<foreignObject\b|\bon[a-z]+\s*=|(?:href|xlink:href)="https?:\/\/|url\(\s*['"]?https?:/i.test(svg)) fail(`Unsafe SVG content: ${image}`, 'UNSAFE_IMAGE_CONTENT', 'Use a self-contained SVG without script or remote resources.', image);
     }
   }
-  let setupPlanValue=null;
+  let setupPlanValue=null, setupPlanInvalid=false;
   try { setupPlanValue=readSetupPlan(body); }
-  catch(e) { fail(`Setup plan: ${e.message}`, 'INVALID_SETUP_PLAN', 'Use a literal setupPlan object.', 'setupPlan'); }
+  catch {
+    setupPlanInvalid=true;
+    fail('Use a literal setupPlan object.', 'INVALID_SETUP_PLAN', 'Use a literal setupPlan object.', 'setupPlan');
+  }
   if(setupPlanValue!==null) {
     try {
       const validate=ajv.compile(JSON.parse(await readFile(path.join(contract,'setup-plan.schema.json'),'utf8')));
       if(!validate(setupPlanValue)) {
-        const legendOverride=error=>error.instancePath==='' && error.keyword==='additionalProperties' && error.params.additionalProperty==='legend';
-        if(validate.errors.some(legendOverride)) {
-          fail('Remove setupPlan.legend. The shared timeline supplies the legend labels.', 'SETUP_LEGEND_OVERRIDE', 'Omit setupPlan.legend and explain actor requirements in the relevant steps.', 'setupPlan.legend');
+        setupPlanInvalid=true;
+        for (const { rule, target, expected } of setupPlanSchemaIssues(validate.errors)) {
+          fail(`${target}: ${expected}`, rule, expected, target);
         }
-        const otherErrors=validate.errors.filter(error=>!legendOverride(error));
-        if(otherErrors.length) fail(`Setup plan: ${ajv.errorsText(otherErrors)}`, 'SETUP_PLAN_SCHEMA', 'Match the setup plan schema.', 'setupPlan');
         setupPlanValue=null;
       }
       else {
@@ -231,13 +257,13 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
         }
       }
     } catch(e) {fail(`Setup plan: ${e.message}`);}
-  } else {
-    if(/<SetupPlan\b/.test(source)) failRequirement('SetupPlan requires static setupPlan data');
-    if(structure.steps.length||/className=["']guide-step-section["']/.test(source)) failRequirement('A numbered procedure requires static setupPlan data for its primary timeline');
+  } else if (!setupPlanInvalid && (/<SetupPlan\b/.test(source) || structure.steps.length || /className=["']guide-step-section["']/.test(source))) {
+    setupPlanInvalid=true;
+    fail('The guide requires static setupPlan data.', 'INVALID_SETUP_PLAN', 'Add a literal setupPlan object.', 'setupPlan');
   }
 
   const stageTargets=tocTargets.filter(target=>target?.level===3);
-  if (stageTargets.length) {
+  if (!setupPlanInvalid && stageTargets.length) {
     try {
       const eligibleStages=primaryStageIds(body,setupPlanValue);
       for (const target of stageTargets) {
@@ -290,7 +316,7 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
         'FOLLOW_UP_SECTION_STEP', 'Move numbered setup actions into the applicable route and link to them from the follow-up section.', step.id);
     }
     const primary=primarySections.has(step.sectionId);
-    if (step.variant!==(primary?'primary':'secondary')) {
+    if (!setupPlanInvalid && step.variant!==(primary?'primary':'secondary')) {
       const variant=primary?'primary':'secondary';
       fail(`GuideStep ${step.id} must use the ${variant} variant for route #${step.sectionId}.`, 'STEP_ROUTE_VARIANT',
         `Use the ${variant} layout for these route steps.`, step.id);
