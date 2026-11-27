@@ -139,7 +139,7 @@ def validate_external(item: dict) -> dict:
     try: datetime.date.fromisoformat(retrieved)
     except (TypeError, ValueError): raise ValueError("Invalid external provenance retrievedOn") from None
     reuse = provenance.get("reuseBasis")
-    if not isinstance(reuse, str) or not reuse.strip() or len(reuse) > 500:
+    if "reuseBasis" in provenance and (not isinstance(reuse, str) or not reuse.strip() or len(reuse) > 500):
         raise ValueError("Invalid external provenance reuseBasis")
     attribution = provenance.get("attribution")
     if attribution is not None and (not isinstance(attribution, str) or len(attribution) > 1000):

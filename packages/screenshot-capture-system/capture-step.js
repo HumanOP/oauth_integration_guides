@@ -13,13 +13,18 @@ export const captureStepTool = {
       step: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,63}$' },
       selector: { type: 'string', minLength: 1, maxLength: 500 },
       label: { type: 'string', maxLength: 160 },
+      redactSelectors: {
+        type: 'array', maxItems: 20, uniqueItems: true,
+        items: { type: 'string', minLength: 1, maxLength: 500 },
+        description: 'Selectors for visible sensitive elements to mask in the PNG. Each must match exactly one element.',
+      },
     },
     required: ['step'],
     additionalProperties: false,
   },
 };
 
-function captureCode(selector, label) {
+function captureCode(selector, label, redactSelectors) {
   const evaluate = helper
     .replace(/"__(TARGET_SELECTOR|TARGET_LABEL)__"/g, (_, key) => JSON.stringify(key === 'TARGET_SELECTOR' ? selector : label));
   return `async page => {
@@ -33,8 +38,21 @@ function captureCode(selector, label) {
       await target.scrollIntoViewIfNeeded({ timeout: 5000 });
     }
     const record = await page.evaluate(${JSON.stringify(`(${evaluate})()`)});
-    const png = await page.screenshot({ scale: 'css', timeout: 8000 });
+    const masks = ${JSON.stringify(redactSelectors)}.map(selector => page.locator(selector));
+    const verifyMasks = async () => {
+      for (const mask of masks) {
+        if (await mask.count() !== 1 || !await mask.isVisible()) throw Error('CAPTURE_REDACTION_UNAVAILABLE');
+      }
+    };
+    await verifyMasks();
+    const png = await page.screenshot({ scale: 'css', timeout: 8000, mask: masks, maskColor: '#151515' });
+    await verifyMasks();
     if (page.url() !== url.href) throw Error('Page changed during capture; inspect the current page before retrying.');
+    if (masks.length) {
+      record.title = '';
+      // A measured control label can contain text from the masked element.
+      if (record.target) record.target.label = ${JSON.stringify(label || 'Highlighted control')};
+    }
     record.url = url.origin + url.pathname;
     return { record, png: png.toString('base64') };
   }`;
@@ -80,18 +98,23 @@ async function savePair(workspace, step, record, png) {
 }
 
 export async function captureStep(workspace, args, callPlaywright) {
-  const { step, selector = '', label = '' } = args ?? {};
+  const { step, selector = '', label = '', redactSelectors = [] } = args ?? {};
   if (typeof step !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(step) ||
       typeof selector !== 'string' || selector.length > 500 || !(args?.selector === undefined || selector.trim()) ||
-      typeof label !== 'string' || label.length > 160 || Object.keys(args).some(key => !['step','selector','label'].includes(key))) {
-    throw Error('INVALID_CAPTURE_INPUT: Supply a valid step ID and optional selector and label.');
+      typeof label !== 'string' || label.length > 160 ||
+      !Array.isArray(redactSelectors) || redactSelectors.length > 20 ||
+      new Set(redactSelectors).size !== redactSelectors.length ||
+      redactSelectors.some(value => typeof value !== 'string' || !value.trim() || value.length > 500) ||
+      Object.keys(args).some(key => !['step','selector','label','redactSelectors'].includes(key))) {
+    throw Error('INVALID_CAPTURE_INPUT: Supply a valid step ID and optional target, label and redaction selectors.');
   }
-  const result = await callPlaywright('browser_run_code_unsafe', { code: captureCode(selector, label) });
+  const result = await callPlaywright('browser_run_code_unsafe', { code: captureCode(selector, label, redactSelectors) });
   const entries = result.content ?? [];
   const failure = entries.find(item => item.type === 'text' && item.text?.startsWith('### Error'));
   if (result.isError || failure) {
     const message = (failure?.text ?? '').split('\n')[1] ?? '';
-    const reason = /strict mode|multiple elements/i.test(message) ? 'CAPTURE_TARGET_AMBIGUOUS: Use a unique selector.'
+    const reason = /CAPTURE_REDACTION_UNAVAILABLE/.test(message) ? 'CAPTURE_REDACTION_UNAVAILABLE: Each redaction selector must match one visible element.'
+      : /strict mode|multiple elements/i.test(message) ? 'CAPTURE_TARGET_AMBIGUOUS: Use a unique selector.'
       : /waitFor|scrollIntoViewIfNeeded|not visibly present|found 0/i.test(message) ? 'CAPTURE_TARGET_UNAVAILABLE: Inspect the current page and choose a visible target.'
       : /Page changed during capture/.test(message) ? 'CAPTURE_PAGE_CHANGED: Inspect the current page before retrying.'
       : 'CAPTURE_BROWSER_FAILED: Playwright could not capture the current page.';

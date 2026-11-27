@@ -21,7 +21,15 @@ test('an awake stall, incomplete power log and stale wake cannot renew a lease',
   assert.equal(sleepAcrossLease(powerLog,{...lease,leaseUntil:at('01:14:30')}),null);
 });
 
-test('lease renewal compares the exact expiry and refuses an already-cleaning job', async()=>{
+test('a recent maintenance wake can renew only a lease that expired during the preceding sleep',()=>{
+  const sleepAndDarkWake = powerLog.split('\n').slice(0,2).join('\n');
+  assert.deepEqual(sleepAcrossLease(sleepAndDarkWake,{...lease,observedAt:at('01:29:45')}),
+    {asleepAt:at('01:14:37'),wokeAt:at('01:29:41'),maintenance:true});
+  assert.equal(sleepAcrossLease(sleepAndDarkWake,{...lease,observedAt:at('01:30:25')}),null);
+  assert.equal(sleepAcrossLease(sleepAndDarkWake.split('\n')[1],{...lease,observedAt:at('01:29:45')}),null);
+});
+
+test('lease renewal compares the owner, exact expiry and expected state', async()=>{
   const {Store}=await import('../src/store.js');
   const store=new Store(':memory:');
   try {
@@ -29,13 +37,14 @@ test('lease renewal compares the exact expiry and refuses an already-cleaning jo
     const job=store.claim('owner',120_000);
     const expired=Date.now()-1000;
     store.db.prepare('UPDATE jobs SET lease_until=? WHERE id=?').run(expired,job.id);
-    assert.equal(store.renewExpiredLease(job.id,'another-owner',expired,120_000),false);
-    assert.equal(store.renewExpiredLease(job.id,'owner',expired-1,120_000),false);
-    assert.equal(store.renewExpiredLease(job.id,'owner',expired,120_000),true);
-    assert.equal(store.renewExpiredLease(job.id,'owner',expired,120_000),false);
+    assert.equal(store.renewExpiredLease(job.id,'another-owner',expired,120_000,'researching'),false);
+    assert.equal(store.renewExpiredLease(job.id,'owner',expired-1,120_000,'researching'),false);
+    assert.equal(store.renewExpiredLease(job.id,'owner',expired,120_000,'researching'),true);
+    assert.equal(store.renewExpiredLease(job.id,'owner',expired,120_000,'researching'),false);
     store.beginCleanup(job.id,'owner',120_000);
     store.db.prepare('UPDATE jobs SET lease_until=? WHERE id=?').run(expired,job.id);
-    assert.equal(store.renewExpiredLease(job.id,'owner',expired,120_000),false);
+    assert.equal(store.renewExpiredLease(job.id,'owner',expired,120_000,'researching'),false);
+    assert.equal(store.renewExpiredLease(job.id,'owner',expired,120_000,'cleanup_pending'),true);
   } finally {
     store.db.close();
   }

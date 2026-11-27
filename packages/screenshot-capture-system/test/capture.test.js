@@ -106,6 +106,7 @@ test('external capture builds an aspect-preserving untargeted callout SVG and sa
     assert.ok(shortTextY.every(y => y >= footerY && y < 900));
 
     const longCapture = externalCapture();
+    delete longCapture.provenance.reuseBasis;
     longCapture.output = 'output/demo/images/external-long.svg';
     longCapture.annotation.title = 'Long title '.repeat(45).slice(0, 500);
     longCapture.annotation.text = 'Long attribution note '.repeat(40).slice(0, 500);

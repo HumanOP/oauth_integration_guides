@@ -174,6 +174,62 @@ for (const scenario of ['lid sleep','awake stall','cleanup claimed by another wo
   });
 }
 
+for (const scenario of ['full wake','maintenance wake','unconfirmed close','awake stall','reclaimed by another worker']) {
+  test(`cleanup lease recovery: ${scenario}`,async()=>{
+    const {Store}=await import('../src/store.js');
+    const work=await mkdtemp(path.join(tmpdir(),'worker-cleanup-wake-'));
+    const store=new Store(':memory:');
+    const {id}=store.request({id:'example',slug:'example',name:'Example'}).job;
+    const leaseMs=120_000;
+    store.claim('worker',leaseMs);
+    store.update(id,'worker',{thread_id:'saved-thread'});
+    store.beginCleanup(id,'worker',leaseMs);
+    const job=store.getJob(id);
+    const originalNow=Date.now;
+    const hasWake=scenario!=='awake stall';
+    let detections=0;
+    try {
+      await processJob(job,{
+        store,owner:'worker',config:{work,leaseMs},
+        detectMacSleep:({leaseUntil,observedAt})=>{
+          detections++;
+          return hasWake?{
+            asleepAt:leaseUntil-60_000,wokeAt:observedAt-1_000,maintenance:scenario==='maintenance wake',
+          }:null;
+        },
+        runCodex:async(_job,dir,options)=>{
+          await writeFile(path.join(dir,'research-notes.md'),'Existing research');
+          await options.onSession({
+            recheckAfterWake:()=>assert.fail('Cleanup must not steer the authoring turn'),
+            stopAndClose:()=>assert.fail('Lease loss must not start a second cleanup'),
+          },'saved-thread');
+          Date.now=()=>job.lease_until+2_000;
+          if(scenario==='reclaimed by another worker') store.claim('other-worker',leaseMs);
+          options.onTurnId('saved-thread','cleanup-turn');
+          if(scenario!=='unconfirmed close') options.onBrowserClosed('saved-thread');
+          options.onTurnCompleted('saved-thread','cleanup-turn');
+        },
+      });
+      const result=store.getJob(id);
+      assert.equal(detections,scenario==='reclaimed by another worker'?0:1);
+      if(scenario==='full wake'||scenario==='maintenance wake') {
+        assert.ok(result.browser_closed_at && result.cleanup_turn_completed_at);
+        assert.equal(result.state,'queued');
+      } else {
+        assert.equal(result.state,'cleanup_pending');
+        assert.equal(result.browser_closed_at,null);
+        assert.equal(Boolean(result.cleanup_turn_completed_at),scenario==='unconfirmed close');
+        assert.equal(result.thread_id,'saved-thread');
+        assert.equal(result.lease_owner,scenario==='reclaimed by another worker'?'other-worker':'worker');
+      }
+    } finally {
+      Date.now=originalNow;
+      store.db.close();
+      await rm(work,{recursive:true,force:true});
+    }
+  });
+}
+
 for (const checkpoint of ['research','authored','validated']) {
   test(`same job resumes from a ${checkpoint} checkpoint after verified cleanup`, async()=>{
     const {Store}=await import('../src/store.js');

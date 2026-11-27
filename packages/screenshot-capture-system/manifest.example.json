@@ -39,8 +39,7 @@
         "sourcePageUrl": "https://docs.example.org/setup/redirects",
         "directImageUrl": "https://docs.example.org/images/redirect-editor.png",
         "retrievedOn": "2026-01-01",
-        "reuseBasis": "Example only: documented permission to reproduce this image with attribution.",
-        "attribution": "Example Docs. Used with permission."
+        "attribution": "Example Docs"
       }
     }
   ]

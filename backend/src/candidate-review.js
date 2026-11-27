@@ -65,6 +65,8 @@ async function checkBlockedHandoff(workspace) {
 }
 
 function safeTarget(value) {
+  if (typeof value === 'string' && value.length <= 160 &&
+      /^setupPlan(?:\.[a-zA-Z][a-zA-Z0-9]*|\[\d+\])*$/.test(value)) return value;
   if (typeof value !== 'string' || !/^[a-zA-Z0-9_./#:-]{1,160}$/.test(value)) return undefined;
   if (/https?:|(?:^|[/:])(?:sk[_-]|gh[pousr]_|github_pat_|xox[baprs]-|eyJ)/.test(value)) return undefined;
   return value;
@@ -75,15 +77,8 @@ export async function preflightCandidate(workspace, slug, authored, { assessCove
   const manifest = path.join(workspace, '.capture-manifest.json');
   const failures = [];
   let coverage;
-  try {
-    inspectAuthoredGuideLayout(authored);
-  } catch (error) {
-    if (!error.correctable) throw error;
-    failures.push(Object.assign(error, { stage: 'authored-layout', file: guide }));
-  }
-  if (!failures.length) await onAuthored(authored);
-
   let checked;
+  let frontmatterError;
   try {
     checked = await validatePackage(path.dirname(guide), slug, {
       authoredOnly: true,
@@ -94,18 +89,27 @@ export async function preflightCandidate(workspace, slug, authored, { assessCove
     });
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
-    if (!failures.some(failure => failure.stage === 'authored-layout')) {
-      failures.push(candidateError(error.message, { code: 'INVALID_GUIDE_FRONTMATTER', stage: 'authored-layout', file: guide }));
-    }
+    frontmatterError = error;
   }
+  const invalidPlan = checked?.issues?.some(({rule}) =>
+    ['INVALID_SETUP_PLAN', 'SETUP_PLAN_SCHEMA', 'SETUP_LEGEND_OVERRIDE'].includes(rule));
+  try {
+    inspectAuthoredGuideLayout(authored, { checkPlanRoutes: !invalidPlan });
+  } catch (error) {
+    if (!error.correctable) throw error;
+    failures.push(Object.assign(error, { stage: 'authored-layout', file: guide }));
+  }
+  if (frontmatterError && !failures.length) {
+    failures.push(candidateError(frontmatterError.message, { code: 'INVALID_GUIDE_FRONTMATTER', stage: 'authored-layout', file: guide }));
+  }
+  if (!failures.length && !invalidPlan) await onAuthored(authored);
   if (checked && !checked.ok) {
     failures.push(candidateError(`Validation failed: ${checked.errors.join('; ')}`, {
       code: 'INVALID_CANDIDATE', stage: 'validation', file: guide, issues: checked.issues,
     }));
   }
 
-  const canMap = checked && !checked.issues.some(({rule}) =>
-    ['INVALID_GUIDE_MDX', 'INVALID_SETUP_PLAN', 'SETUP_PLAN_SCHEMA'].includes(rule));
+  const canMap = checked && !invalidPlan && !checked.issues?.some(({rule}) => rule === 'INVALID_GUIDE_MDX');
   try {
     const issues = await preflightGuideCaptures(workspace, slug, authored, { checkMappings: canMap === true });
     if (issues.length) throw candidateError('Fix the missing or invalid capture inputs.', {
