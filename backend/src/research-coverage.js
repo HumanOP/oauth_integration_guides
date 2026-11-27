@@ -27,6 +27,7 @@ export async function readResearchEvidence(workspace) {
 const stages = ['navigation', 'provider-setup', 'composio-configuration', 'permissions', 'provider-review', 'connection', 'verification'];
 const outcomes = ['observed', 'documented', 'blocked', 'out-of-scope'];
 const reasons = ['confirmed-access-gate', 'human-verification', 'capture-failed', 'credential-exposure', 'no-ui', 'out-of-scope'];
+const externalImageOutcomes = ['accepted', 'no-match', 'search-unavailable'];
 const id = value => typeof value === 'string' && value.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 const detail = value => typeof value === 'string' && value.trim().length >= 3 && value.length <= 500 && !/[\r\n]/.test(value);
 const credentialQueryKey = /^(?:(?:access|refresh|id)[_-]?token|token|client[_-]?secret|api[_-]?key|password|session[_-]?id|signature|sig|x-(?:amz|goog)-(?:credential|signature))$/i;
@@ -51,8 +52,9 @@ export async function assessResearchCoverage(workspace, source) {
   const issues = [];
   const noUiSteps = [];
   const documentedSteps = [];
+  const imageFallbacks = [];
   const counts = { observed: 0, documented: 0, blocked: 0, outOfScope: 0, captured: 0 };
-  const report = () => ({ version: 1, requiresReview: issues.length > 0, counts, issues, noUiSteps, documentedSteps });
+  const report = () => ({ version: 1, requiresReview: issues.length > 0, counts, issues, noUiSteps, documentedSteps, imageFallbacks });
   const issue = (code, route, state, stage, reason) => issues.push({
     code,
     ...(route !== undefined && { route }),
@@ -124,6 +126,11 @@ export async function assessResearchCoverage(workspace, source) {
       }
       matchedSteps.add(step.id);
       counts[outcome]++;
+      if (asset === undefined && reason !== 'no-ui' && imageFallbacks.length < 100) {
+        const external = externalImageOutcomes.includes(record.externalImageOutcome)
+          ? record.externalImageOutcome : 'unrecorded';
+        imageFallbacks.push({ route, state, stage, live: reason ?? 'unrecorded', external });
+      }
       if (reason !== 'no-ui' || asset !== undefined) routeUiSteps.add(step.id);
       if (asset !== undefined) {
         if (typeof asset !== 'string' || !guideSvgFilenamePattern.test(asset)) {

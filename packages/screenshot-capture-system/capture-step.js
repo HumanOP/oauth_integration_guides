@@ -11,7 +11,7 @@ export const captureStepTool = {
     type: 'object',
     properties: {
       step: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,63}$' },
-      selector: { type: 'string', minLength: 1, maxLength: 500 },
+      selector: { type: 'string', minLength: 1, maxLength: 500, description: 'Playwright selector matching one visible annotation target.' },
       label: { type: 'string', maxLength: 160 },
       redactSelectors: {
         type: 'array', maxItems: 20, uniqueItems: true,
@@ -32,12 +32,14 @@ function captureCode(selector, label, redactSelectors) {
     if (!['http:', 'https:'].includes(url.protocol)) throw Error('Open the guide page before capturing.');
     await page.setViewportSize({ width: ${width}, height: ${height} });
     const selector = ${JSON.stringify(selector)};
-    if (selector) {
+    const measure = async () => {
+      if (!selector) return page.evaluate(${JSON.stringify(`(${evaluate})()`)});
       const target = page.locator(selector);
       await target.waitFor({ state: 'visible', timeout: 5000 });
       await target.scrollIntoViewIfNeeded({ timeout: 5000 });
-    }
-    const record = await page.evaluate(${JSON.stringify(`(${evaluate})()`)});
+      return target.evaluate(${evaluate}, undefined, { timeout: 5000 });
+    };
+    const record = await measure();
     const masks = ${JSON.stringify(redactSelectors)}.map(selector => page.locator(selector));
     const verifyMasks = async () => {
       for (const mask of masks) {
@@ -110,10 +112,11 @@ export async function captureStep(workspace, args, callPlaywright) {
   }
   const result = await callPlaywright('browser_run_code_unsafe', { code: captureCode(selector, label, redactSelectors) });
   const entries = result.content ?? [];
-  const failure = entries.find(item => item.type === 'text' && item.text?.startsWith('### Error'));
+  const failure = entries.find(item => item.type === 'text' && /^\s*(?:###\s+Error\b|Error:)/i.test(item.text));
   if (result.isError || failure) {
-    const message = (failure?.text ?? '').split('\n')[1] ?? '';
+    const message = (failure?.text ?? entries.find(item => item.type === 'text')?.text ?? '').slice(0, 2000);
     const reason = /CAPTURE_REDACTION_UNAVAILABLE/.test(message) ? 'CAPTURE_REDACTION_UNAVAILABLE: Each redaction selector must match one visible element.'
+      : /Invalid target selector|not a valid selector|error while parsing (?:css )?selector|unknown engine.*selector|unexpected token.*selector/i.test(message) ? 'CAPTURE_TARGET_SELECTOR_INVALID: Choose a valid selector for one visible target.'
       : /strict mode|multiple elements/i.test(message) ? 'CAPTURE_TARGET_AMBIGUOUS: Use a unique selector.'
       : /waitFor|scrollIntoViewIfNeeded|not visibly present|found 0/i.test(message) ? 'CAPTURE_TARGET_UNAVAILABLE: Inspect the current page and choose a visible target.'
       : /Page changed during capture/.test(message) ? 'CAPTURE_PAGE_CHANGED: Inspect the current page before retrying.'

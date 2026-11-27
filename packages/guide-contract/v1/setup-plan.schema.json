@@ -49,7 +49,7 @@
         },
         "sources": { "type": "array", "items": { "type": "string", "format": "uri" } },
         "display": { "type": "string", "minLength": 1, "description": "Optional concise duration label override; does not change width calculation." },
-        "qualifier": { "type": "string", "minLength": 1, "description": "Visible confidence and evidence qualifier for a planning estimate." }
+        "qualifier": { "type": "string", "minLength": 1, "description": "Optional reader-facing qualifier for an estimate. Keep confidence ratings in the confidence field." }
       }
     },
     "path": {
@@ -94,7 +94,7 @@
         "kind": { "enum": ["agent", "manual", "mixed", "provider"], "description": "Agent means an authorized agent can perform the action. Manual means a person must perform it. Mixed means agent and human work form one inseparable action. Provider means an external review or wait." },
         "estimate": { "$ref": "#/$defs/estimate" },
         "reviewEstimateRef": { "type": "string", "minLength": 1 },
-        "unknownEstimate": { "type": "boolean", "const": true, "description": "Use when this provider wait has no defensible duration estimate. The item is unlinked to a permission-derived estimate; its duration is unknown." },
+        "unknownEstimate": { "type": "boolean", "const": true, "description": "Compatibility for existing provider waits with an unknown duration. New guide content uses a sourced range or a reasoned planning range." },
         "dependency": { "type": "string" },
         "parallelizableWith": { "type": "array", "items": { "type": "string" } },
         "appliesWhen": { "type": "string" },
@@ -184,7 +184,7 @@
         },
         "unit": { "enum": ["minute", "hour", "calendar-day", "business-day", "week"] },
         "mode": { "enum": ["active", "elapsed"] },
-        "evidence": { "enum": ["provider-published", "observed", "provider-community-report", "comparable-workflow", "model-estimate"], "description": "Use published provider findings first, then community reports, then a clearly labeled low-confidence model estimate." },
+        "evidence": { "enum": ["provider-published", "observed", "provider-community-report", "comparable-workflow", "model-estimate"], "description": "Use provider findings first, then dated community reports, then a reasoned planning estimate." },
         "confidence": { "enum": ["low", "medium", "high"] },
         "factors": {
           "type": "object",

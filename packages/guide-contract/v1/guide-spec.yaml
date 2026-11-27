@@ -146,7 +146,10 @@ research:
         handoff, such as a provider-specific Google sign-in option, without showing
         account identifiers. Skip generic account choosers, redirects, and loading
         screens that provide no useful orientation. Cover every numbered action with
-        actual UI when accessible. Use multiple ordered images within a step
+        actual UI when accessible. Capture a usable state before closing,
+        leaving, or submitting it. If only the annotation target fails, retry
+        the same screen without an annotation and retain all required masks.
+        Use multiple ordered images within a step
         when one action spans several meaningful screens. Add a numbered step
         only when the reader has a distinct action to complete. Put each image
         beside its matching instruction and apply article_order.walkthrough to
@@ -160,10 +163,15 @@ research:
         only if it can be shown without account details, one-time codes, QR codes,
         or challenge contents. Title and annotate each image for the action it
         actually shows. If live capture cannot show the required screen, apply
-        external_image_fallback and continue authoring. A matched external reference
-        can illustrate the step. If no image qualifies, write the exact action and
+        external_image_fallback for that screen even when the route has other
+        screenshots. Keep capturing reachable states in both products. A matched
+        external reference can illustrate the step. If no image qualifies or
+        image search is unavailable, write the exact action and
         expected result from official documentation and record the source on the
-        matching documented evidence row. For code-only connection or verification,
+        matching documented evidence row. Before handing off a zero-image
+        draft, review the provider and Composio states separately and revisit
+        useful reachable screens that were skipped. Keep capture and search
+        diagnostics in the backend handoff. For code-only connection or verification,
         record sourced no-ui evidence in the handoff. Reuse the same text throughout the guide when
         the blocker and remedy are the same. If a material access requirement
         changes how the reader can proceed, put one <Note label="ACCESS REQUIRED:"
@@ -228,8 +236,9 @@ research:
            and whether the picture must show the state before or after the action.
            If a step spans several screens, evaluate each missing state separately.
         2. Find a candidate. Search for the product, settings path, and control
-           in official provider or Composio documentation first. If needed, use Google
-           Images or another image search to find public guides that show the state. Open the source
+           in official provider or Composio documentation first. If those pages
+           have no usable image, run a targeted Google Images or equivalent search
+           for the same screen before falling back to text. Open the source
            page and open the full image. If a transformed URL fails, look for
            the original image URL on the source page or try a different
            candidate. Verify the image you can actually open in the workspace.
@@ -249,7 +258,11 @@ research:
            Record the official source used to verify the match, the visible
            controls and state that matched, and any differences. Mark the image
            accepted or rejected and give the reason. Select at most one image per
-           state. If none is usable, record the sources checked and why.
+           state. Record the pages and search query checked even if no image was
+           available to evaluate. Record the live blocker in the evidence row's
+           reason and the external result in externalImageOutcome as accepted,
+           no-match, or search-unavailable. Use search-unavailable when the search
+           capability itself cannot be used and explain why in research notes.
         5. Use the result. Save the selected image as a PNG in the job workspace
            and open that local copy before adding it to the capture manifest with
            kind external, the indexed provenance, and a short callout with no
@@ -494,15 +507,20 @@ content:
       Prefer provider-published timing, then dated community reports for the same
       review process.
       A pending submission can support a lower bound for the same review stage.
-      Use a low-confidence model estimate only when its bounds are defensible.
-      If they are unavailable, keep the elapsed wait with `unknownEstimate: true`.
-      Match the time scale to the evidence and account for any applicable
-      follow-up. Present the result as planning guidance, never a provider commitment.
+      If those sources do not supply a usable range, author an elapsed planning
+      estimate. Use a comparable review when available. Otherwise reason from
+      the known review requirements, a straightforward submission for the low
+      bound, and plausible queueing or follow-up for the high bound. Record the
+      assumptions for both bounds in `factors`, use `evidence: "model-estimate"`
+      and `confidence: "low"`, and cite any sources that actually inform the
+      estimate. Use an empty sources list when nothing supports the numeric
+      range. Use a broad rounded range when the evidence is thin. Present it as
+      a planning estimate and keep the confidence label out of reader-facing copy.
     - >-
       Put approval evidence beside the relevant submission or permission choice.
       For permission review timing, prefer provider documentation, then relevant
-      dated community reports, then a clearly labeled low-confidence model
-      estimate. Define `permissionReview.estimateSets` as the canonical ordered
+      dated community reports, then a reasoned model estimate as described above.
+      Define `permissionReview.estimateSets` as the canonical ordered
       permission subset for each evidence-supported, scope-dependent review range;
       add `appliesToPathIds` when the set applies only to particular routes. Point
       the corresponding provider-wait item to that set with `reviewEstimateRef`.
@@ -513,9 +531,9 @@ content:
       scope-independent app review, or when the effect of scope selection remains
       unresolved; state that rationale explicitly beside the wait and in the
       estimate evidence. Keep genuinely independent queues or reviews as separate
-      waits only when evidence establishes they are separate. If no duration can be
-      estimated defensibly, use `unknownEstimate: true`, omit a numeric duration,
-      and say the provider duration is unknown. Use equal bounds for a documented
+      waits only when evidence establishes they are separate. When there is no
+      scope-specific basis, keep one app-wide planning range and leave scope
+      rows without estimates for that wait. Use equal bounds for a documented
       fixed duration. Use different ranges for documented or reasonably inferred
       review tiers, with longer ranges for stricter tiers only when evidence or a
       clearly labeled estimate rationale supports it. An editorial impact score
@@ -547,8 +565,8 @@ content:
       ordered permission subset and route applicability for that wait, and every
       listed permission has an `approvalEstimate` on the comparison's shared model
       and unit. Aggregate the set's ranges without summing them. Keep unavailable
-      and unestimated permissions in the official inventory. If scope applicability
-      or review timing cannot be estimated defensibly, use a direct scope-independent
-      estimate only with an explicit evidence-based rationale; otherwise use
-      `unknownEstimate: true`. Do not imply that unknown or unavailable permissions
-      share a known review. Do not hand-author the shared table.
+      and unestimated permissions in the official inventory. When scope-specific
+      timing cannot be justified, use a direct app-wide estimate and explain its
+      assumptions. Keep the source and review applicability clear, and do not
+      imply that unavailable permissions share a known review. Do not hand-author
+      the shared table.

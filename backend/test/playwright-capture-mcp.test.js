@@ -46,8 +46,8 @@ test('job MCP shares one upstream session across navigation, one-call capture, r
       : '### Error\nError: strict mode violation: selector resolved to 2 elements'}] });
     assert.ok(page);
     const code = params.arguments.code;
-    assert.ok(code.indexOf('scrollIntoViewIfNeeded') < code.indexOf('page.evaluate'));
-    assert.ok(code.indexOf('page.evaluate') < code.indexOf('page.screenshot'));
+    assert.ok(code.indexOf('scrollIntoViewIfNeeded') < code.indexOf('target.evaluate'));
+    assert.ok(code.indexOf('target.evaluate') < code.indexOf('page.screenshot'));
     const record = {capture_contract:'screenshot-v1',viewport:{width:1600,height:900},url:page,target:null};
     const png = fixturePngHeader().toString('base64');
     const message = JSON.stringify({jsonrpc:'2.0',id,result:{content:[{type:'text',text:`### Result\n${JSON.stringify({record,png})}\n### Ran Playwright code\n...`}] }});

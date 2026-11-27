@@ -152,13 +152,13 @@ const paths = (plan.paths ?? []).map((path) => ({
         : review.permissions;
       if (!entries.length || (permissionIds && entries.length !== permissionIds.length)) throw new Error(`Permission review estimate set "${step.reviewEstimateRef}" contains unknown permissions.`);
       estimate = deriveEstimate(model, entries, review.references?.map(({ href }) => href) ?? []);
-      if (model.evidence === 'model-estimate' || model.confidence === 'low') {
-        estimate.qualifier = `${model.confidence}-confidence ${model.evidence.replaceAll('-', ' ')} planning estimate`;
-      }
     }
     if (!estimate && !step.unknownEstimate) throw new Error(`Timeline step "${step.number}: ${step.title}" needs an estimate, permission-review reference, or explicit unknownEstimate.`);
-    if (step.kind === 'provider' && estimate?.evidence === 'model-estimate' && !estimate.qualifier) {
-      estimate = { ...estimate, qualifier: 'Low-confidence planning estimate' };
+    if (estimate) {
+      const qualifier = estimate.qualifier?.replace(/\b(?:low|medium|high)[\s-]+confidence\s*/gi, '').trim();
+      estimate = { ...estimate, qualifier: qualifier || (
+        step.kind === 'provider' && estimate.evidence === 'model-estimate' ? 'Planning estimate' : undefined
+      ) };
     }
     return { ...step, estimate };
   }),
@@ -184,9 +184,7 @@ const approvalWidth = (estimate: { low: number; high: number }) =>
   `${maxApproval ? Math.max(12, Math.min(100, (estimate.high / maxApproval) * 100)) : 0}%`;
 const permissionEstimateLabel = (estimate: { low: number; high: number }) =>
   formatEstimate(estimate, review?.estimateModel?.unit ?? 'calendar-day');
-const permissionEstimateQualifier = review?.estimateModel && (review.estimateModel.evidence === 'model-estimate' || review.estimateModel.confidence === 'low')
-  ? `${review.estimateModel.confidence}-confidence ${review.estimateModel.evidence.replaceAll('-', ' ')} planning estimate`
-  : undefined;
+const hasModelApprovalEstimate = review?.estimateModel?.evidence === 'model-estimate';
 const permissionEstimateAria = (estimate: { low: number; high: number }) =>
   `Estimated ${permissionEstimateLabel(estimate)}`;
 const permissionClass = (impactLevel?: number) => impactLevel
@@ -210,7 +208,7 @@ const titleId = (plan.id ?? 'setup-plan') + '-title';
       <summary>{summary}</summary>
       <div class="permission-review__content">
         {appliesToLabels.length > 0 && <p class="permission-review__context">Applies to: {appliesToLabels.join(', ')}.</p>}
-        {approvalColumn && permissionEstimateQualifier && <p class="permission-review__context">Approval timing uses a {permissionEstimateQualifier}.</p>}
+        {approvalColumn && hasModelApprovalEstimate && <p class="permission-review__context">Approval times are planning estimates.</p>}
         <div class="permission-review__table-scroll">
           <table class="permission-review__table" aria-label="Permission review comparison">
             <thead>
