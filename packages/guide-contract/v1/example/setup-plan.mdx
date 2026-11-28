@@ -32,7 +32,7 @@ export const setupPlan = {
           title: "Provider app review",
           kind: "provider",
           reviewEstimateRef: "public-app-scopes",
-          dependency: "Starts after the public app is submitted; the approval range is a low-confidence planning estimate.",
+          dependency: "Starts after the public app is submitted.",
           parallelizableWith: ["Create the Composio Auth Config"],
         },
         {
@@ -104,7 +104,7 @@ export const setupPlan = {
       confidence: "low",
       factors: { low: "The lowest listed permission estimate.", high: "The highest listed permission estimate." },
     },
-    note: "Low-confidence planning estimate; the provider publishes no fixed review duration. This range is not a provider commitment.",
+    note: "The provider publishes no fixed review duration.",
     references: [{ label: "Provider review guidance", href: "https://provider.example/docs/review" }],
     permissions: [
       { id: "profile-read", name: "profile:read", description: "Read basic profile information.", impactLevel: 1, approvalEstimate: { low: 7, high: 7 } },

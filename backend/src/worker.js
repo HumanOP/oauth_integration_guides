@@ -248,7 +248,9 @@ ${captureManifest}`;
       try {await lstat(path.join(dir,'output',job.slug,'guide.mdx'));} catch(e) {if(e.code==='ENOENT') throw Error(missingGuideReason(lastAgentMessage)); throw e;}
     }
     if(!browserClosed||!turnCompleted)throw Object.assign(new Error('Codex did not confirm browser closure and turn completion.'),{cleanupPending:true,threadId,activeTurnId});
-    return {...manifest,threadId,activeTurnId,browserClosed:true,turnCompleted:true};
+    telemetry.finish();
+    return {...manifest,threadId,activeTurnId,browserClosed:true,turnCompleted:true,
+      ...(!cleanupOnly && {captureDiagnostics:telemetry.captureDiagnostics()})};
   } catch(error) {
     failed=true;
     if (await closeAbandonedBrowser().catch(()=>false)) {
@@ -472,6 +474,14 @@ export async function processJob(job, deps = {}) {
       db.update(job.id,leaseOwner,{validation:job.validation,progress:'The candidate rendered successfully in the Astro frontend.'});
     }
     await assertLease();
+    if (result.images?.length === 0) {
+      const unrecorded = coverage.imageFallbacks?.filter(state => state.external === 'unrecorded').length;
+      report('warn','Capture',[
+        'Guide has no images',
+        unrecorded ? `External search outcome unrecorded for ${unrecorded} evidence states` : '',
+        'See job diagnostics for capture and fallback outcomes.',
+      ].filter(Boolean).join(' · '));
+    }
     const pr = await service.publish(job,output,{...result,coverage});
     await assertLease();
     const progress = 'Pull request opened. Waiting for GitHub checks and automatic merge.';

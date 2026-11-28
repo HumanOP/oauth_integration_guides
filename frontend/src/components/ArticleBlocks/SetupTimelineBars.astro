@@ -138,6 +138,10 @@ const detailPayload = (steps: TimelineStep[]) => JSON.stringify(steps.map((step)
   title: step.title,
   duration: durationText(step.estimate),
   qualifier: step.estimate?.qualifier ?? '',
+  kind: step.kind,
+  condition: step.appliesWhen,
+  dependency: step.dependency,
+  parallelizableWith: step.parallelizableWith,
 })));
 const ariaLabel = (steps: TimelineStep[]) => steps.map((step) => `${step.number}: ${step.title}, ${durationText(step.estimate)}${step.estimate?.qualifier ? `, ${step.estimate.qualifier}` : ''}`).join('; ');
 const id = timeline.id ?? 'setup-timeline';
@@ -157,7 +161,7 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
   )}
 
   {renderedPaths.map((path) => (
-    <div class="setup-timeline__path-group">
+    <div class="setup-timeline__path-group" data-path-href={path.link?.href}>
       <div class="setup-timeline__path-heading">
         <p class="setup-timeline__path-label">{path.label}</p>
         {path.activeTime && <p class="setup-timeline__active-time">{path.activeTime} active setup</p>}
@@ -173,7 +177,7 @@ const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
             class={`setup-timeline__item setup-timeline__item--${group.kind}`}
             data-kind-label={kindLabels[group.kind]}
             data-step-details={detailPayload(group.steps)}
-            data-scope-approval-days={group.steps.find((step) => step.estimate.scopeApprovalDays)?.estimate.scopeApprovalDays?.join(',')}
+            data-scope-approval-days={group.steps.find((step) => step.estimate?.scopeApprovalDays)?.estimate?.scopeApprovalDays?.join(',')}
             aria-describedby={tooltipId}
             aria-label={ariaLabel(group.steps)}
           >

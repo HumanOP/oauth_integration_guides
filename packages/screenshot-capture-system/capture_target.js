@@ -1,7 +1,6 @@
-// Run this function with Playwright MCP browser_evaluate at 1600x900.
-// Replace TARGET_SELECTOR with one unique CSS selector, or leave it empty for
-// a screenshot with no annotation (for example, an intermediary page).
-async () => {
+// Pass the element from a Playwright locator when available. Standalone
+// browser_evaluate callers can supply a unique CSS selector instead.
+async (resolvedTarget) => {
   const WIDTH = 1600;
   const HEIGHT = 900;
   const TARGET_SELECTOR = "__TARGET_SELECTOR__";
@@ -25,17 +24,20 @@ async () => {
 
   if (!TARGET_SELECTOR) return result;
 
-  let matches;
-  try {
-    matches = [...document.querySelectorAll(TARGET_SELECTOR)];
-  } catch (error) {
-    throw new Error(`Invalid target selector: ${TARGET_SELECTOR}: ${error.message}`);
-  }
-  if (matches.length !== 1) {
-    throw new Error(`Target selector must match exactly one element; found ${matches.length}: ${TARGET_SELECTOR}`);
+  let target = resolvedTarget;
+  if (!target) {
+    let matches;
+    try {
+      matches = document.querySelectorAll(TARGET_SELECTOR);
+    } catch (error) {
+      throw new Error(`Invalid target selector: ${TARGET_SELECTOR}: ${error.message}`);
+    }
+    if (matches.length !== 1) {
+      throw new Error(`Target selector must match exactly one element; found ${matches.length}: ${TARGET_SELECTOR}`);
+    }
+    target = matches[0];
   }
 
-  const target = matches[0];
   const elementRect = target.getBoundingClientRect();
   const style = getComputedStyle(target);
   if (style.display === "none" || style.visibility === "hidden") {

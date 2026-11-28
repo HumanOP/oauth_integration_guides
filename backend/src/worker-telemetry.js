@@ -23,6 +23,16 @@ const failureLabels = {
   timeout: 'Tool timed out',
   tool_error: 'Tool reported a failure',
 };
+const captureFailureLabels = {
+  INVALID_CAPTURE_INPUT: 'Screenshot inputs were invalid',
+  CAPTURE_REDACTION_UNAVAILABLE: 'A screenshot mask could not be applied',
+  CAPTURE_TARGET_SELECTOR_INVALID: 'Screenshot target selector was invalid',
+  CAPTURE_TARGET_AMBIGUOUS: 'More than one screenshot target matched',
+  CAPTURE_TARGET_UNAVAILABLE: 'Screenshot target was unavailable',
+  CAPTURE_PAGE_CHANGED: 'Page changed during screenshot capture',
+  CAPTURE_BROWSER_FAILED: 'Playwright could not take the screenshot',
+  INVALID_CAPTURE_OUTPUT: 'Playwright returned an invalid screenshot or measurement',
+};
 
 function phaseLabel(phase) {
   if (phase === 'authoring') return 'Provider and Composio research';
@@ -48,6 +58,11 @@ function errorReason(item) {
   const failed = item.status === 'failed' || item.error || item.result?.isError ||
     text.some(part => /^\s*(?:###\s+Error\b|Error:)/i.test(part));
   if (!failed) return null;
+  if (item.tool === 'capture_step') {
+    const code = text.map(part => part.match(/\b((?:INVALID_CAPTURE|CAPTURE)_[A-Z_]+)\b/)?.[1])
+      .find(code => Object.hasOwn(captureFailureLabels, code));
+    if (code) return code;
+  }
   if (text.some(part => /browser is already in use|profile (?:is )?(?:busy|locked)/i.test(part))) return 'profile_busy';
   if (text.some(part => /errorGoogleAccount|sign.in (?:failed|rejected)|login (?:failed|rejected)/i.test(part))) return 'sign_in_rejected';
   if (text.some(part => /page did not (?:advance|change)/i.test(part))) return 'page_did_not_advance';
@@ -186,7 +201,7 @@ export function guideTelemetry({ report, now = Date.now }) {
     }
     failures.set(key, {count:1, firstAt:new Date(now()).toISOString(), firstDurationMs:durationMs});
     report(reason?'warn':'debug',phaseLabel(phase),[
-      reason ? failureLabels[reason] : 'Slow tool call', tool==='unknown' ? '' : tool,
+      reason ? (captureFailureLabels[reason] ?? failureLabels[reason]) : 'Slow tool call', tool==='unknown' ? '' : tool,
       durationMs >= 1000 ? elapsed(durationMs) : '',
     ].filter(Boolean).join(' · '));
   }
@@ -195,5 +210,19 @@ export function guideTelemetry({ report, now = Date.now }) {
     return [...summaries, ...(includeRecent ? recent : [])].map(event => JSON.stringify(event)).join('\n') + '\n';
   }
 
-  return {start, observe, finish, lines, pulse};
+  function captureDiagnostics() {
+    const totals = { attempts: 0, failed: 0, failures: {} };
+    for (const summary of summaries) {
+      totals.attempts += summary.captures;
+      totals.failed += summary.captureFailures;
+      for (const { key, count } of summary.exceptions) {
+        if (!key.startsWith('capture_step:') || key === 'capture_step:slow') continue;
+        const code = key.slice('capture_step:'.length);
+        totals.failures[code] = (totals.failures[code] ?? 0) + count;
+      }
+    }
+    return totals;
+  }
+
+  return {start, observe, finish, lines, pulse, captureDiagnostics};
 }
