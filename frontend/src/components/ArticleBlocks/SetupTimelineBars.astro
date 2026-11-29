@@ -32,12 +32,12 @@ interface TimelinePath {
   id: string;
   label: string;
   steps: TimelineStep[];
+  role?: 'primary' | 'secondary';
   link?: { label: string; href: string };
 }
 
 interface SetupTimelineConfig {
   id?: string;
-  showLegend?: boolean;
   paths: TimelinePath[];
 }
 
@@ -146,19 +146,17 @@ const detailPayload = (steps: TimelineStep[]) => JSON.stringify(steps.map((step)
 const ariaLabel = (steps: TimelineStep[]) => steps.map((step) => `${step.number}: ${step.title}, ${durationText(step.estimate)}${step.estimate?.qualifier ? `, ${step.estimate.qualifier}` : ''}`).join('; ');
 const id = timeline.id ?? 'setup-timeline';
 const tooltipId = `${id}-tooltip`;
-const showLegend = timeline.showLegend ?? true;
 const kindLabels: Record<SegmentKind, string> = { agent: 'Agent', manual: 'Manual', provider: 'Wait' };
-const links = paths.length > 1 ? paths.filter((path) => path.link) : [];
+const primaryPaths = paths.filter((path) => path.role !== 'secondary');
+const links = primaryPaths.length > 1 ? primaryPaths.filter((path) => path.link) : [];
 ---
 
 <section class="setup-timeline" id={id} aria-label="OAuth setup timelines">
-  {showLegend && (
-    <p class="setup-timeline__legend" aria-label="Estimate legend">
-      <span><i class="setup-timeline__swatch setup-timeline__swatch--agent"></i>Can be done by agent</span>
-      <span><i class="setup-timeline__swatch setup-timeline__swatch--manual"></i>Manual step</span>
-      <span><i class="setup-timeline__swatch setup-timeline__swatch--provider"></i>Provider wait</span>
-    </p>
-  )}
+  <p class="setup-timeline__legend" aria-label="Estimate legend">
+    <span><i class="setup-timeline__swatch setup-timeline__swatch--agent"></i>Can be done by agent</span>
+    <span><i class="setup-timeline__swatch setup-timeline__swatch--manual"></i>Manual step</span>
+    <span><i class="setup-timeline__swatch setup-timeline__swatch--provider"></i>Provider wait</span>
+  </p>
 
   {renderedPaths.map((path) => (
     <div class="setup-timeline__path-group" data-path-href={path.link?.href}>

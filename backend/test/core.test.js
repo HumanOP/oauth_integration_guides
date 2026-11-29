@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store.js';
 import { inputValue, resolveProvider } from '../src/catalog.js';
-import { validatePackage, validateReviewEstimateLinks } from '../src/validate.js';
+import { validateEstimateBounds, validatePackage, validateReviewEstimateLinks } from '../src/validate.js';
 import { buildWalkthrough } from '../src/build-walkthrough.js';
 import { inspectAuthoredGuideLayout } from '../src/guide-layout.js';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -38,6 +38,16 @@ test('provider wait estimates link to canonical permission subsets and allow exp
  const malformedUnknown={paths:[{id:'public-oauth',steps:[{kind:'agent',title:'Action',unknownEstimate:true}]}]};
  assert.match(validateReviewEstimateLinks(malformedUnknown).join(' '),/only valid for provider wait/);
  assert.match(validateReviewEstimateLinks({paths:[{id:'public-oauth',steps:[{kind:'provider',title:'Wait',reviewEstimateRef:'missing'}]}]}).join(' '),/has no permission review/);
+});
+test('estimate bounds report a field-specific error when the upper bound is below the lower bound',()=>{
+ const plan={
+  paths:[{id:'oauth',steps:[{estimate:{low:20,high:5}},{estimate:{low:1,high:2}}]}],
+  permissionReview:{permissions:[{approvalEstimate:{low:14,high:7}}]},
+ };
+ assert.deepEqual(validateEstimateBounds(plan),[
+  {rule:'ESTIMATE_RANGE_INVERTED',target:'setupPlan.paths[0].steps[0].estimate',expected:'Set the lower bound (low) to a number less than or equal to the upper bound (high).'},
+  {rule:'ESTIMATE_RANGE_INVERTED',target:'setupPlan.permissionReview.permissions[0].approvalEstimate',expected:'Set the lower bound (low) to a number less than or equal to the upper bound (high).'},
+ ]);
 });
 test('requests share jobs, enforce one worker, and create bounded fresh retries',()=>{
  const s=new Store(':memory:'); const a=s.request(provider), b=s.request(provider); assert.equal(a.job.id,b.job.id); assert.notEqual(a.requestId,b.requestId);
@@ -80,25 +90,25 @@ test('validator checks walkthrough images, contents and section order',async()=>
   assert.match((await validatePackage(dir,'example')).errors.join(' '),/not present in guide/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
-test('GuideImage exposes external source metadata and omits external references from walkthrough slides',async()=>{
+test('GuideImage external fallbacks appear in the matching walkthrough route',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'guide-external-image-test-'));
  try {
   await mkdir(path.join(dir,'images'));
-  const original=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
+  const original=await readFile(new URL('./fixtures/example-guide.mdx',import.meta.url),'utf8');
   const external=original.replace(
-   '<GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" walkthroughStage="provider-setup" />',
-   '<GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" sourceKind="external" attribution="Provider documentation" />');
+   '<GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" walkthroughStage="provider-setup" walkthroughPath="custom-oauth" />',
+   '<GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" sourceKind="external" walkthroughStage="provider-setup" walkthroughPath="custom-oauth" attribution="Provider documentation" />');
   await writeFile(path.join(dir,'guide.mdx'),external);
   for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg','08-managed-config.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
   const parsed=inspectAuthoredGuideLayout(external).guide.screenshots.find(image=>image.sourceKind==='external');
   assert.equal(parsed.attribution,'Provider documentation');
-  assert.equal(parsed.path,undefined);
-  assert.equal(parsed.stage,undefined);
+  assert.equal(parsed.path,'custom-oauth');
+  assert.equal(parsed.stage,'provider-setup');
   await buildWalkthrough(dir);
   const built=await readFile(path.join(dir,'guide.mdx'),'utf8');
   const player=built.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
-  assert.doesNotMatch(player,/01-create-app\.svg/);
-  assert.match(built,/sourceKind="external" attribution="Provider documentation"/);
+  assert.match(player,/01-create-app\.svg/);
+  assert.match(built,/sourceKind="external"[^>]*attribution="Provider documentation"/);
   assert.deepEqual((await validatePackage(dir,'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
@@ -111,10 +121,11 @@ test('validator reports a missing guide as a validation error instead of ENOENT'
 test('a sourced guide without actionable route images keeps its written outline and has no player', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'guide-without-player-'));
   try {
-    const original = await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx', import.meta.url), 'utf8');
+    const original = await readFile(new URL('./fixtures/example-guide.mdx', import.meta.url), 'utf8');
     const written = original.replace(/^<GuideImage [^\n]+\n/gm, '')
       .replace(/<div slot="details">\s*<\/div>\n/g, '')
-      .replace('id: "custom-oauth",', 'id: "custom-oauth", walkthrough: "written-only",');
+      .replace('id: "custom-oauth",', 'id: "custom-oauth", walkthrough: "written-only",')
+      .replace('id: "managed-oauth",', 'id: "managed-oauth", walkthrough: "written-only",');
     const guide = path.join(dir, 'guide.mdx');
     const evidence = { documentedSteps: Array.from({length: 8}, (_, i) => ({
       routeId: 'custom-oauth', stepId: `example-step-${i+1}`,
@@ -122,7 +133,6 @@ test('a sourced guide without actionable route images keeps its written outline 
     const inline = [
       '<GuideImage src="/images/article/example/entry.svg" alt="Entry screen" walkthroughTitle="Open settings" walkthroughStage="navigation" />',
       '<GuideImage src="/images/article/example/entry.svg" alt="Entry screen" walkthroughTitle="Open settings" walkthroughPath="shared" />',
-      '<GuideImage src="/images/article/example/entry.svg" alt="Entry screen" walkthroughTitle="Open settings" sourceKind="external" />',
     ];
     for (const image of ['', ...inline]) {
       if (image) {
@@ -163,19 +173,22 @@ test('contract guide example passes candidate validation with its walkthrough im
  const dir=await mkdtemp(path.join(tmpdir(),'guide-example-test-'));
  try {
   await mkdir(path.join(dir,'images'));
-  const source=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
+  const source=await readFile(new URL('./fixtures/example-guide.mdx',import.meta.url),'utf8');
   await writeFile(path.join(dir,'guide.mdx'),source);
   for(const name of ['01-create-app.svg','02-choose-permissions.svg','03-register-callback.svg','04-create-auth-config.svg','05-start-connection.svg','06-authorize-account.svg','07-verify-connection.svg','08-managed-config.svg']) await writeFile(path.join(dir,'images',name),Buffer.from(validSvg));
   await buildWalkthrough(dir);
   const complete=await validatePackage(dir,'example');
   assert.deepEqual(complete.errors,[]);
-  assert.equal(complete.frontmatter.toc[0].label,'Interactive walkthrough');
-  assert.match(complete.source, /mode="walkthrough"/);
+  assert.equal(complete.frontmatter.toc[0].label,'Setup preview');
+  assert.match(complete.source, /mode="preview"/);
   const playerMarkup=complete.source.match(/<InteractiveWalkthrough\b[\s\S]*?\/>/)[0];
   assert.match(playerMarkup,/02-choose-permissions\.svg[^}]+actor: "mixed"/);
   assert.match(playerMarkup,/06-authorize-account\.svg[^}]+actor: "manual"/);
-  assert.doesNotMatch(playerMarkup,/08-managed-config\.svg/);
+  assert.match(playerMarkup,/id: "managed-oauth"[^\n]+08-managed-config\.svg/);
   assert.ok(complete.images.includes('08-managed-config.svg'));
+  const secondaryTimelineTitle = 'number: "2", title: "Connect your Example account"';
+  await writeFile(path.join(dir,'guide.mdx'),complete.source.replace(secondaryTimelineTitle, 'number: "2", title: "Connect your account"'));
+  assert.ok((await validatePackage(dir,'example')).issues.some(issue=>issue.rule==='TIMELINE_STEP_MISMATCH'&&issue.target==='managed-oauth#step-2'));
   assert.match(complete.source,/export const sectionOutline = true;/);
   assert.doesNotMatch(complete.source,/aria-label="Step icon legend"/);
 
@@ -237,7 +250,7 @@ test('contract guide example passes candidate validation with its walkthrough im
   const authorizeStep = '<GuideStep id="example-step-7" title="Step 7: Authorize the Example account" actor="manual">\n';
   const partial=source
     .replace(/walkthroughStage="provider-setup"/g,'walkthroughStage="navigation"')
-    .replace(/<GuideImage [^\n]+walkthroughStage="connection" \/>\n/g,'')
+    .replace(/<GuideImage [^\n]+walkthroughStage="connection"[^\n]*\/>\n/g,'')
     .replace(/(title: "(?:Start authorization for an application user|Authorize the Example account)", kind: "(?:agent|manual)",)/g,
       `$1 screenshotBlocker: "${reason}",`)
     .replace(`</GuideStep>\n\n${authorizeStep}`, `${note}</GuideStep>\n\n${authorizeStep}`);

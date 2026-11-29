@@ -12,7 +12,7 @@ This package is the shared, versioned interface between guide generation and the
 - `v1/guide-frontmatter.schema.json` — machine-readable schema for guide frontmatter.
 - `v1/AGENT_INSTRUCTIONS.md` — agent entrypoint, context map, output format, and validation workflow.
 - `v1/guide-spec.yaml` — research workflow and reader-facing guide requirements.
-- `v1/example/guide.mdx` — minimal example in the format used by the current frontend.
+- `v1/example/guide.mdx` — Canva layout example in the authored draft format, with illustrative SVG paths. The local `/guide-contract-preview` page uses the published Canva content and assets to show the rendered layout.
 - `v1/setup-plan.schema.json` — canonical structured input for estimated setup time and optional permission review comparisons.
 - `v1/example/setup-plan.mdx` — shared setup plan example with timeline and permission review projections.
 
@@ -20,7 +20,7 @@ The spec organizes the procedure into `research` (what to investigate and how to
 
 The agent returns draft MDX with inline `GuideImage` declarations and a capture manifest. The backend renders the referenced SVGs, builds the walkthrough and its TOC entry, and validates the package. Follow the spec for screenshot limitations and player coverage. The published page uses the shared renderer for the player, sharing controls, typography, and spacing.
 
-The timeline and permission comparison share one `setupPlan` defined by the schema. Each primary method's numbered actions match its non-provider timeline items one for one, including number and title. Grouped timeline segments retain a tooltip row for each underlying action. Secondary suggestions stay outside the timeline and player.
+The timeline and permission comparison share one `setupPlan` defined by the schema. Each complete route's numbered actions match its non-provider timeline items one for one, including number and title. Grouped timeline segments retain a tooltip row for each underlying action. The timeline chooser links to primary routes when there is more than one. The walkthrough chooser includes every complete route when it offers a choice.
 
 ## Shared renderer decisions
 

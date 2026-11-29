@@ -2,10 +2,12 @@
 import GuideStepRole from './GuideStepRole.astro';
 
 const { id, title, steps = [], paths = [], mode = 'walkthrough' } = Astro.props;
+const choices = paths.length > 1 ? paths : [];
+const sharedSteps = choices.length ? steps : [...steps, ...(paths[0]?.steps ?? [])];
 const modeLabel = mode === 'preview' ? 'Setup preview' : 'Interactive walkthrough';
 const firstStep = steps[0] ?? paths.flatMap((path) => path.steps ?? [])[0];
 const longestRoute = Math.max(0, ...paths.map((path) => path.steps?.length ?? 0));
-const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute : 0);
+const initialProgressTotal = 1 + sharedSteps.length + (choices.length ? 1 + longestRoute : 0);
 ---
 
 {firstStep && (
@@ -27,16 +29,16 @@ const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute
           {modeLabel}
         </div>
 
-        <div class="guide-walkthrough__choice" data-walkthrough-choice hidden>
+        {choices.length > 0 && <div class="guide-walkthrough__choice" data-walkthrough-choice hidden>
           <p>Choose your setup path</p>
           <div class="guide-walkthrough__choices">
-            {paths.map((path) => path.steps?.length ? (
+            {choices.map((path) => path.steps?.length ? (
               <button type="button" data-walkthrough-path={path.id}>{path.label}</button>
             ) : (
-              <a href={path.href} data-walkthrough-written-path>{path.label} <span>View written guide</span></a>
+              <a href={path.href} data-walkthrough-written-path>{path.label}</a>
             ))}
           </div>
-        </div>
+        </div>}
 
         <button
           class="guide-walkthrough__arrow guide-walkthrough__arrow--previous"
@@ -67,7 +69,7 @@ const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute
           aria-valuemin="1"
           aria-valuemax={initialProgressTotal}
           aria-valuenow="1"
-          aria-valuetext={paths.length ? `Step 1 of up to ${initialProgressTotal}` : undefined}
+          aria-valuetext={choices.length ? `Step 1 of up to ${initialProgressTotal}` : undefined}
           data-walkthrough-progress
         >
           <span style={`width: ${100 / initialProgressTotal}%`} data-walkthrough-progress-fill></span>
@@ -96,7 +98,7 @@ const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute
       </div>
     </dialog>
 
-    {steps.map((step) => (
+    {sharedSteps.map((step) => (
       <template
         data-walkthrough-step
         data-path="shared"
@@ -106,7 +108,7 @@ const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute
         data-fit={step.fit ?? 'contain'}
       >{step.actor && <GuideStepRole actor={step.actor} />}</template>
     ))}
-    {paths.map((path) => (path.steps ?? []).map((step) => (
+    {choices.map((path) => (path.steps ?? []).map((step) => (
       <template
         data-walkthrough-step
         data-path={path.id}
@@ -229,7 +231,7 @@ const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute
       player.dataset.choice = String(Boolean(step.choice));
       intro.hidden = !step.intro;
       intro.setAttribute('aria-hidden', String(!step.intro));
-      choice.hidden = !step.choice;
+      if (choice) choice.hidden = !step.choice;
       if (step.image) {
         image.src = step.image;
         image.alt = step.alt;
@@ -248,7 +250,7 @@ const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute
       progressFill.style.width = `${(current / total) * 100}%`;
       previous.disabled = index === 0;
       next.disabled = Boolean(step.choice) || index === walkthroughSteps.length - 1;
-      if (step.choice) choice.querySelector('button, a')?.focus();
+      if (step.choice) choice?.querySelector('button, a')?.focus();
 
     };
 
@@ -356,7 +358,6 @@ const initialProgressTotal = 1 + steps.length + (paths.length ? 1 + longestRoute
     padding: 0.7rem 1rem; border: 1px solid rgb(255 255 255 / 55%); background: #171717;
     color: #fff; font: inherit; text-decoration: none; cursor: pointer;
   }
-  .guide-walkthrough__choices span { display: block; font-size: var(--guide-type-caption); }
   .guide-walkthrough__choices :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .guide-walkthrough__player[data-choice="true"] .guide-walkthrough__bottom { display: none; }
 

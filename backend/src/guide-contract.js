@@ -2,6 +2,14 @@ import YAML from 'yaml';
 
 const hotResearchSteps = ['investigate_documentation', 'compare_permissions_and_branches'];
 const hotArticleSections = ['introduction', 'before_you_start', 'setup_paths', 'troubleshooting', 'production-readiness'];
+const sharedAuthoringHeading = '## Shared guide artifact and evidence contract';
+
+export function sharedAuthoringContract(source) {
+  const start = source.indexOf(sharedAuthoringHeading);
+  if (start < 0) throw Error(`Guide authoring contract is missing "${sharedAuthoringHeading}".`);
+  const end = source.indexOf('\n## ', start + sharedAuthoringHeading.length);
+  return source.slice(start, end < 0 ? undefined : end).trim();
+}
 
 function selectSections(sections, ids) {
   return ids.map(id => {
@@ -30,7 +38,9 @@ export function hotGuideSpec(source) {
 
 export function setupPlanSchemaForHotPrompt(source) {
   const schema = JSON.parse(source);
-  delete schema.$defs.path.properties.requiresProviderSetup;
+  if (!schema.$defs?.path?.properties?.requiresProviderSetup) {
+    throw Error('Hot setup-plan projection must keep requiresProviderSetup for research coverage.');
+  }
   delete schema.$defs.path.properties.walkthrough;
   delete schema.$defs.step.properties.screenshotBlocker;
   return JSON.stringify(schema, null, 2);

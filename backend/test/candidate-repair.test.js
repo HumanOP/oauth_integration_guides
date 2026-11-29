@@ -169,7 +169,7 @@ test('setup plan errors retain field paths and queue route checks until the plan
  const guide=path.join(dir,'guide.mdx');
  try {
   await mkdir(dir,{recursive:true});
-  const example=await readFile(new URL('../../packages/guide-contract/v1/example/guide.mdx',import.meta.url),'utf8');
+  const example=await readFile(new URL('./fixtures/example-guide.mdx',import.meta.url),'utf8');
   const brokenLayout=example.replace(/<GuideImage [^\n]+\/>\n/g,'')
     .replace('id="example-step-1"', 'id="example-step-1" variant="secondary"')
     .replace('</section>', '<a href="#absent">Missing destination</a>\n</section>');

@@ -46,11 +46,11 @@ interface PermissionReview {
 
 interface SetupPlan {
   id?: string;
-  showLegend?: boolean;
   timelineTitle?: string;
   paths?: {
     id: string;
     label: string;
+    role?: 'primary' | 'secondary';
     walkthrough?: 'written-only';
     link?: { label: string; href: string };
     steps: {
@@ -166,7 +166,6 @@ const paths = (plan.paths ?? []).map((path) => ({
 
 const timeline = plan.paths?.length ? {
   id: plan.id,
-  showLegend: plan.showLegend,
   paths,
 } : undefined;
 const approvalColumn = review?.permissions.some(({ approvalEstimate }) => Boolean(approvalEstimate)) ?? false;

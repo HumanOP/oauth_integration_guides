@@ -7,7 +7,7 @@ import addFormats from 'ajv-formats';
 import { parseExpressionAt } from 'acorn';
 import { repo } from './config.js';
 import { isWalkthroughImage, isWalkthroughStage } from './build-walkthrough.js';
-import { primaryStageIds, readGuideSteps, readLiteral, readSetupPlan } from './guide-layout.js';
+import { primarySetupPaths, primaryStageIds, readGuideSteps, readLiteral, readSetupPlan } from './guide-layout.js';
 function hasInstructionText(node) {
   return (node.type==='text' && Boolean(node.value.trim())) ||
     Boolean(node.children?.some(hasInstructionText));
@@ -93,6 +93,23 @@ export function validateReviewEstimateLinks(plan) {
     if (!linkedSets.has(estimateSet.id)) errors.push(`Permission review estimate set "${estimateSet.id}" needs a linked provider wait.`);
   }
   return errors;
+}
+export function validateEstimateBounds(plan) {
+  const issues=[];
+  const add=(range,target)=> {
+    if (Number.isFinite(range?.low) && Number.isFinite(range?.high) && range.high < range.low) {
+      issues.push({rule:'ESTIMATE_RANGE_INVERTED',target,expected:'Set the lower bound (low) to a number less than or equal to the upper bound (high).'});
+    }
+  };
+  for (const [pathIndex,route] of (plan?.paths ?? []).entries()) {
+    for (const [stepIndex,step] of (route.steps ?? []).entries()) {
+      add(step.estimate,`setupPlan.paths[${pathIndex}].steps[${stepIndex}].estimate`);
+    }
+  }
+  for (const [index,permission] of (plan?.permissionReview?.permissions ?? []).entries()) {
+    add(permission.approvalEstimate,`setupPlan.permissionReview.permissions[${index}].approvalEstimate`);
+  }
+  return issues;
 }
 export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps = [], authoredOnly = false, textOnly = false, resolveEvidence } = {}) {
   const errors=[], issues=[];
@@ -193,19 +210,18 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
   if (/<br\s*\/?\s*>|\bstyle\s*=|<p>\s*<\/p>/i.test(source)) failRequirement('Disallowed spacer or inline style');
   const inlineImages=new Set(), actionableImages=new Set();
   const expectsPlayer=structure.screenshots.some(image=>isWalkthroughImage(image)&&image.path!=='shared');
-  for(const {src, alt, title, stage, secondary, actor, sourceKind='capture', attribution, path: walkthroughPath} of structure.screenshots) {
+  for(const {src, alt, title, stage, actor, sourceKind='capture', attribution, path: walkthroughPath} of structure.screenshots) {
     const prefix=`/images/article/${slug}/`;
     if(typeof src!=='string'||!src.startsWith(prefix)||!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.svg$/.test(src.slice(prefix.length))||
        typeof alt!=='string'||!alt.trim()||typeof title!=='string'||!title.trim()) {failRequirement('Invalid inline guide image path, alt text, or walkthroughTitle');continue;}
     if (!['capture','external'].includes(sourceKind)) fail(`Invalid sourceKind for ${src}`, 'GUIDE_IMAGE_SOURCE_KIND', 'Use sourceKind="external" for attributed references or omit it for captured screenshots.', src);
     if (attribution !== undefined && (typeof attribution !== 'string' || !attribution.trim())) fail(`Invalid attribution for ${src}`, 'GUIDE_IMAGE_ATTRIBUTION', 'Use a short, non-empty attribution string.', src);
     if (sourceKind !== 'external' && attribution !== undefined) fail(`Attribution is only supported for external references: ${src}`, 'GUIDE_IMAGE_ATTRIBUTION', 'Set sourceKind="external" when adding attribution.', src);
-    if (sourceKind === 'external' && (stage !== undefined || walkthroughPath !== undefined)) fail(`External reference cannot be assigned to walkthrough slides: ${src}`, 'EXTERNAL_IMAGE_WALKTHROUGH', 'Omit walkthroughPath and walkthroughStage for external references.', src);
+    if (sourceKind === 'external' && (!stage || stage === 'navigation' || !isWalkthroughStage(stage) || !walkthroughPath || walkthroughPath === 'shared')) fail(`External reference needs a setup route and actionable visual stage to appear in the walkthrough: ${src}`, 'EXTERNAL_IMAGE_WALKTHROUGH', 'Set walkthroughPath to the setup route ID and walkthroughStage to the matched actionable visual stage.', src);
     const name=src.slice(prefix.length);
     inlineImages.add(name);
-    if (sourceKind === 'external') continue;
     if (stage!==undefined && !isWalkthroughStage(stage)) fail(`Invalid walkthroughStage for ${src}`, 'WALKTHROUGH_IMAGE_STAGE', 'Use a supported walkthrough stage.', src);
-    if (!isWalkthroughImage({ sourceKind, secondary, stage })) continue;
+    if (!isWalkthroughImage({ sourceKind, stage })) continue;
     actionableImages.add(name);
     if (authoredOnly || (!expectsPlayer && !walkthroughs.length)) continue;
     const slide=walkthroughImages.get(src);
@@ -251,6 +267,7 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
       }
       else {
         for (const error of validateReviewEstimateLinks(setupPlanValue)) fail(`Setup plan: ${error}`,'REVIEW_ESTIMATE_LINK','Use a canonical, fully estimated permission subset for linked provider waits.','setupPlan');
+        for (const issue of validateEstimateBounds(setupPlanValue)) fail(issue.expected,issue.rule,issue.expected,issue.target);
         for (const route of setupPlanValue.paths ?? []) {
           for (const step of route.steps) {
             const mode = step.kind === 'provider' ? 'elapsed' : 'active';
@@ -282,14 +299,16 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
     failRequirement('Remove SCREENSHOT LIMITATION notes. Keep capture details in the handoff and use ACCESS REQUIRED only for reader access blockers.');
   }
 
-  const primaryPaths=Array.isArray(setupPlanValue?.paths)?setupPlanValue.paths:[];
+  const timelinePaths=Array.isArray(setupPlanValue?.paths)?setupPlanValue.paths:[];
+  const primaryPaths=primarySetupPaths(setupPlanValue);
   if (resolveEvidence && setupPlanValue && !issues.some(issue=>issue.rule==='INVALID_GUIDE_MDX')) {
     const evidence = await resolveEvidence();
     noUiSteps = evidence?.noUiSteps ?? [];
     documentedSteps = evidence?.documentedSteps ?? [];
   }
   const primarySections=new Set(primaryPaths.map(method=>method?.link?.href?.slice(1)));
-  const routeSections=new Set([...primarySections, ...structure.steps.map(step=>step.sectionId)]
+  const timelineSections=timelinePaths.map(method=>method?.link?.href?.slice(1));
+  const routeSections=new Set([...timelineSections, ...structure.steps.map(step=>step.sectionId)]
     .filter(id=>!followUpSections.has(id)));
   const firstFollowUp=headingTargets.find(heading=>heading.level===2 && followUpSections.has(heading.id));
   if(firstFollowUp) {
@@ -297,7 +316,7 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
     if(laterRoute) fail(`Put #${firstFollowUp.id} after the setup routes, including #${laterRoute.id}.`,
       'FOLLOW_UP_SECTION_ORDER', 'Place Troubleshooting and Production readiness after the setup routes.', firstFollowUp.id);
   }
-  for(const id of primarySections) {
+  for(const id of timelineSections) {
     if(followUpSections.has(id)) fail(`The setup timeline cannot target follow-up section #${id}.`,
       'FOLLOW_UP_SECTION_ROUTE', 'Link the timeline to a setup route before the follow-up sections.', id);
   }
@@ -335,13 +354,13 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
     stepsBySection.get(step.sectionId).push({...step, number:title?.[1], actionTitle:title?.[2].trim()});
   }
 
-  if (primaryPaths.length) {
+  if (timelinePaths.length) {
     if (!authoredOnly && !textOnly && (expectsPlayer || walkthroughs.length)) {
-      const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
+      const expectedWalkthroughPaths=timelinePaths.length>1?timelinePaths.map(p=>p.id).sort():[];
       const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
-      if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) failRequirement('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');
-      if(!walkthroughValue) failRequirement('A primary setup method requires an InteractiveWalkthrough');
-      for (const method of primaryPaths) {
+      if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) failRequirement('InteractiveWalkthrough choices must match every setupPlan path when the guide has multiple routes');
+      if(!walkthroughValue) failRequirement('The available setup screenshots require an InteractiveWalkthrough');
+      for (const method of timelinePaths) {
         const option = walkthroughValue?.paths.find((item) => item.id === method.id);
         if (!option) continue;
         if (option.href !== method.link?.href) fail(`Walkthrough path ${method.id} must link to its setup section.`);
@@ -351,10 +370,20 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
         }
       }
     }
-    if (expectsPlayer && primaryPaths.every((method) => method.walkthrough === 'written-only')) {
+    if (expectsPlayer && timelinePaths.every((method) => method.walkthrough === 'written-only')) {
       failRequirement('At least one setup path must have visual walkthrough steps.');
     }
-    const methodsBySection=new Map(primaryPaths.map(method=>[method.link?.href?.slice(1),method]));
+  }
+  if (authoredOnly && !setupPlanInvalid) {
+    for (const id of stepsBySection.keys()) {
+      if (id && !followUpSections.has(id) && !timelineSections.includes(id)) {
+        fail(`Setup route #${id} needs a timeline entry.`, 'TIMELINE_ROUTE_MISSING',
+          'Add a setupPlan path linking to this route and timing each numbered action.', id);
+      }
+    }
+  }
+  if (timelinePaths.length) {
+    const methodsBySection=new Map(timelinePaths.map(method=>[method.link?.href?.slice(1),method]));
     for (const heading of headingTargets.filter(target=>target.level===2)) {
       const method=methodsBySection.get(heading.id);
       if (!method) continue;
@@ -362,19 +391,19 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
       const articleSteps=stepsBySection.get(heading.id) ?? [];
       const allTimelineSteps=method.steps||[];
       const timelineSteps=allTimelineSteps.filter(step=>step.kind!=='provider');
-      if(articleSteps.length!==timelineSteps.length) fail(`Primary path ${method.id} has ${articleSteps.length} numbered GuideStep components but ${timelineSteps.length} action timeline items`);
+      if(articleSteps.length!==timelineSteps.length) fail(`Setup path ${method.id} has ${articleSteps.length} numbered GuideStep components but ${timelineSteps.length} action timeline items`);
       for(let i=0;i<Math.min(articleSteps.length,timelineSteps.length);i++) {
         const step=articleSteps[i], timed=timelineSteps[i];
-        if(step.number!==String(timed.number)||step.actionTitle!==timed.title) fail(`Primary path ${method.id} step ${i+1} must match its timeline number and title`, 'TIMELINE_STEP_MISMATCH', 'Match the written step number and title to the timeline.', `${method.id}#step-${i+1}`);
+        if(step.number!==String(timed.number)||step.actionTitle!==timed.title) fail(`Setup path ${method.id} step ${i+1} must match its timeline number and title`, 'TIMELINE_STEP_MISMATCH', 'Match the written step number and title to the timeline.', `${method.id}#step-${i+1}`);
         const requiredKind=step.actor;
-        if(step.actor!=='review'&&requiredKind!==timed.kind) fail(`Primary path ${method.id} step ${step.number} must use timeline kind "${requiredKind}" for actor "${step.actor}"`, 'TIMELINE_ACTOR_MISMATCH', 'Match the timeline kind to the written step actor.', `${method.id}#step-${step.number}`);
+        if(step.actor!=='review'&&requiredKind!==timed.kind) fail(`Setup path ${method.id} step ${step.number} must use timeline kind "${requiredKind}" for actor "${step.actor}"`, 'TIMELINE_ACTOR_MISMATCH', 'Match the timeline kind to the written step actor.', `${method.id}#step-${step.number}`);
         if (step.actor === 'review' && allTimelineSteps[allTimelineSteps.indexOf(timed) + 1]?.kind !== 'provider') {
-          fail(`Primary path ${method.id} step ${step.number} triggers provider review and needs a Provider wait item immediately after it.`, 'PROVIDER_WAIT_REQUIRED', 'Add an elapsed provider wait after the review submission.', `${method.id}#step-${step.number}`);
+          fail(`Setup path ${method.id} step ${step.number} triggers provider review and needs a Provider wait item immediately after it.`, 'PROVIDER_WAIT_REQUIRED', 'Add an elapsed provider wait after the review submission.', `${method.id}#step-${step.number}`);
         }
         const blocker=typeof timed.screenshotBlocker==='string'?timed.screenshotBlocker.trim():'';
         const matchesStep = evidence => evidence.routeId === method.id && evidence.stepId === step.id;
         const sourced = documentedSteps.some(matchesStep) || noUiSteps.some(matchesStep);
-        if(!step.screenshots.length&&!blocker&&!sourced) fail(`Primary path ${method.id} step ${step.number} needs an illustration or sourced directions for a step without an image`, 'STEP_CAPTURE_REQUIRED', 'Provide a live capture, a matched external reference, or documented directions for the step.', `${method.id}#step-${step.number}`);
+        if(method.role!=='secondary'&&!step.screenshots.length&&!blocker&&!sourced) fail(`Setup path ${method.id} step ${step.number} needs an illustration or sourced directions for a step without an image`, 'STEP_CAPTURE_REQUIRED', 'Provide a live capture, a matched external reference, or documented directions for the step.', `${method.id}#step-${step.number}`);
       }
     }
     for (const method of methodsBySection.values()) fail(`Setup path ${method.id} needs a link to its method section`);

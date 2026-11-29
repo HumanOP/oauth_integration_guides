@@ -4,6 +4,7 @@ import { buildCaptures, preflightCaptures, readCaptureManifest, validateCaptureM
 import { candidateError } from './candidate-review.js';
 import { readGuideSteps, readSetupPlan } from './guide-layout.js';
 import { readResearchEvidence } from './research-coverage.js';
+import { isWalkthroughStage } from './build-walkthrough.js';
 
 const manifestName = '.capture-manifest.json';
 export const guideSvgFilenamePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,250}\.svg$/;
@@ -94,7 +95,8 @@ async function validateExternalMappings(captures, slug, guide, workspace) {
   const { evidence } = await readResearchEvidence(workspace);
   const paths = readSetupPlan(guide)?.paths;
   const mappedStates = new Set();
-  for (const [src, { provenance }] of entries) {
+  for (const [src, capture] of entries) {
+    const { provenance } = capture;
     const { routeId, stepId, stateId, attribution } = provenance;
     const route = Array.isArray(paths) ? paths.find(item => item?.id === routeId) : undefined;
     const step = steps.find(item => item.id === stepId && `#${item.sectionId}` === route?.link?.href);
@@ -102,13 +104,19 @@ async function validateExternalMappings(captures, slug, guide, workspace) {
     if (matches.length !== 1 || !step?.screenshots.includes(matches[0]) || matches[0].attribution !== attribution) {
       fail('EXTERNAL_IMAGE_STEP_MISMATCH', src, 'Place the external image once in the manifest route and step, with matching attribution.');
     }
+    const image = matches[0];
+    if (!image?.stage || image.stage === 'navigation' || !isWalkthroughStage(image.stage) || !image.path || image.path !== routeId) {
+      fail('EXTERNAL_IMAGE_WALKTHROUGH', src, 'Set walkthroughPath to the manifest route ID and walkthroughStage to the matched visual stage.');
+    }
     const evidenceRoute = evidence?.routes.filter(item => item?.id === routeId);
     const states = evidenceRoute?.length === 1 && Array.isArray(evidenceRoute[0].states)
       ? evidenceRoute[0].states.filter(item => item?.id === stateId)
       : [];
     const state = states[0];
     const key = `${routeId}/${stateId}`;
-    if (states.length !== 1 || state.stepId !== stepId || state.asset !== undefined ||
+    const stageMatches = state?.stage === image?.stage ||
+      (image?.stage === 'provider-setup' && ['permissions', 'provider-review'].includes(state?.stage));
+    if (states.length !== 1 || state.stepId !== stepId || state.asset !== undefined || !stageMatches ||
         !(['documented', 'blocked'].includes(state.outcome) || (state.outcome === 'observed' && state.reason)) ||
         mappedStates.has(key)) {
       fail('EXTERNAL_IMAGE_STATE_MISMATCH', src, 'Link the external image to one unique state in that route and step without a live capture.');

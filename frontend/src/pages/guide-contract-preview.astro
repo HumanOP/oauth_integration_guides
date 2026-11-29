@@ -1,0 +1,10 @@
+---
+import GuideLayout from '../layouts/GuideLayout.astro';
+import * as GuideModule from '../content/guides/canva.mdx';
+
+const Guide = GuideModule.default;
+const frontmatter = GuideModule.frontmatter;
+---
+<GuideLayout title={frontmatter.title} readTime={frontmatter.readTime} toc={frontmatter.toc} sectionOutline={GuideModule.sectionOutline}>
+  <Guide />
+</GuideLayout>

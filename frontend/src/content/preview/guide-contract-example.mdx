@@ -1,0 +1,158 @@
+---
+title: "How to connect Example to Composio with your own OAuth app"
+order: 65
+destination: internal
+readTime: 3
+draft: true
+toc:
+  - id: before-you-start
+    label: "Before you start"
+  - id: use-your-own-oauth-app
+    label: "Use your own OAuth app"
+  - id: set-up-example
+    label: "Set up Example"
+  - id: configure-composio
+    label: "Configure Composio"
+  - id: connect-and-verify
+    label: "Connect and verify the account"
+  - id: use-managed-oauth
+    label: "Use Composio-managed OAuth"
+---
+
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import Note from "../../components/ArticleBlocks/Note.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+
+export const setupPlan = {
+  id: "example-setup-time",
+  timelineTitle: "Estimated setup time",
+  paths: [{
+    id: "custom-oauth",
+    label: "Use a customer-owned OAuth app",
+    link: { label: "Use a customer-owned OAuth app", href: "#use-your-own-oauth-app" },
+    steps: [
+      { number: "1", title: "Create an OAuth app", kind: "agent", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Developer access and app details are ready.", high: "Account setup or portal navigation takes longer." }, sources: [] }, dependency: "Requires access to the provider developer settings.", parallelizableWith: [] },
+      { number: "2", title: "Choose permissions", kind: "mixed", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The scope for the verification action is known.", high: "The integration uses additional actions whose permissions need review." }, sources: ["https://example.com/docs/oauth-review"] }, dependency: "After creating the Example app.", parallelizableWith: [] },
+      { number: "3", title: "Get the callback URL", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config form is available.", high: "Project navigation or form setup takes longer." }, sources: [] }, dependency: "After creating the provider app.", parallelizableWith: [], screenshotBlocker: "Sign in to a Composio project where you can create Auth Configs." },
+      { number: "4", title: "Register the callback URL", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The exact Composio callback is available.", high: "The provider settings take longer to locate." }, sources: [] }, dependency: "Requires the provider app and callback URL.", parallelizableWith: [] },
+      { number: "5", title: "Create the Composio Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The provider credentials are ready.", high: "Project navigation or configuration takes longer." }, sources: [] }, dependency: "Requires the provider client credentials and registered callback URL.", parallelizableWith: [] },
+      { number: "6", title: "Start authorization for an application user", kind: "agent", estimate: { low: 1, high: 3, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The saved Auth Config and application user ID are ready.", high: "The reader needs to locate the saved Auth Config or identify the user ID." }, sources: [] }, dependency: "After saving the Auth Config and identifying the application user.", parallelizableWith: [] },
+      { number: "7", title: "Authorize the Example account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account owner is signed in and approves access.", high: "Sign-in, MFA, account selection, or consent takes longer." }, sources: [] }, dependency: "After the application starts authorization for that user.", parallelizableWith: [] },
+      { number: "8", title: "Verify the connection for that user", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The connection is active.", high: "A safe read-only action or troubleshooting takes longer." }, sources: [] }, dependency: "After the account owner authorizes the application.", parallelizableWith: [] },
+    ],
+  }],
+  permissionReview: {
+    id: "example-permission-review",
+    summary: "Want to compare permissions?",
+    appliesToPathIds: ["custom-oauth"],
+    note: "This comparison is informational; choose permissions in the provider console. Impact levels are editorial and do not predict provider review time.",
+    references: [{ label: "Example OAuth permissions", href: "https://example.com/docs/oauth-review" }],
+    permissions: [
+      { id: "profile-read", name: "profile:read", description: "Read the user's basic profile information.", impactLevel: 1 },
+      { id: "files-write", name: "files:write", description: "Create or update the user's files.", impactLevel: 3 },
+    ],
+  },
+};
+
+<p>We’ll take you from registering an Example OAuth app to a verified connection for each application user.</p>
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li>Have provider developer access to create an OAuth app and retrieve its credentials.</li>
+  <li>Have access to the Composio project where you will create the Auth Config.</li>
+  <li>Have an application backend where you can start authorization for an application user.</li>
+</ul>
+<SetupPlan plan={setupPlan} view="timeline" />
+<p>If you want to verify the integration with a test account and don’t need to register your own OAuth app, <a href="#use-managed-oauth">use Composio-managed OAuth</a>.</p>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own OAuth app</h2>
+<p>Use a customer-owned provider app for the production connection route. The same pattern applies to other customer-controlled authentication routes supported by the toolkit.</p>
+<p>If Composio-managed OAuth is supported for Example and fits your account and production needs, it can be a shorter route for an initial test. See <a href="https://docs.composio.dev/docs/authentication">Composio authentication options</a>.</p>
+<ul>
+  <li><a href="#set-up-example">Set up Example</a></li>
+  <li><a href="#configure-composio">Configure Composio</a></li>
+  <li><a href="#connect-and-verify">Connect and verify the account</a></li>
+</ul>
+
+<h3 id="set-up-example">Set up Example</h3>
+<div className="guide-step-list">
+<GuideStep id="example-step-1" title="Step 1: Create an OAuth app" actor="agent">
+<p>Open the <a href="https://example.com/developer/apps">Example developer dashboard</a> and create an OAuth app. Leave the app settings open for the permission and redirect steps.</p>
+<GuideImage src="/images/article/example/01-create-app.svg" alt="Example developer settings with the create OAuth app control highlighted" walkthroughTitle="Example: Create an OAuth app" walkthroughStage="provider-setup" />
+</GuideStep>
+
+<GuideStep id="example-step-2" title="Step 2: Choose permissions" actor="mixed">
+<p>Have an authorized agent prepare the scope selection in the Example app's Permissions settings: choose <code>profile:read</code> for the Get My Profile check, and add <code>files:write</code> only if the integration will write files. As the app owner, review the selection, approve it, and save it.</p>
+<GuideImage src="/images/article/example/02-choose-permissions.svg" alt="Example provider permission settings" walkthroughTitle="Example: Choose permissions" walkthroughStage="provider-setup" />
+<SetupPlan plan={setupPlan} view="permission-review" />
+</GuideStep>
+
+<GuideStep id="example-step-3" title="Step 3: Get the callback URL" actor="agent">
+<p>Sign in to your Composio project. In a second tab, open <strong>Auth Configs</strong>, start an Example OAuth2 config, copy the <strong>Redirect URI</strong>, and leave the form open.</p>
+<Note label="ACCESS REQUIRED:" text="You need a project role that can create Auth Configs. Ask a project admin to grant it if Auth Configs is unavailable." />
+</GuideStep>
+
+<GuideStep id="example-step-4" title="Step 4: Register the callback URL" actor="agent">
+<p>In the Example app, paste the value you copied into <strong>Redirect URLs</strong> and save.</p>
+<GuideImage src="/images/article/example/03-register-callback.svg" alt="Example provider redirect URL settings" walkthroughTitle="Example: Register the callback URL" walkthroughStage="provider-setup" />
+</GuideStep>
+</div>
+<p>The Example app now has the saved redirect URL. Return to the open Composio Auth Config form to enter its client credentials.</p>
+
+<h3 id="configure-composio">Configure Composio</h3>
+<div className="guide-step-list">
+<GuideStep id="example-step-5" title="Step 5: Create the Composio Auth Config" actor="agent">
+<p>Return to the open Composio form. From the Example app's Credentials tab, transfer the Client ID and Client Secret into the corresponding fields. Request <code>profile:read</code> for the profile check and save the Auth Config.</p>
+<GuideImage src="/images/article/example/04-create-auth-config.svg" alt="Composio Auth Config form with Example selected" walkthroughTitle="Composio: Create an Auth Config" walkthroughStage="composio-configuration" />
+</GuideStep>
+</div>
+<p>The Auth Config is saved in your Composio project. Use that configuration and your application's stable user ID to start the connection.</p>
+
+<h3 id="connect-and-verify">Connect and verify the account</h3>
+<div className="guide-step-list">
+<GuideStep id="example-step-6" title="Step 6: Start authorization for an application user" actor="agent">
+<p>In your server-side Composio integration, start a connection using the saved Auth Config and the stable ID your application assigns to this user. Return the resulting authorization link to the user through your application.</p>
+<CodeBlock code={`{
+  "authConfigId": "<your-auth-config-id>",
+  "userId": "<stable-application-user-id>"
+}`} />
+<GuideImage src="/images/article/example/05-start-connection.svg" alt="Application starts a Composio connection for a specific application user" walkthroughTitle="Composio: Start authorization for an application user" walkthroughStage="connection" />
+</GuideStep>
+
+<GuideStep id="example-step-7" title="Step 7: Authorize the Example account" actor="manual">
+<p>Open the authorization link in your application. The account owner signs in, reviews the app name and requested access, and approves if the account and permissions are correct. The connection has only the permissions granted on this screen.</p>
+<GuideImage src="/images/article/example/06-authorize-account.svg" alt="Example OAuth consent screen with personal account details hidden" walkthroughTitle="Example: Authorize the account" walkthroughStage="connection" />
+</GuideStep>
+
+<GuideStep id="example-step-8" title="Step 8: Verify the connection for that user" actor="agent">
+<p>From your application backend, use the same Auth Config and application user ID to run the read-only Get My Profile action with <code>profile:read</code>. Check that the returned Example account ID is the account the user intended to connect.</p>
+<GuideImage src="/images/article/example/07-verify-connection.svg" alt="Application verifies the connected Example account for the application user" walkthroughTitle="Composio: Verify the connection for that user" walkthroughStage="verification" />
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-managed-oauth">
+<h2 id="use-managed-oauth">Use Composio-managed OAuth</h2>
+<p>Use this route to test a connection with the managed OAuth app.</p>
+<div className="guide-step-list">
+<GuideStep id="example-managed-step-1" title="Step 1: Create a managed Auth Config" actor="agent" variant="secondary">
+<p>In your Composio project, select Example and choose <strong>Composio Managed</strong> when creating the Auth Config.</p>
+<div slot="details">
+<GuideImage src="/images/article/example/08-managed-config.svg" alt="Composio-managed OAuth option for Example" walkthroughTitle="Composio: Choose managed OAuth" walkthroughStage="composio-configuration" />
+</div>
+</GuideStep>
+
+<GuideStep id="example-managed-step-2" title="Step 2: Connect your Example account" actor="manual" variant="secondary">
+<p>Start a connection from the saved Auth Config. Sign in to Example and approve the requested access.</p>
+</GuideStep>
+
+<GuideStep id="example-managed-step-3" title="Step 3: Verify the connection" actor="agent" variant="secondary">
+<p>In Connected Accounts, confirm that the Example account you authorized is active.</p>
+</GuideStep>
+</div>
+</section>

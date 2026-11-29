@@ -12,7 +12,7 @@
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
     "timelineTitle": { "type": "string", "minLength": 1 },
-    "showLegend": { "type": "boolean", "default": true },
+    "showLegend": { "const": true, "description": "The shared legend is always shown." },
     "paths": {
       "type": "array",
       "minItems": 1,
@@ -59,10 +59,11 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "label": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["primary", "secondary"], "description": "Defaults to primary. Secondary routes appear in the timeline and use the secondary step layout." },
         "requiresProviderSetup": { "type": "boolean", "description": "Defaults to true for visual coverage. Set false when the route needs no provider-side setup." },
         "walkthrough": { "const": "written-only", "description": "Use when the timed route has no usable route-specific screenshots. If a player is present, its chooser links to the written steps." },
         "link": {
-          "description": "Link to the top-level h2 section containing this primary method's numbered procedure.",
+          "description": "Link to the top-level h2 section containing this method's numbered procedure.",
           "type": "object",
           "additionalProperties": false,
           "required": ["label", "href"],
