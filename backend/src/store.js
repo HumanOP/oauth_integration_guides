@@ -12,6 +12,8 @@ export class Store {
       DROP INDEX IF EXISTS one_active_provider;
       CREATE UNIQUE INDEX one_active_provider ON jobs(provider_id) WHERE state IN ('queued','researching','generating','reviewing','cleanup_pending','awaiting_review','approved','publishing','awaiting_merge');
       CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL, job_id TEXT REFERENCES jobs(id), requester_id TEXT, created_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS job_diagnostics (id INTEGER PRIMARY KEY, job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE, lane TEXT NOT NULL, event TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS job_diagnostics_job_lane ON job_diagnostics(job_id,lane,id);
       CREATE TABLE IF NOT EXISTS published (provider_id TEXT PRIMARY KEY, slug TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS dual_jobs (id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE, provider_id TEXT NOT NULL, slug TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, revision_of TEXT, error TEXT, progress TEXT);
       CREATE TABLE IF NOT EXISTS job_paths (parent_id TEXT NOT NULL REFERENCES dual_jobs(id) ON DELETE CASCADE, lane TEXT NOT NULL CHECK(lane IN ('hot','cold')), state TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, lease_owner TEXT, lease_until INTEGER, attempts INTEGER NOT NULL DEFAULT 0, validation TEXT, error TEXT, error_code TEXT, error_stage TEXT, progress TEXT, thread_id TEXT, active_turn_id TEXT, phase_updated_at INTEGER, activity_at INTEGER, browser_closed_at INTEGER, cleanup_turn_completed_at INTEGER, checkpoint TEXT, recovery_count INTEGER NOT NULL DEFAULT 0, candidate_id TEXT, PRIMARY KEY(parent_id,lane));
@@ -37,6 +39,14 @@ export class Store {
     for (const [name,type] of [['validation','TEXT'],['error_code','TEXT'],['error_stage','TEXT']]) if(!pathColumns.some(column=>column.name===name))this.db.exec(`ALTER TABLE job_paths ADD COLUMN ${name} ${type}`);
   }
   transaction(fn) { this.db.exec('BEGIN IMMEDIATE'); try { const result=fn(); this.db.exec('COMMIT'); return result; } catch(e) {this.db.exec('ROLLBACK'); throw e;} }
+  appendJobDiagnostic(jobId,lane,event) {
+    return this.transaction(()=>{
+      this.db.prepare('INSERT INTO job_diagnostics(job_id,lane,event) VALUES(?,?,?)').run(jobId,lane,JSON.stringify(event));
+      this.db.prepare(`DELETE FROM job_diagnostics WHERE job_id=? AND lane=? AND id IN (
+        SELECT id FROM job_diagnostics WHERE job_id=? AND lane=? ORDER BY id DESC LIMIT -1 OFFSET 80
+      )`).run(jobId,lane,jobId,lane);
+    });
+  }
   published(id) { return this.db.prepare('SELECT * FROM published WHERE provider_id=?').get(id); }
   upsertPublished(p) { this.db.prepare('INSERT INTO published(provider_id,slug,title,url,job_id,edition,version) VALUES(?,?,?,?,?,?,?) ON CONFLICT(provider_id) DO UPDATE SET slug=excluded.slug,title=excluded.title,url=excluded.url,job_id=COALESCE(excluded.job_id,published.job_id),edition=COALESCE(excluded.edition,published.edition),version=COALESCE(excluded.version,published.version) WHERE published.job_id IS NULL OR excluded.job_id IS NOT NULL').run(p.provider_id,p.slug,p.title,p.url,p.job_id??null,p.edition??null,p.version??null); }
   seedPublished(p) { return this.db.prepare('INSERT OR IGNORE INTO published(provider_id,slug,title,url,job_id,edition,version) VALUES(?,?,?,?,?,?,?)').run(p.provider_id,p.slug,p.title,p.url,p.job_id??null,p.edition??null,p.version??null).changes===1; }

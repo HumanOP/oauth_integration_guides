@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const SLOW_TOOL_MS = 5_000;
 const RECENT_EVENT_LIMIT = 40;
 const GUIDE_STATUS_INTERVAL_MS = 10_000;
@@ -46,15 +48,18 @@ function elapsed(value) {
   return seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
 }
 
-function errorReason(item) {
+function errorText(item) {
   const content = item.result?.content;
-  const text = [
+  return [
     typeof item.error === 'string' ? item.error : item.error?.message,
     ...(Array.isArray(content) ? content
       .filter(part => part?.type === 'text' && typeof part.text === 'string')
       .slice(0, 3)
       .map(part => part.text.slice(0, 500)) : []),
   ].filter(Boolean);
+}
+
+function errorReason(item, text) {
   const failed = item.status === 'failed' || item.error || item.result?.isError ||
     text.some(part => /^\s*(?:###\s+Error\b|Error:)/i.test(part));
   if (!failed) return null;
@@ -76,14 +81,46 @@ function errorReason(item) {
   return 'tool_error';
 }
 
+function safeErrorDetail(text, reason) {
+  const detail = text.join(' ');
+  const stage = detail.match(/\bcapture-stage=(locate|scroll|measure|mask-before|mask-after|screenshot)\b/)?.[1];
+  const mask = detail.match(/\bmask-result=(no-match|multiple-matches|hidden)\b/)?.[1];
+  if (stage || mask) return {stage,mask};
+  if (reason !== 'tool_error') return;
+  if (/detached|not attached to the DOM/i.test(detail)) return {reason:'element-detached'};
+  if (/intercepts pointer events|obscured/i.test(detail)) return {reason:'click-obscured'};
+  if (/strict mode|multiple elements/i.test(detail)) return {reason:'ambiguous-target'};
+  if (/target.*closed|page.*closed|context.*closed/i.test(detail)) return {reason:'browser-context-closed'};
+  if (/invalid selector|unknown engine/i.test(detail)) return {reason:'invalid-selector'};
+  return {reason:detail ? 'unclassified-tool-response' : 'no-error-detail-returned'};
+}
+
+export function captureReceiptRef(step) {
+  if (typeof step !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(step)) return;
+  return createHash('sha256').update(step).digest('hex').slice(0,16);
+}
+
+function captureCallRef(item) {
+  if (item.arguments?.step) return captureReceiptRef(item.arguments.step);
+  const content = item.result?.content;
+  for (const part of Array.isArray(content) ? content : []) {
+    if (part?.type !== 'text' || typeof part.text !== 'string' || part.text.length > 1024) continue;
+    const step=part.text.match(/"screenshot"\s*:\s*"\.capture-tmp\/screenshots\/([a-z0-9_-]+)\.png"/)?.[1];
+    if (step) return captureReceiptRef(step);
+  }
+}
+
 function toolName(value) {
   return typeof value === 'string' && /^[a-z][a-z0-9_]{0,63}$/i.test(value) ? value : 'unknown';
 }
 
-export function guideTelemetry({ report, now = Date.now }) {
+export function guideTelemetry({ report, now = Date.now, onFailure = () => {} }) {
   const recent = [];
   const summaries = [];
   const starts = new Map();
+  const captureCalls = [];
+  const toolFailures = [];
+  let captureDispatches = 0, browserEvents = 0, webSearches = 0;
   let phase, started, failures, successful, failed, slow, tokens, captures, captureFailures;
   let lastActivity, lastNetworkError, warnedQuiet, statusTimer;
 
@@ -153,7 +190,9 @@ export function guideTelemetry({ report, now = Date.now }) {
     }
     if (method === 'item/started' && item?.id) {
       const label = item.type==='mcpToolCall' ? toolName(item.tool) : operationLabels.get(item.type);
-      if (label || item.type==='mcpToolCall') starts.set(item.id,{at:now(),label:label==='unknown' ? null : label});
+      if (label === 'capture_step') captureDispatches++;
+      if (label || item.type==='mcpToolCall') starts.set(item.id,{at:now(),label:label==='unknown' ? null : label,
+        capture:label==='capture_step'?captureCallRef(item):undefined});
       return;
     }
     if (method === 'thread/tokenUsage/updated') {
@@ -169,8 +208,10 @@ export function guideTelemetry({ report, now = Date.now }) {
     }
     if (method !== 'item/completed' || !item) return;
 
-    const began = starts.get(item.id)?.at;
+    const prior = starts.get(item.id);
+    const began = prior?.at;
     starts.delete(item.id);
+    if (item.type === 'webSearch') webSearches++;
     if (item.type !== 'mcpToolCall' && item.type !== 'contextCompaction') return;
     const durationMs = typeof item.durationMs === 'number' && Number.isFinite(item.durationMs) && item.durationMs >= 0
       ? Math.round(item.durationMs)
@@ -181,16 +222,26 @@ export function guideTelemetry({ report, now = Date.now }) {
       return;
     }
     const tool = toolName(item.tool);
-    const reason = errorReason(item);
+    const content = errorText(item);
+    const reason = errorReason(item,content);
+    const detail = reason ? safeErrorDetail(content,reason) : undefined;
+    if (tool.startsWith('browser_')) browserEvents++;
     if (reason==='dns_error'||reason==='connection_error') lastNetworkError={reason,at:now()};
     if (tool === 'capture_step') {
       captures++;
       if (reason) captureFailures++;
+      captureCalls.push({ref:captureCallRef(item) ?? prior?.capture,phase:phaseLabel(phase),
+        durationMs,outcome:reason ?? 'ok',detail});
+      if (captureCalls.length > 80) captureCalls.shift();
+    }
+    if (reason) {
+      toolFailures.push({tool,code:reason,phase:phaseLabel(phase),durationMs,detail});
+      if (toolFailures.length > 40) toolFailures.shift();
     }
     if (reason) failed++;
     else successful++;
     if (durationMs >= SLOW_TOOL_MS) slow++;
-    remember({event: 'tool', tool, durationMs, outcome: reason || 'ok'});
+    remember({event: 'tool', tool, durationMs, outcome: reason || 'ok', detail});
     if (!reason && !(durationMs >= SLOW_TOOL_MS)) return;
     const outcome = reason || 'slow';
     const key = `${tool}:${outcome}`;
@@ -200,6 +251,7 @@ export function guideTelemetry({ report, now = Date.now }) {
       return;
     }
     failures.set(key, {count:1, firstAt:new Date(now()).toISOString(), firstDurationMs:durationMs});
+    if (reason) onFailure({tool,code:reason,phase:phaseLabel(phase),durationMs,detail});
     report(reason?'warn':'debug',phaseLabel(phase),[
       reason ? (captureFailureLabels[reason] ?? failureLabels[reason]) : 'Slow tool call', tool==='unknown' ? '' : tool,
       durationMs >= 1000 ? elapsed(durationMs) : '',
@@ -224,5 +276,6 @@ export function guideTelemetry({ report, now = Date.now }) {
     return totals;
   }
 
-  return {start, observe, finish, lines, pulse, captureDiagnostics};
+  return {start, observe, finish, lines, pulse, captureDiagnostics,
+    jobDiagnostics:()=>({captureDispatches,browserEvents,webSearches,captures:captureDiagnostics(),captureCalls,toolFailures})};
 }

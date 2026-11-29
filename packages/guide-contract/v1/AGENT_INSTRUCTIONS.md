@@ -4,7 +4,7 @@ Create a provider-specific authentication guide for the provider and slug in the
 
 ## Context map
 
-The job brief supplies the provider, output paths, lane, and lifecycle. This contract describes how to author the draft. The guide specification defines the research, evidence, and reader-facing requirements.
+The job brief supplies the provider, output paths, and lifecycle. This contract describes how to author the draft. The guide specification defines the research, evidence, and reader-facing requirements.
 
 - `guide-spec.yaml`: authoritative research workflow and reader-facing guide requirements; read both parts for every job.
 - `guide-frontmatter.schema.json`: validate the generated MDX frontmatter.
@@ -16,14 +16,8 @@ The job brief supplies the provider, output paths, lane, and lifecycle. This con
 ## Job sequence
 
 1. Follow the research steps in `guide-spec.yaml` for the provider and Composio. Keep the ordered research trace, state-level `.guide-evidence.json`, and notes in the job workspace.
-2. Turn supported findings into the guide and setup plan. Follow the lane requirements below.
+2. Turn supported findings into the guide and setup plan.
 3. Write the draft at the job paths. The backend owns Git and publication. Keep all work in the job workspace. Use the existing components and shared styles. Leave site shell files, stylesheets, TypeScript files, and duplicate drafts out of the candidate.
-
-## Generation lanes
-
-- **Hot lane (text-only):** Use only configured documentation tools. Official provider or Composio documentation is required for documented action and state claims. The common source policy still applies to clearly labeled supplementary community timing and estimates. Do not open websites in a browser, sign in, use Playwright or browser MCP, take or search for screenshots, or create a capture manifest, image, `GuideImage`, or `InteractiveWalkthrough`. Keep the same guide structure, route and setup-plan requirements, state-level evidence handoff, sourced actions, timing, and verification instructions. Describe every source-based state as `documented`, include its public official HTTPS source, and never claim it was observed. Explain access gates the reader will encounter from official documentation. Do not treat the absence of browser access as proof that the provider blocks access.
-- **Cold lane (screenshots):** Follow the browser inspection, screenshot, and walkthrough procedures in this contract. Use the configured Playwright tools only for authorized exploration and stop at access gates or actions reserved for the connecting user.
-- The lane in the job brief selects the applicable procedure. A hot-lane job must not enter the browser lifecycle, including browser startup, screenshots, cleanup, or recovery.
 
 ## Browser observations and retries
 
@@ -47,7 +41,7 @@ Before handing off a zero-image draft, review the provider and Composio states s
 
 ## State evidence handoff
 
-Write `.guide-evidence.json` at the job root using `{version:1,routes:[{id,states}]}`. Include one route entry for every `setupPlan.paths` id and at least one state row per written step. Add multiple rows when a step spans multiple screens or transitions. Each row uses a unique route-local kebab-case `id`; a `stage` of `navigation`, `provider-setup`, `composio-configuration`, `permissions`, `provider-review`, `connection`, or `verification`; and an `outcome` of `observed`, `documented`, `blocked`, or `out-of-scope`. In-scope rows include the written `stepId`, exact `surface`, `action`, and `result`.
+Write `.guide-evidence.json` at the job root using `{version:1,routes:[{id,states}]}`. Include one route entry for every `setupPlan.paths` id and at least one state row per written step. Record each required stage separately, reusing the same `stepId` when one written step covers several stages. Each row uses a unique route-local kebab-case `id`; a `stage` of `navigation`, `provider-setup`, `composio-configuration`, `permissions`, `provider-review`, `connection`, or `verification`; and an `outcome` of `observed`, `documented`, `blocked`, or `out-of-scope`. In-scope rows include the written `stepId`, exact `surface`, `action`, and `result`.
 
 Use these three references for the same live capture, replacing `example` with the current job slug:
 

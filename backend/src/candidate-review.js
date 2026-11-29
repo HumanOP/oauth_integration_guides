@@ -25,7 +25,9 @@ export function requirePublicationCoverage(coverage, workspace) {
       target: [route && `route-${route}`, state && `entry-${state}`, stage].filter(Boolean).join('/'),
       expected: code === 'EVIDENCE_STATE_NEEDS_REVIEW'
         ? 'Document the developer action and expected result from an official source, or capture the relevant state.'
-        : reason ?? 'Resolve the evidence gap using verified research.',
+        : code === 'EVIDENCE_STAGE_UNVERIFIED'
+          ? `Add sourced or captured evidence for ${stage}. Use a separate state row even if this stage shares a written step.`
+          : reason ?? 'Resolve the evidence gap using verified research.',
     })),
   });
 }
@@ -169,6 +171,7 @@ export async function recordReviewFailure(workspace, error, attempt, report) {
     }
   }
   await appendFile(path.join(workspace, 'validation-events.jsonl'), JSON.stringify(issues.length ? {...entry, issues} : entry) + '\n');
+  return { ...entry, issues: issues.slice(0, 20).map(({rule,target,stage})=>({rule,target,stage})) };
 }
 
 /** Each attempt starts with authored MDX; generated walkthrough edits are rolled back on error. */
@@ -221,6 +224,10 @@ export async function reviewCandidate(workspace, slug, {
   } catch (error) {
     // Filesystem/service failures should not consume authoring repair attempts.
     const missingInput = error.code === 'ENOENT' && [guide,path.dirname(guide),path.join(workspace,'output')].includes(error.path);
+    if (missingInput) {
+      error.code = 'DRAFT_MISSING';
+      error.message = 'The expected guide.mdx was missing when authoring ended. Finish the draft from the saved research and captures.';
+    }
     error.stage ||= stage;
     error.file ||= guide;
     error.code ||= 'INVALID_CANDIDATE';

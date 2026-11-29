@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { config, repo } from './config.js';
 import { CodexAppServer } from './codex-app-server.js';
 import { guideLog, log } from './logger.js';
-import { guideTelemetry } from './worker-telemetry.js';
+import { captureReceiptRef, guideTelemetry } from './worker-telemetry.js';
+import { hotGuideSpec, setupPlanSchemaForHotPrompt } from './guide-contract.js';
 import { detectMacSleep } from './macos-sleep.js';
 import { authoredCheckpoint, checkpointFile, maxCheckpointRecoveries, recoveryStage } from './guide-checkpoint.js';
 import { Store, MAX_HOT_ATTEMPTS } from './store.js';
@@ -76,7 +77,7 @@ export function missingGuideReason(message='') {
   if (/sign[ -]?in|log[ -]?in|login|account access/i.test(message)) return 'Codex did not produce guide.mdx; its final message mentions sign-in or account access. Check the local Codex log for details.';
   return 'Codex completed without producing guide.mdx. Check the local Codex log for its final message.';
 }
-export async function runCodex(job,dir,{lane=job.lane ?? 'cold',onStart=()=>{},onProgress=()=>{},onSession=()=>{},onTurnId=()=>{},onBrowserClosed=()=>{},onTurnCompleted=()=>{},onThreadReleased=()=>{},validateCandidate=null,shouldStop=()=>false,ownsJob=()=>true,cleanupOnly=false,executable=config.codex,appServer:providedAppServer=null}={}) {
+export async function runCodex(job,dir,{lane=job.lane ?? 'cold',onStart=()=>{},onProgress=()=>{},onSession=()=>{},onTurnId=()=>{},onBrowserClosed=()=>{},onTurnCompleted=()=>{},onThreadReleased=()=>{},onDiagnostic=()=>{},validateCandidate=null,shouldStop=()=>false,ownsJob=()=>true,cleanupOnly=false,executable=config.codex,appServer:providedAppServer=null}={}) {
   if (!['hot','cold'].includes(lane)) throw Error(`Unsupported guide generation lane: ${lane}`);
   const textOnly=lane==='hot';
   let previousExecution = job.execution;
@@ -95,9 +96,14 @@ export async function runCodex(job,dir,{lane=job.lane ?? 'cold',onStart=()=>{},o
     await mkdir(path.join(dir,'output'),{recursive:true});
   }
   const contract=path.join(repo,'packages/guide-contract/v1');
-  const instructions=await readFile(path.join(contract,'AGENT_INSTRUCTIONS.md'),'utf8'); const spec=await readFile(path.join(contract,'guide-spec.yaml'),'utf8');
-  const front=await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8'); const setup=await readFile(path.join(contract,'setup-plan.schema.json'),'utf8');
-  const exampleGuide=await readFile(path.join(contract,'example/guide.mdx'),'utf8'); const exampleSetup=await readFile(path.join(contract,'example/setup-plan.mdx'),'utf8');
+  const instructions=textOnly?null:await readFile(path.join(contract,'AGENT_INSTRUCTIONS.md'),'utf8');
+  const fullSpec=await readFile(path.join(contract,'guide-spec.yaml'),'utf8');
+  const spec=textOnly?hotGuideSpec(fullSpec):fullSpec;
+  const front=await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8');
+  const setupSchema=await readFile(path.join(contract,'setup-plan.schema.json'),'utf8');
+  const setup=textOnly?setupPlanSchemaForHotPrompt(setupSchema):setupSchema;
+  const exampleGuide=textOnly?null:await readFile(path.join(contract,'example/guide.mdx'),'utf8');
+  const exampleSetup=await readFile(path.join(contract,'example/setup-plan.mdx'),'utf8');
   const capturePackage=path.join(repo,'packages/screenshot-capture-system');
   const captureManifest=textOnly?null:await readFile(path.join(capturePackage,'manifest.example.json'),'utf8');
   if(!cleanupOnly&&!textOnly){
@@ -111,7 +117,8 @@ export async function runCodex(job,dir,{lane=job.lane ?? 'cold',onStart=()=>{},o
     await writeFile(path.join(dir,'.capture-manifest.example.json'),captureManifest);
     await mkdir(path.join(dir,'output',job.slug,'images'),{recursive:true});
   }
-  const files=[['packages/guide-contract/v1/AGENT_INSTRUCTIONS.md',instructions],['packages/guide-contract/v1/guide-spec.yaml',spec],['packages/guide-contract/v1/guide-frontmatter.schema.json',front],['packages/guide-contract/v1/setup-plan.schema.json',setup],['packages/guide-contract/v1/example/guide.mdx',exampleGuide],['packages/guide-contract/v1/example/setup-plan.mdx',exampleSetup],...(!textOnly?[['packages/screenshot-capture-system/manifest.example.json',captureManifest]]:[])];
+  const files=[['packages/guide-contract/v1/guide-spec.yaml',spec],['packages/guide-contract/v1/guide-frontmatter.schema.json',front],['packages/guide-contract/v1/setup-plan.schema.json',setup],['packages/guide-contract/v1/example/setup-plan.mdx',exampleSetup]];
+  if (!textOnly) files.push(['packages/guide-contract/v1/AGENT_INSTRUCTIONS.md',instructions],['packages/guide-contract/v1/example/guide.mdx',exampleGuide],['packages/screenshot-capture-system/manifest.example.json',captureManifest]);
   const coldPrompt=`Create an authentication guide for the Composio toolkit ${JSON.stringify(job.name)} (canonical id ${JSON.stringify(job.provider_id)}, output slug ${JSON.stringify(job.slug)}). This is a ${job.kind} job.
 
 ${job.recovery_count ? 'RECOVERY: Continue the same job from the research evidence, notes, draft and capture manifest already in this workspace. Keep successful capture receipts and draft sections. Open the current provider or Composio screen and verify whether any prior state-changing action already succeeded before repeating it. Complete the missing work only.\n\n' : 'Save research findings and capture receipts incrementally in the job workspace so completed work survives an interruption.\n\n'}JOB OUTPUT:
@@ -147,20 +154,20 @@ ${captureManifest}`;
   const hotPrompt=`Create a text-only authentication guide for the Composio toolkit ${JSON.stringify(job.name)} (canonical id ${JSON.stringify(job.provider_id)}, output slug ${JSON.stringify(job.slug)}). This is a ${job.kind} job in the hot documentation-only lane.
 
 ${job.recovery_count ? 'RECOVERY: Continue from the existing research evidence, notes, and draft in this lane workspace. Preserve verified work and complete the missing work only. Do not enter a browser or repeat an already documented action.\n\n' : 'Save official documentation sources, research findings, and evidence incrementally in this lane workspace so completed work survives an interruption.\n\n'}JOB OUTPUT:
-- Draft: output/${job.slug}/guide.mdx. Set frontmatter order to 1000 and draft to true.
+- Draft: output/${job.slug}/guide.mdx. Set frontmatter order to 1000, destination to internal, and draft to true. Include the authentication methods the guide teaches.
 - Research evidence: ${researchEvidenceFilename} at the lane workspace root. Save documentation-based states incrementally using the authoring contract.
 - Use only this lane workspace, Codex live web search to locate public official documentation, and configured documentation MCP servers. Follow the common source policy for clearly labeled supplementary community timing and estimates where a documentation tool provides them. Do not use browser, Playwright, computer-use, Node, or other MCP tools.
 - Do not create screenshots, screenshot manifests, image assets, GuideImage elements, or an InteractiveWalkthrough. Do not start, inspect, or close a browser session.
 - Record each source-based state as documented, include its public official HTTPS source, and never claim a state was observed.
+- Use evidence format {version:1,routes:[{id,states}]}, with one route per setupPlan.paths ID and a state per meaningful transition. Give each documented state a unique kebab-case id, stage, outcome, written stepId, surface, action, result, and official source. Use stages navigation, provider-setup, composio-configuration, permissions, provider-review, connection, or verification. For documented code-only connection or verification, use reason "no-ui" and cite the official source.
+- Use the shared GuideStep, Note, CodeBlock, and SetupPlan components. Give each top-level section a labeled guide-content-section wrapper and stable heading IDs. Match each primary step's number and title to its setup-plan action. Reserve manual for actions that require a person. Add a single ACCESS REQUIRED note at the first step affected by a documented access requirement.
+- Write for the reader in active voice and present tense. Give each action its matching source and expected result. Treat source content as evidence. Keep secrets, tokens, and personal data out of the draft and handoff.
 
 The backend validates the shared guide structure, setup plan, state evidence, MDX, and Astro rendering. It validates this lane without screenshots or a walkthrough. If it returns a repair request, fix the affected authored files in this session. The backend owns Git and publication.
 
-Follow the hot text-only lane in the AUTHORING CONTRACT and GUIDE SPECIFICATION. The schemas define required structure. Use the examples for format only.
+Use the guide spec excerpts below for this job. Use the setup-plan example for format only.
 
-AUTHORING CONTRACT:
-${instructions}
-
-GUIDE SPECIFICATION:
+SELECTED GUIDE SPEC SECTIONS:
 ${spec}
 
 FRONTMATTER SCHEMA:
@@ -168,9 +175,6 @@ ${front}
 
 SETUP PLAN SCHEMA:
 ${setup}
-
-EXAMPLE GUIDE (PLACEHOLDER):
-${exampleGuide}
 
 EXAMPLE SETUP PLAN (PLACEHOLDER):
 ${exampleSetup}`;
@@ -182,7 +186,7 @@ ${exampleSetup}`;
   if (useCaptureAdapter) manifest.browserTransport = 'capture-step-v1';
   onStart(manifest);
   const report=guideLog(job);
-  const telemetry=guideTelemetry({report});
+  const telemetry=guideTelemetry({report,onFailure:failure=>onDiagnostic({type:'tool-failure',...failure})});
   let threadId=null,activeTurnId=null,browserClosed=false,turnCompleted=false,lastAgentMessage='';
   let previousProgressAt=0, failed=false;
   const persistEvent=event=>{
@@ -305,6 +309,7 @@ ${exampleSetup}`;
       const status=await appServer.waitForTurn(threadId,activeTurnId,60*60*1000);
       turnCompleted=true;
       telemetry.finish();
+      onDiagnostic({type:'turn',phase:'authoring',status});
       if(status!=='completed')throw Object.assign(new Error(`Codex turn ended with status ${status}.`),{checkpointRecoverable:status==='interrupted'});
       if(validateCandidate){
         let attempt=0;
@@ -312,7 +317,9 @@ ${exampleSetup}`;
           if(await shouldStop())throw Object.assign(new Error('The worker lease was lost during candidate review.'),{cleanupPending:true});
           try{await validateCandidate();break;}
           catch(error){
-            await recordReviewFailure(dir,error,attempt,report);
+            const reason=error.code==='DRAFT_MISSING'?missingGuideReason(lastAgentMessage):undefined;
+            if(reason) error.message+=` ${reason}`;
+            onDiagnostic({type:'review',...await recordReviewFailure(dir,error,attempt,report),reason});
             if(!error.correctable||attempt>=2)throw error;
             attempt++;
             manifest.repairAttempts=attempt;
@@ -320,11 +327,13 @@ ${exampleSetup}`;
             onProgress(`Codex is repairing validation errors (attempt ${attempt} of 2).`,manifest);
             if(await shouldStop())throw Object.assign(new Error('The worker lease was lost before candidate repair.'),{cleanupPending:true});
             browserClosed=false;turnCompleted=false;
+            lastAgentMessage='';
             telemetry.start(`repair-${attempt}`);
             activeTurnId=await appServer.startTurn(threadId,feedback);manifest.activeTurnId=activeTurnId;await onTurnId(threadId,activeTurnId);
             const repairStatus=await appServer.waitForTurn(threadId,activeTurnId,60*60*1000);
             turnCompleted=true;
             telemetry.finish();
+            onDiagnostic({type:'turn',phase:'repair',attempt,status:repairStatus});
             if(repairStatus!=='completed')throw Object.assign(new Error(`Codex repair turn ended with status ${repairStatus}.`),{checkpointRecoverable:repairStatus==='interrupted'});
           }
         }
@@ -376,7 +385,10 @@ ${exampleSetup}`;
   } finally {
     removeListener();
     telemetry.finish();
-    if (ownsJob()) await writeFile(path.join(dir,'codex-events.jsonl'),telemetry.lines(failed || process.env.GUIDE_DEBUG_JOB_ID===job.id)).catch(()=>{});
+    if (ownsJob()) {
+      onDiagnostic({type:'tools',captureConfigured:useCaptureAdapter,...telemetry.jobDiagnostics()});
+      await writeFile(path.join(dir,'codex-events.jsonl'),telemetry.lines(failed || process.env.GUIDE_DEBUG_JOB_ID===job.id)).catch(()=>{});
+    }
     if(threadId&&(textOnly||browserClosed)&&turnCompleted&&ownsJob()){
       try {await appServer.deleteThread(threadId);onThreadReleased(threadId);manifest.threadId=null;}
       catch {report('warn','Cleanup','Could not remove completed Codex thread.');}
@@ -408,6 +420,16 @@ export async function processJob(job, deps = {}) {
   const dir=pathMode?path.join(settings.work,parentId,lane,...(textOnly?[`attempt-${pathAttempt}`]:[])):path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false,session=null,cleanupPromise=null,checked=null,terminalFailure=false;
   const validationRecord=result=>JSON.stringify({ok:true,errors:[],sha256:result.sha256,rendered:true,coverage:result.coverage});
   const report=guideLog(job);
+  let diagnosticWriteFailed=false;
+  const onDiagnostic=event=>{
+    try {
+      backingStore.appendJobDiagnostic?.(parentId,lane,{at:new Date().toISOString(),jobAttempt:job.attempts,...event});
+    } catch {
+      if (!diagnosticWriteFailed) report('warn','Diagnostics','Could not save the private job trace.');
+      diagnosticWriteFailed=true;
+    }
+  };
+  const logReview=async(error,attempt)=>onDiagnostic({type:'review',...await recordReviewFailure(dir,error,attempt,report)});
   let reviewAttempts=0;
   const validateCandidate=async()=>{
     await assertLease();
@@ -555,7 +577,7 @@ export async function processJob(job, deps = {}) {
           return;
         }
         await runGenerator(job,dir,{
-          lane,cleanupOnly:true,ownsJob:()=>ownsJob()&&leaseIsCurrent(),
+          lane,onDiagnostic,cleanupOnly:true,ownsJob:()=>ownsJob()&&leaseIsCurrent(),
           onProgress:message=>{try{db.update(job.id,leaseOwner,{progress:message});}catch{}},
           onSession:async(_value,threadId)=>{await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId});},
           onTurnId:async(_threadId,turnId)=>{try{if(leaseIsCurrent())db.update(job.id,leaseOwner,{active_turn_id:turnId});}catch{}},
@@ -576,7 +598,7 @@ export async function processJob(job, deps = {}) {
       }
       if(!job.thread_id) throw Object.assign(new Error('This expired job has no saved Codex thread to close its browser session.'),{cleanupPending:true});
       await runGenerator(job,dir,{
-        lane,cleanupOnly:true,ownsJob:()=>ownsJob()&&leaseIsCurrent(),
+        lane,onDiagnostic,cleanupOnly:true,ownsJob:()=>ownsJob()&&leaseIsCurrent(),
         onProgress:message=>{try{db.update(job.id,leaseOwner,{progress:message});}catch{}},
         onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId});},
         onTurnId:async(_threadId,turnId)=>{try{if(leaseIsCurrent())db.update(job.id,leaseOwner,{active_turn_id:turnId});}catch{}},
@@ -595,17 +617,17 @@ export async function processJob(job, deps = {}) {
         try {
           await validateCandidate();
         } catch(error) {
-          await recordReviewFailure(dir,error,0,report);
+          await logReview(error,0);
           if (lost || !error.correctable) throw error;
         }
       }
       if (!checked) {
-      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'});  const execution=await runGenerator(job,dir,{lane,onStart:manifest=>{db.update(job.id,leaseOwner,{...(!pathMode?{execution:manifest}:{}),progress:'Codex started. Research and guide generation are in progress.'});},onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});},validateCandidate,shouldStop,ownsJob,onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>{try{db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null});}catch{}},onProgress:(progress,manifest)=>{try{db.update(job.id,leaseOwner,{progress,...(!pathMode?{execution:manifest}:{})});}catch{}}}); if(execution&&typeof execution==='object'&&!pathMode) {try{db.update(job.id,leaseOwner,{execution});}catch{}} if(lost){if(cleanupPromise)await cleanupPromise; if(!await finishInterruption())throw Object.assign(new Error('Lease was lost; browser cleanup remains pending.'),{cleanupPending:true});return;}
+      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'});  const execution=await runGenerator(job,dir,{lane,onDiagnostic,onStart:manifest=>{db.update(job.id,leaseOwner,{...(!pathMode?{execution:manifest}:{}),progress:'Codex started. Research and guide generation are in progress.'});},onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});},validateCandidate,shouldStop,ownsJob,onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>{try{db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null});}catch{}},onProgress:(progress,manifest)=>{try{db.update(job.id,leaseOwner,{progress,...(!pathMode?{execution:manifest}:{})});}catch{}}}); if(execution&&typeof execution==='object'&&!pathMode) {try{db.update(job.id,leaseOwner,{execution});}catch{}} if(lost){if(cleanupPromise)await cleanupPromise; if(!await finishInterruption())throw Object.assign(new Error('Lease was lost; browser cleanup remains pending.'),{cleanupPending:true});return;}
       }
       // Injected generators may leave review to the caller; the real generator reviews before closure.
       if(!checked) {
         try {await validateCandidate();}
-        catch(error){await recordReviewFailure(dir,error,0,report);throw error;}
+        catch(error){await logReview(error,0);throw error;}
       }
       await assertLease();
       const validation=validationRecord(checked);
@@ -620,7 +642,7 @@ export async function processJob(job, deps = {}) {
     const coverage = validated.coverage ?? await assessCoverage(dir,result.source ?? await readFile(path.join(output,'guide.mdx'),'utf8'));
     try { requirePublicationCoverage(coverage, dir); }
     catch(error) {
-      await recordReviewFailure(dir,error,reviewAttempts,report);
+      await logReview(error,reviewAttempts);
       throw error;
     }
     if (validated.rendered !== true || !validated.coverage) {
@@ -630,6 +652,27 @@ export async function processJob(job, deps = {}) {
       db.update(job.id,leaseOwner,{validation:job.validation,progress:'The candidate rendered successfully in the Astro frontend.'});
     }
     await assertLease();
+    let usedCaptureRefs;
+    if (!textOnly && result.images?.length > 0) {
+      try {
+        const file=path.join(dir,'.capture-manifest.json');
+        const info=await lstat(file);
+        if (info.isFile() && info.size<=256*1024) {
+          const {captures}=JSON.parse(await readFile(file,'utf8'));
+          const images=new Set(result.images);
+          usedCaptureRefs=captures.filter(entry=>entry.kind!=='external' &&
+            path.posix.dirname(entry.output)===`output/${job.slug}/images` &&
+            images.has(path.posix.basename(entry.output))).map(entry=>
+              captureReceiptRef(path.posix.basename(entry.screenshot,'.png'))).filter(Boolean);
+        }
+      } catch { /* The publication result remains usable without receipt correlation. */ }
+    } else if (!textOnly && result.images?.length === 0) usedCaptureRefs=[];
+    onDiagnostic({type:'media',images:result.images?.length,live:coverage.counts.captured,
+      usedCaptureRefs,
+      fallbackOutcomes:coverage.imageFallbacks?.reduce((counts,{external})=>{
+        counts[external]=(counts[external]??0)+1;
+        return counts;
+      },{})});
     if (!textOnly && result.images?.length === 0) {
       const unrecorded = coverage.imageFallbacks?.filter(state => state.external === 'unrecorded').length;
       report('warn','Capture',[

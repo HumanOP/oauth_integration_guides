@@ -28,6 +28,10 @@ function captureCode(selector, label, redactSelectors) {
   const evaluate = helper
     .replace(/"__(TARGET_SELECTOR|TARGET_LABEL)__"/g, (_, key) => JSON.stringify(key === 'TARGET_SELECTOR' ? selector : label));
   return `async page => {
+    async function atStage(stage, operation) {
+      try { return await operation(); }
+      catch (error) { throw Error('capture-stage=' + stage + ' ' + error.message); }
+    }
     const url = new URL(page.url());
     if (!['http:', 'https:'].includes(url.protocol)) throw Error('Open the guide page before capturing.');
     await page.setViewportSize({ width: ${width}, height: ${height} });
@@ -35,20 +39,22 @@ function captureCode(selector, label, redactSelectors) {
     const measure = async () => {
       if (!selector) return page.evaluate(${JSON.stringify(`(${evaluate})()`)});
       const target = page.locator(selector);
-      await target.waitFor({ state: 'visible', timeout: 5000 });
-      await target.scrollIntoViewIfNeeded({ timeout: 5000 });
-      return target.evaluate(${evaluate}, undefined, { timeout: 5000 });
+      await atStage('locate', () => target.waitFor({ state: 'visible', timeout: 5000 }));
+      await atStage('scroll', () => target.scrollIntoViewIfNeeded({ timeout: 5000 }));
+      return atStage('measure', () => target.evaluate(${evaluate}, undefined, { timeout: 5000 }));
     };
     const record = await measure();
     const masks = ${JSON.stringify(redactSelectors)}.map(selector => page.locator(selector));
     const verifyMasks = async () => {
       for (const mask of masks) {
-        if (await mask.count() !== 1 || !await mask.isVisible()) throw Error('CAPTURE_REDACTION_UNAVAILABLE');
+        const count = await mask.count();
+        if (count !== 1) throw Error('CAPTURE_REDACTION_UNAVAILABLE mask-result=' + (count ? 'multiple-matches' : 'no-match'));
+        if (!await mask.isVisible()) throw Error('CAPTURE_REDACTION_UNAVAILABLE mask-result=hidden');
       }
     };
-    await verifyMasks();
-    const png = await page.screenshot({ scale: 'css', timeout: 8000, mask: masks, maskColor: '#151515' });
-    await verifyMasks();
+    await atStage('mask-before', verifyMasks);
+    const png = await atStage('screenshot', () => page.screenshot({ scale: 'css', timeout: 8000, mask: masks, maskColor: '#151515' }));
+    await atStage('mask-after', verifyMasks);
     if (page.url() !== url.href) throw Error('Page changed during capture; inspect the current page before retrying.');
     if (masks.length) {
       record.title = '';
@@ -121,7 +127,9 @@ export async function captureStep(workspace, args, callPlaywright) {
       : /waitFor|scrollIntoViewIfNeeded|not visibly present|found 0/i.test(message) ? 'CAPTURE_TARGET_UNAVAILABLE: Inspect the current page and choose a visible target.'
       : /Page changed during capture/.test(message) ? 'CAPTURE_PAGE_CHANGED: Inspect the current page before retrying.'
       : 'CAPTURE_BROWSER_FAILED: Playwright could not capture the current page.';
-    throw Error(reason);
+    const stage = message.match(/\bcapture-stage=(?:locate|scroll|measure|mask-before|mask-after|screenshot)\b/)?.[0];
+    const mask = message.match(/\bmask-result=(?:no-match|multiple-matches|hidden)\b/)?.[0];
+    throw Error([reason,stage,mask].filter(Boolean).join(' '));
   }
 
   let pair;
