@@ -96,6 +96,37 @@
   .cms-prose>*+* {
     margin-top:var(--guide-space-4);
   }
+  .cms-prose>.guide-edition-nudge {
+    align-items:center;
+    background:rgb(0 0 0 / .025);
+    border:1px solid rgb(0 0 0 / .12);
+    color:#000000d9;
+    display:flex;
+    flex-wrap:wrap;
+    gap:var(--guide-space-2) var(--guide-space-4);
+    justify-content:space-between;
+    margin-block:0 var(--guide-space-4);
+    padding:var(--guide-space-3) var(--guide-space-4);
+  }
+  .cms-prose>.guide-edition-nudge[hidden],
+  .guide-edition-nudge [hidden] { display:none !important; }
+  .cms-prose>.guide-edition-nudge p { margin:0; }
+  .cms-prose>.guide-edition-nudge a {
+    color:#1d4ed8;
+    font-weight:600;
+    text-decoration:underline;
+    text-underline-offset:.18em;
+  }
+  .cms-prose>.guide-edition-nudge a:focus-visible {
+    outline:2px solid currentColor;
+    outline-offset:3px;
+  }
+  .dark .cms-prose>.guide-edition-nudge {
+    background:rgb(255 255 255 / .035);
+    border-color:rgb(255 255 255 / .12);
+    color:rgb(255 255 255 / .78);
+  }
+  .dark .cms-prose>.guide-edition-nudge a { color:#93c5fd; }
   /* Nested guide grids must opt out of min-content auto sizing or long content widens the page. */
   .cms-prose :where(.guide-content-section,.guide-step-section,.guide-step__details,.setup-plan,.setup-plan__timeline) {
     grid-template-columns:minmax(0,1fr);

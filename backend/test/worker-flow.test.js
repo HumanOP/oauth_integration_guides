@@ -4,7 +4,8 @@ import {mkdtemp,rm,mkdir,utimes,access,writeFile,readFile} from 'node:fs/promise
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
-import {processJob,cleanupWorkspaces,eventLabel,runCodex,missingGuideReason} from '../src/worker.js';
+import {processJob,processPathJob,cleanupWorkspaces,eventLabel,runCodex,missingGuideReason} from '../src/worker.js';
+import { Store } from '../src/store.js';
 import {validatePackage} from '../src/validate.js';
 import {publicJob} from '../src/public-job.js';
 import {browserActivityFilename,browserSessionFilename} from '../src/playwright-capture-mcp.js';
@@ -72,6 +73,58 @@ class FakeAppServer {
  async deleteThread(){}
 }
 
+test('the hot worker authors and validates in an isolated attempt without browser work', async t => {
+  const work = await mkdtemp(path.join(tmpdir(), 'worker-hot-path-'));
+  const store = new Store(':memory:');
+  t.after(async () => {
+    store.db.close();
+    await rm(work, { recursive: true, force: true });
+  });
+  const provider = { id: 'example', slug: 'example', name: 'Example' };
+  const { job } = store.request(provider, { dual: true });
+  const hot = store.claimPath('hot-worker', 120_000, 'hot');
+  const captures = [];
+  let rendered = false;
+  class HotAppServer extends FakeAppServer {
+    async startThread(options) {
+      this.overrides = options.config;
+      return super.startThread(options);
+    }
+    async startTurn(threadId, prompt) {
+      await mkdir(path.join(this.cwd, 'output', this.slug), { recursive: true });
+      return super.startTurn(threadId, prompt);
+    }
+    async cleanupThread() { captures.push('browser cleanup'); }
+  }
+  const appServer = new HotAppServer({ slug: provider.slug, mdx: authoredDraft, close: false });
+  const result = await processPathJob(hot, {
+    store, owner: 'hot-worker', config: { work, leaseMs: 120_000 },
+    runCodex: (active, workspace, options) => runCodex(active, workspace, { ...options, appServer }),
+    assessCoverage: passingCoverage,
+    buildScreenshotCaptures: () => captures.push('captures'),
+    buildWalkthrough: () => captures.push('walkthrough'),
+    renderCandidate: async () => { rendered = true; },
+  });
+  assert.equal(result?.edition, 'text');
+  assert.equal(result.path, path.join(work, job.id, 'hot', 'attempt-000001'));
+  assert.equal(store.getDualJob(job.id).paths.cold.state, 'queued');
+  assert.equal(appServer.overrides.web_search, 'live');
+  assert.equal(appServer.overrides['mcp_servers.playwright.enabled'], false);
+  for (const section of ['investigate_documentation', 'compare_permissions_and_branches', 'setup_paths', 'production-readiness', 'timing_and_permissions']) {
+    assert.ok(appServer.prompt.includes(section), `Missing shared section ${section}`);
+  }
+  assert.match(appServer.prompt,/requiresProviderSetup/);
+  assert.match(appServer.prompt,/Coverage validation checks evidence shape, route\/stage\/step links, and URL format/);
+  assert.match(appServer.prompt,/Shared guide artifact and evidence contract/);
+  assert.doesNotMatch(appServer.prompt, /inspect_provider_flow|inspect_composio_platform|capture_and_classify|browser_and_safety|id: walkthrough|cold_screenshots|hot_selection/);
+  assert.doesNotMatch(appServer.prompt, /Browser observations and retries|Screenshot capture workflow|capture_step|walkthroughStage|screenshotBlocker|SCREENSHOT MANIFEST TEMPLATE|EXAMPLE GUIDE \(LAYOUT REFERENCE\)/);
+  assert.doesNotMatch(appServer.prompt, /AUTHORING CONTRACT:|Use observed UI|walkthrough or setup preview|walkthrough route choices|shared walkthrough/);
+  assert.match(appServer.prompt, /SELECTED GUIDE SPEC SECTIONS:/);
+  assert.match(appServer.prompt, /EXAMPLE SETUP PLAN \(PLACEHOLDER\)/);
+  assert.equal(rendered, true);
+  assert.deepEqual(captures, []);
+});
+
 test('missing output reports a safe sign-in reason instead of a validation failure',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'codex-no-guide-'));
  try {
@@ -102,7 +155,10 @@ test('a documentation-based guide without screenshots can finish and validate',a
   assert.match(prompt,/complete current official scope\/permission inventory/);
   assert.match(prompt,/exactly one corresponding non-provider setupPlan item/);
   assert.match(prompt,/## Browser observations and retries[\s\S]*## Draft handoff/);
-  for(const section of ['FRONTMATTER SCHEMA','SETUP PLAN SCHEMA','EXAMPLE GUIDE (PLACEHOLDER)','EXAMPLE SETUP PLAN (PLACEHOLDER)','SCREENSHOT MANIFEST TEMPLATE']) {
+  assert.match(prompt,/inspect_provider_flow[\s\S]*inspect_composio_platform[\s\S]*capture_and_classify/);
+  assert.match(prompt,/GUIDE SPECIFICATION:/);
+  assert.doesNotMatch(prompt,/generation_lanes|hot_text_only|cold_screenshots|## Generation lanes/);
+  for(const section of ['FRONTMATTER SCHEMA','SETUP PLAN SCHEMA','EXAMPLE GUIDE (LAYOUT REFERENCE)','EXAMPLE SETUP PLAN (PLACEHOLDER)','SCREENSHOT MANIFEST TEMPLATE']) {
    assert.ok(prompt.includes(section));
   }
   assert.deepEqual((await validatePackage(path.join(dir,'output','example'),'example')).errors,[]);

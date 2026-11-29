@@ -83,7 +83,7 @@ test('an external reference uses the capture builder and stays outside live evid
 <section className="guide-content-section" aria-labelledby="oauth">
 <div className="guide-step-list">
 <GuideStep id="redirects">
-<GuideImage src="/images/article/example/redirects.svg" alt="Redirect editor" walkthroughTitle="Register the redirect" sourceKind="external" attribution="Example Docs" />
+<GuideImage src="/images/article/example/redirects.svg" alt="Redirect editor" walkthroughTitle="Register the redirect" sourceKind="external" walkthroughStage="provider-setup" walkthroughPath="oauth" attribution="Example Docs" />
 </GuideStep>
 </div>
 </section>

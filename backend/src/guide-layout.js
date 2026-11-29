@@ -61,7 +61,6 @@ export function readGuideSteps(body) {
         sourceKind: attribute(node, 'sourceKind') ?? 'capture',
         attribution: attribute(node, 'attribution'),
         actor: step?.actor,
-        secondary: step?.variant === 'secondary',
       };
       screenshots.push(image);
       step?.screenshots.push(image);
@@ -99,9 +98,13 @@ export function readSetupPlan(source) {
   return value;
 }
 
+export function primarySetupPaths(plan) {
+  return Array.isArray(plan?.paths) ? plan.paths.filter(route => route?.role !== 'secondary') : [];
+}
+
 function collectHeadings(tree, plan) {
   const primarySectionIds = new Set(
-    (Array.isArray(plan?.paths) ? plan.paths : []).map(route => route?.link?.href),
+    primarySetupPaths(plan).map(route => route?.link?.href),
   );
   const headings = [];
   const walk = (node, parent) => {

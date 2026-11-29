@@ -6,7 +6,7 @@ const jobId='12345678-1234-1234-1234-123456789012';
 function harness(initial={status:'not_requested'}) {
   let response=initial, unavailable=false;
   const calls=[], timers=[], warnings=[];
-  const phases=Array.from({length:5},()=>({dataset:{},setAttribute(){},removeAttribute(){}}));
+  const phases=['received','research','screenshots','checks','publish'].map(requestPhase=>({dataset:{requestPhase},hidden:false,setAttribute(){},removeAttribute(){}}));
   const progress={hidden:true,querySelectorAll:()=>phases};
   const elements=Object.fromEntries(['description','provider','status','guide','published-guide'].map(key=>[key,{textContent:'',hidden:false,disabled:false,addEventListener(_name,fn){this.listener=fn;}}]));
   const heading={dataset:{},querySelector:selector=>selector==='[data-request-provider]'?elements.provider:null};
@@ -50,6 +50,17 @@ test('returning and new visitors discover queued and running work from the provi
     assert.ok(h.calls.every(c=>!c.url.endsWith('/v1/requests')));
     assert.equal(h.calls[1].options.headers['ngrok-skip-browser-warning'],'1');
   }
+});
+
+test('hot lane progress omits the screenshot phase and cold progress restores it',async()=>{
+  const h=harness({status:'in_progress',job:{id:jobId,state:'reviewing',lane:'hot'}});
+  await initializeGuideRequest(h.section,h.options);
+  assert.equal(h.phases[2].hidden,true);
+  assert.equal(h.phases[3].dataset.state,'current');
+
+  h.setResponse({status:'in_progress',job:{id:jobId,state:'reviewing',lane:'cold'}});
+  await h.timers.shift()();await new Promise(r=>setImmediate(r));
+  assert.equal(h.phases[2].hidden,false);
 });
 
 test('published providers open their guide directly',async()=>{

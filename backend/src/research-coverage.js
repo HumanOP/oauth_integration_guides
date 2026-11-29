@@ -48,7 +48,7 @@ function publicSource(value) {
  * Validate relationships and report enumerated outcomes, ordinals, and sourced step IDs.
  * Panel labels, browser observations and source URLs stay in the job workspace.
  */
-export async function assessResearchCoverage(workspace, source) {
+export async function assessResearchCoverage(workspace, source, { textOnly = false } = {}) {
   const issues = [];
   const noUiSteps = [];
   const documentedSteps = [];
@@ -109,6 +109,11 @@ export async function assessResearchCoverage(workspace, source) {
       }
       seenStates.add(record.id);
       const { outcome, asset, source, coversPermissions } = record;
+      if (textOnly && (['observed','blocked'].includes(outcome) || asset !== undefined ||
+          ['capture-failed','credential-exposure'].includes(record.reason) || record.externalImageOutcome !== undefined)) {
+        issue('TEXT_LANE_VISUAL_EVIDENCE_INVALID', route, state, stage);
+        continue;
+      }
       if (coversPermissions !== undefined && (coversPermissions !== true ||
           stage !== 'composio-configuration' || outcome !== 'observed' || asset === undefined || reason)) {
         issue('EVIDENCE_PERMISSION_CAPTURE_REQUIRED', route, state, stage);

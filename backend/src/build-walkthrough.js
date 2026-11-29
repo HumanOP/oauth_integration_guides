@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
-import { inspectAuthoredGuideLayout, readSetupPlan, walkthroughId } from './guide-layout.js';
+import { inspectAuthoredGuideLayout, primarySetupPaths, readSetupPlan, walkthroughId } from './guide-layout.js';
 
 const walkthroughStages = new Set([
   'provider-setup', 'composio-configuration', 'connection', 'verification', 'navigation',
@@ -12,7 +12,7 @@ export function isWalkthroughStage(value) {
 }
 
 export function isWalkthroughImage(image) {
-  return image.sourceKind === 'capture' && !image.secondary && image.stage !== 'navigation';
+  return ['capture', 'external'].includes(image.sourceKind) && image.stage !== 'navigation';
 }
 
 function hasCompleteCoverage(images, route) {
@@ -45,8 +45,7 @@ function walkthroughError(message, rule, expected, target) {
   return Object.assign(new Error(message), { code: rule, correctable: true, issues: [{rule, expected, target}] });
 }
 
-function renderWalkthrough(images, plan, title) {
-  const paths = plan?.paths ?? [];
+function renderWalkthrough(images, paths, title) {
   const shared = images.filter((image) => image.path === 'shared');
   const visualPaths = paths.filter((route) => route.walkthrough !== 'written-only');
   if (paths.length && !visualPaths.length) {
@@ -67,8 +66,8 @@ function renderWalkthrough(images, plan, title) {
   if (paths.length <= 1) {
     const onlyPath = paths[0];
     const steps = images.filter((image) => image.path !== 'shared');
-    if (!steps.length) throw walkthroughError('The primary method has no GuideImage screenshots for its walkthrough',
-      'WALKTHROUGH_ROUTE_CAPTURE_MISSING', 'Use a screenshot inside a primary route step.', onlyPath?.id);
+    if (!steps.length) throw walkthroughError('The setup route has no GuideImage screenshots for its walkthrough',
+      'WALKTHROUGH_ROUTE_CAPTURE_MISSING', 'Use a screenshot inside a setup route step.', onlyPath?.id);
     if (onlyPath && steps.some((image) => image.path && image.path !== onlyPath.id)) {
       throw new Error(`GuideImage walkthroughPath must match the only setup path (${onlyPath.id})`);
     }
@@ -79,18 +78,18 @@ function renderWalkthrough(images, plan, title) {
 
   const validIds = new Set(paths.map((path) => path.id));
   const unassigned = images.find((image) => !image.path);
-  if (unassigned) throw new Error('A multi-route walkthrough needs walkthroughPath on each GuideImage; use a primary setup path id or "shared"');
+  if (unassigned) throw new Error('A multi-route walkthrough needs walkthroughPath on each GuideImage; use a setup path id or "shared"');
   const unknown = images.find((image) => image.path !== 'shared' && !validIds.has(image.path));
   if (unknown) throw new Error(`GuideImage has unknown walkthroughPath "${unknown.path || ''}"; use a setupPlan path id or "shared"`);
   const pathEntries = paths.map((path) => {
-    if (!path.link?.href) throw new Error(`Primary setup path ${path.id} needs link.href for its walkthrough choice`);
+    if (!path.link?.href) throw new Error(`Setup path ${path.id} needs link.href for its walkthrough choice`);
     const steps = images.filter((image) => image.path === path.id);
     if (path.walkthrough === 'written-only') {
       if (steps.length) throw new Error(`Written-only setup path ${path.id} has walkthrough screenshots`);
       return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [] }`;
     }
-    if (!steps.length) throw walkthroughError(`Primary setup path ${path.id} has no GuideImage screenshots`,
-      'WALKTHROUGH_ROUTE_CAPTURE_MISSING', 'Use an image inside a matching primary route step or mark the route written-only.', path.id);
+    if (!steps.length) throw walkthroughError(`Setup path ${path.id} has no GuideImage screenshots`,
+      'WALKTHROUGH_ROUTE_CAPTURE_MISSING', 'Use an image inside a matching route step or mark the route written-only.', path.id);
     return `{ id: ${JSON.stringify(path.id)}, label: ${JSON.stringify(path.link.label || path.label)}, href: ${JSON.stringify(path.link.href)}, steps: [${steps.map(stepObject).join(', ')}] }`;
   });
   attrs.push(`steps={[${shared.map(stepObject).join(', ')}]}`, `paths={[${pathEntries.join(',\n    ')}]}`);
@@ -111,16 +110,19 @@ export async function buildWalkthrough(packageDir) {
       throw new Error('Every GuideImage needs literal src, alt, and walkthroughTitle attributes before walkthrough generation');
     }
     if (!['capture', 'external'].includes(image.sourceKind)) throw Error('GuideImage sourceKind must be "capture" or "external"');
-    if (image.sourceKind === 'external' && (image.stage !== undefined || image.path !== undefined)) {
-      throw Error('External GuideImage references cannot have walkthroughStage or walkthroughPath');
+    if (image.sourceKind === 'external' && (!image.stage || image.stage === 'navigation' || !image.path || image.path === 'shared')) {
+      throw walkthroughError('External GuideImage references need a route and visual stage for the walkthrough',
+        'EXTERNAL_IMAGE_WALKTHROUGH', 'Set walkthroughPath to the setup route ID and walkthroughStage to the matched visual stage.', image.src);
     }
     if (image.stage !== undefined && !isWalkthroughStage(image.stage)) {
       throw Error('GuideImage walkthroughStage must name a supported stage');
     }
   }
   const visualImages = images.filter(isWalkthroughImage);
+  const primaryPaths = primarySetupPaths(plan);
+  const timelinePaths = plan.paths ?? [];
   const player = visualImages.some(image => image.path !== 'shared')
-    ? renderWalkthrough(visualImages, plan, frontmatter.title || 'Guide')
+    ? renderWalkthrough(visualImages, timelinePaths, frontmatter.title || 'Guide')
     : null;
   if (player && importEnd === undefined) throw new Error('Cannot build walkthrough: guide has no component imports');
   if (player) frontmatter.toc.unshift({ id: walkthroughId, label: player.label });
@@ -143,5 +145,5 @@ export async function buildWalkthrough(packageDir) {
       body.slice(openingEnd),
     ].join(''));
   }
-  return { screenshotCount: images.length, primaryPathCount: plan.paths?.length ?? 0 };
+  return { screenshotCount: images.length, primaryPathCount: primaryPaths.length };
 }

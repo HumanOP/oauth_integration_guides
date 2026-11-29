@@ -46,10 +46,13 @@ export function initializeGuideRequest(section, { fetcher = fetch, location = wi
       return;
     }
     progress.hidden = false;
+    const screenshotPhase = progressItems.find(item => item.dataset.requestPhase === 'screenshots');
+    if (screenshotPhase) screenshotPhase.hidden = job.lane === 'hot';
     const message = String(job.progressMessage || '').toLowerCase();
     let current = 0;
     if (job.state === 'researching' || job.state === 'generating' || job.state === 'cleanup_pending') current = 1;
     if (job.state === 'reviewing') current = /check|validat/.test(message) ? 3 : 2;
+    if (job.lane === 'hot' && current === 2) current = 3;
     if (job.state === 'publishing' || job.state === 'awaiting_merge') current = 4;
     if (job.state === 'published') current = progressItems.length - 1;
     progressItems.forEach((item, index) => {

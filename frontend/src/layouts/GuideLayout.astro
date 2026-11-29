@@ -14,7 +14,14 @@ import GuideHeader from '../components/GuideHeader.astro';
 import Article from '../components/Article.astro';
 import TableOfContents from '../components/TableOfContents.astro';
 import Footer from '../components/Footer.astro';
-const { title, readTime, toc = [], sectionOutline = false, titleId, providerTitle = false } = Astro.props;
+const { title, readTime, toc = [], sectionOutline = false, titleId, providerTitle = false,
+  guideJobId, guideEdition, guideVersion, guideProviderId, guideSlug } = Astro.props;
+const apiBase = import.meta.env.PUBLIC_GUIDE_API_BASE || (import.meta.env.DEV ? 'http://127.0.0.1:3001' : '');
+const providerId = guideProviderId || guideSlug;
+const hasGuideEdition = typeof guideJobId === 'string' && guideJobId.length > 0 &&
+  typeof guideVersion === 'string' && guideVersion.length > 0 &&
+  ['text', 'screenshots'].includes(guideEdition) &&
+  typeof providerId === 'string' && providerId.length > 0;
 ---
 <style is:global>
   /* Article flow owns component spacing; component styles own only internal spacing. */
@@ -45,6 +52,12 @@ const { title, readTime, toc = [], sectionOutline = false, titleId, providerTitl
     <link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png" />
     <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    {hasGuideEdition && <>
+      <meta name="guide-version" content={guideVersion} />
+      <meta name="guide-job-id" content={guideJobId} />
+      <meta name="guide-edition" content={guideEdition} />
+      <meta name="guide-provider-id" content={providerId} />
+    </>}
     <link rel="preload" href="/fonts/next/0b78ff376f6b9734-s.p.woff2" as="font" crossorigin type="font/woff2" />
     <link rel="preload" href="/fonts/next/5d0b6d7330e77053-s.p.woff2" as="font" crossorigin type="font/woff2" />
     <link rel="preload" href="/fonts/next/bb3ef058b751a6ad-s.p.woff2" as="font" crossorigin type="font/woff2" />
@@ -56,7 +69,21 @@ const { title, readTime, toc = [], sectionOutline = false, titleId, providerTitl
     <Fragment set:html={afterHeader} />
     <GuideHeader title={title} readTime={readTime} titleId={titleId} providerTitle={providerTitle} />
     <Fragment set:html={afterGuideHeader} />
-    <Article><slot /></Article>
+    <Article>
+      {hasGuideEdition && guideEdition === 'text' && providerId && (
+        <aside class="guide-edition-nudge" data-guide-edition-nudge
+          data-api-base={apiBase}
+          data-provider-id={providerId}
+          data-guide-job-id={guideJobId}
+          data-guide-version={guideVersion}
+          data-guide-edition={guideEdition}
+          aria-live="polite" hidden>
+          <p data-guide-edition-message></p>
+          <a data-guide-edition-link hidden>View updated guide</a>
+        </aside>
+      )}
+      <slot />
+    </Article>
     <Fragment set:html={afterArticle} />
     <TableOfContents items={toc} sectionOutline={sectionOutline} />
     <Fragment set:html={afterToc} />
@@ -64,5 +91,9 @@ const { title, readTime, toc = [], sectionOutline = false, titleId, providerTitl
     <Fragment set:html={afterFooter} />
     <script src="../scripts/app.js"></script>
     <script src="../scripts/copy-guide-markdown.js"></script>
+    <script>
+      import { initializeGuideEditionNudge } from '../scripts/guide-edition.js';
+      initializeGuideEditionNudge(document.querySelector('[data-guide-edition-nudge]'));
+    </script>
   </body>
 </html>

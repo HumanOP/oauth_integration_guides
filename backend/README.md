@@ -1,6 +1,34 @@
 # Guide generation backend
 
-A Node 24 API and sequential worker share a local SQLite database and the monorepo on this Mac. The Composio toolkit slug is the provider ID. Every user request gets a separate record and joins the provider's active job when there is one.
+A Node 24 API and worker share a local SQLite database and the monorepo on this Mac. The Composio toolkit slug is the provider ID. Every user request gets a separate record and joins the provider's active job when there is one.
+
+## Parallel guide generation
+
+Set `GUIDE_DUAL_GENERATION=1` for the API to enqueue both paths for new jobs. Start the normal worker command. It can continue serving existing cold-only jobs and drain dual jobs if new dual enqueue is disabled. The shared job ID identifies both paths. Hot workers author a documented text edition with built-in web search and documentation tools. Cold uses the existing screenshot workflow and its single shared browser profile. Set `GUIDE_HOT_CONCURRENCY` to an integer from 1 to 8 (default 2) for the hot worker pool. Measure first-edition latency from request to live page, including GitHub checks and Pages deployment.
+
+Two paths for the same job hand validated candidates to an independent publisher. It uses `new-guide/<slug>-<job-id>` as their shared branch. A screenshot edition takes priority over text within that job. An explicit later regeneration can publish fresh text over an earlier job's screenshots at the same URL. Approved candidates and PR state survive a worker restart. The publisher confirms the expected edition in the live HTML before advancing provider status. Keep managed guide PRs under the publisher's merge control and protect the base branch against force pushes. Use ordered production deployment so an older build cannot replace a newer one.
+
+The provider status route keeps its existing response states. Managed live guides include `guide.job_id`, `guide.edition`, and `guide.version`. The top-level `screenshotStatus` is `pending`, `complete`, or `unavailable`. The text page shows the same nudge throughout pending work and removes it when the upgrade ends. Build the frontend with `PUBLIC_GUIDE_API_BASE` pointing at the public HTTPS API.
+
+Set `GUIDE_OPERATOR_TOKEN` on the API host to enable the server-to-server routes below. Send `Authorization: Bearer <token>`. Keep the token out of frontend builds and logs.
+
+| Route | Purpose |
+| --- | --- |
+| `POST /v1/operator/guide-regenerations` with `{ "providerId": "canva" }` | Start a fresh job for an internal guide or join an active job for that provider. The existing edition stays available while the job runs. |
+| `GET /v1/operator/guide-jobs/<job-id>` | Inspect the live edition, both paths, candidate fingerprints, and publication state for a job. |
+
+Use the shared job ID to correlate API, worker, publication, and validation logs. Path claims include the lane and attempt. Publication events include the edition, version, and PR. A failed or stalled upgrade remains diagnosable after its customer nudge disappears. Candidate workspaces must remain available while publication is pending.
+
+### Enable ordered production deployment
+
+1. Use `main` as both the worker’s merge base and the Cloudflare Pages production branch. Disable automatic production branch deployments in Pages and let pre-existing production deployments finish. [Cloudflare Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/)
+2. In GitHub, configure `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PAGES_PROJECT`, and `PUBLIC_GUIDE_API_BASE` as repository variables. Store `CLOUDFLARE_API_TOKEN` as a secret with Pages Read and Write access for the target account.
+3. Set the GitHub repository variable `GUIDE_ORDERED_PRODUCTION_DEPLOYMENT=true`. The workflow checks that it has the latest `main` revision, waits for earlier production uploads to settle, and verifies that its revision is active before releasing the deployment slot. Use this workflow for production uploads. Dashboard deployments and rollbacks bypass its ordering.
+4. Verify the frontend build and the live deployment in a rollout environment, then enable dual enqueue on the API. Use the operator endpoint to follow the first jobs through both lanes and verify their published editions at `/auth/<slug>`.
+
+## Legacy and cold workflow
+
+Legacy jobs use `backend/.local/guide-jobs/<job-id>/`. Dual jobs use a `cold/` workspace and a fresh `hot/attempt-<number>/` workspace for each hot claim. The publisher keeps a validated candidate available until publication settles.
 
 Screenshot annotation uses Python 3.9+ and the standard library; no Python packages need to be installed. The backend invokes `python3`, which was confirmed to work with this Mac's Python 3.9.6.
 
@@ -20,7 +48,7 @@ Keep the local base ref current and install the matching frontend dependencies w
 
 ### Codex session, browser, and queue lifecycle
 
-- The worker keeps the existing database-backed global queue. It claims one guide job and awaits its Codex turn before it can claim another, so guide jobs do not open browsers in parallel.
+- The legacy and cold paths share a single browser slot. Leases and browser cleanup protect that slot. Hot jobs and publication continue independently.
 - A guide job uses one durable Codex app-server thread, with its thread ID and active turn ID saved in the job row. The app-server JSON-RPC stream supplies turn, item, and MCP activity updates; the API stores a short customer-safe phase message and activity timestamp for `/v1/jobs` polling.
 - `browser_close` runs in backend-requested final cleanup after validation and any repair turns. The worker treats only a completed Playwright MCP `browser_close` item without an MCP error as confirmation. Text in a different MCP result is never interpreted by the backend as proof that the browser is locked or closed.
 - After the browser close and final turn are confirmed, the worker deletes that completed Codex thread and clears its active thread/turn IDs from the job row. If thread deletion fails, the job can still continue because browser closure is already confirmed; the worker logs the cleanup failure.

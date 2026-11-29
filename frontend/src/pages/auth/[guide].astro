@@ -10,6 +10,8 @@ export function getStaticPaths() {
 const { module, guide } = Astro.props;
 const Guide = module.default;
 ---
-<GuideLayout title={guide.title} readTime={guide.readTime} toc={guide.toc} sectionOutline={module.sectionOutline}>
+<GuideLayout title={guide.title} readTime={guide.readTime} toc={guide.toc} sectionOutline={module.sectionOutline}
+  guideJobId={guide.guideJobId} guideEdition={guide.guideEdition} guideVersion={guide.guideVersion}
+  guideProviderId={guide.guideProviderId} guideSlug={guide.slug}>
   <Guide />
 </GuideLayout>

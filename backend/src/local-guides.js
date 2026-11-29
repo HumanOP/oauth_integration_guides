@@ -10,6 +10,8 @@ export async function findPublishedGuide(provider, cfg, guideDir = path.join(rep
     const slug=entry.name.slice(0,-4); const source=await readFile(path.join(guideDir,entry.name),'utf8');
     const header=source.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?:\s*\r?\n|$)/); if(!header) continue;
     const meta=YAML.parse(header[1]); if(meta?.draft !== false || typeof meta.title!=='string') continue;
+    // A managed edition is available only after the publisher verifies its live marker.
+    if (meta.guideVersion) continue;
     const extracted=meta.title.match(/^How to connect (.+?) to Composio(?:\b|$)/i)?.[1];
     if(normalize(slug)!==normalize(provider.id) && (!extracted || normalize(extracted)!==normalize(provider.name))) continue;
     const url=meta.destination==='internal' ? `${cfg.publicBase}/auth/${slug}` : meta.href || `https://composio.dev/auth/${slug}`;
