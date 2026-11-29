@@ -4,7 +4,8 @@ import {mkdtemp,rm,mkdir,utimes,access,writeFile,readFile} from 'node:fs/promise
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
-import {processJob,cleanupWorkspaces,eventLabel,runCodex,missingGuideReason} from '../src/worker.js';
+import {processJob,processPathJob,cleanupWorkspaces,eventLabel,runCodex,missingGuideReason} from '../src/worker.js';
+import { Store } from '../src/store.js';
 import {validatePackage} from '../src/validate.js';
 import {publicJob} from '../src/public-job.js';
 import {browserActivityFilename,browserSessionFilename} from '../src/playwright-capture-mcp.js';
@@ -71,6 +72,47 @@ class FakeAppServer {
  async cleanupThread({onTurnId}){onTurnId('fake-cleanup-turn');this.events.emit('notification',{method:'item/completed',params:{item:{type:'mcpToolCall',tool:'browser_close',status:'completed',error:null}}});return{browserClosed:true,turnCompleted:true,activeTurnId:'fake-cleanup-turn'};}
  async deleteThread(){}
 }
+
+test('the hot worker authors and validates in an isolated attempt without browser work', async t => {
+  const work = await mkdtemp(path.join(tmpdir(), 'worker-hot-path-'));
+  const store = new Store(':memory:');
+  t.after(async () => {
+    store.db.close();
+    await rm(work, { recursive: true, force: true });
+  });
+  const provider = { id: 'example', slug: 'example', name: 'Example' };
+  const { job } = store.request(provider, { dual: true });
+  const hot = store.claimPath('hot-worker', 120_000, 'hot');
+  const captures = [];
+  let rendered = false;
+  class HotAppServer extends FakeAppServer {
+    async startThread(options) {
+      this.overrides = options.config;
+      return super.startThread(options);
+    }
+    async startTurn(threadId, prompt) {
+      await mkdir(path.join(this.cwd, 'output', this.slug), { recursive: true });
+      return super.startTurn(threadId, prompt);
+    }
+    async cleanupThread() { captures.push('browser cleanup'); }
+  }
+  const appServer = new HotAppServer({ slug: provider.slug, mdx: authoredDraft, close: false });
+  const result = await processPathJob(hot, {
+    store, owner: 'hot-worker', config: { work, leaseMs: 120_000 },
+    runCodex: (active, workspace, options) => runCodex(active, workspace, { ...options, appServer }),
+    assessCoverage: passingCoverage,
+    buildScreenshotCaptures: () => captures.push('captures'),
+    buildWalkthrough: () => captures.push('walkthrough'),
+    renderCandidate: async () => { rendered = true; },
+  });
+  assert.equal(result?.edition, 'text');
+  assert.equal(result.path, path.join(work, job.id, 'hot', 'attempt-000001'));
+  assert.equal(store.getDualJob(job.id).paths.cold.state, 'queued');
+  assert.equal(appServer.overrides.web_search, 'live');
+  assert.equal(appServer.overrides['mcp_servers.playwright.enabled'], false);
+  assert.equal(rendered, true);
+  assert.deepEqual(captures, []);
+});
 
 test('missing output reports a safe sign-in reason instead of a validation failure',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'codex-no-guide-'));

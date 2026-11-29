@@ -86,6 +86,7 @@ const blockMarkdown = (node) => {
 
   const element = node;
   const tag = element.tagName.toLowerCase();
+  if (element.hasAttribute('data-guide-edition-nudge')) return '';
   if (tag === 'button' || tag === 'script' || tag === 'style' || tag === 'template') return '';
 
   if (element.matches('.setup-timeline')) return timelineMarkdown(element);

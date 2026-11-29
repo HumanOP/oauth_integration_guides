@@ -13,13 +13,15 @@ function asTextInput(text) {
 }
 
 export class CodexAppServer {
-  constructor({ executable = 'codex', cwd, env = process.env, logger = console } = {}) {
+  constructor({ executable = 'codex', cwd, env = process.env, logger = console, maxConcurrentJobs = 1 } = {}) {
     this.executable = executable;
     this.cwd = cwd;
     this.env = env;
     this.logger = logger;
     this.child = null;
     this.events = new EventEmitter();
+    // Each active job observes its thread and waits for a turn. Cold cleanup can add a listener.
+    this.events.setMaxListeners(Math.max(10, 2 * maxConcurrentJobs + 2));
     this.pending = new Map();
     this.completedTurns = new Map();
     this.nextRequestId = 0;

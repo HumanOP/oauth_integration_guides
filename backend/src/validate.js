@@ -94,7 +94,7 @@ export function validateReviewEstimateLinks(plan) {
   }
   return errors;
 }
-export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps = [], authoredOnly = false, resolveEvidence } = {}) {
+export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps = [], authoredOnly = false, textOnly = false, resolveEvidence } = {}) {
   const errors=[], issues=[];
   const fail=(message, rule, expected, target)=> {
     errors.push(message);
@@ -119,6 +119,10 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
   } catch(e) {fail(`MDX: ${e.message}`, 'INVALID_GUIDE_MDX', 'Fix the MDX syntax.', undefined);}
   const headings=[...source.matchAll(/<h([23])\b[^>]*\bid=["']([^"']+)["'][^>]*>/g)];
   const walkthroughs=[...source.matchAll(/<InteractiveWalkthrough\b([\s\S]*?)\/>/g)];
+  if (textOnly && (walkthroughs.length || structure.screenshots.length)) {
+    fail('Text-only lane candidates must not include screenshots or an interactive walkthrough.',
+      'TEXT_LANE_VISUAL_CONTENT', 'Remove GuideImage and InteractiveWalkthrough content from the text-only candidate.');
+  }
   if([...source.matchAll(/<InteractiveWalkthrough\b/g)].length!==walkthroughs.length) failRequirement('InteractiveWalkthrough must be self-closing with literal steps');
   if(walkthroughs.length>1) failRequirement('Only one InteractiveWalkthrough is supported');
   const images=new Set();
@@ -332,7 +336,7 @@ export async function validatePackage(dir,slug,{ noUiSteps = [], documentedSteps
   }
 
   if (primaryPaths.length) {
-    if (!authoredOnly && (expectsPlayer || walkthroughs.length)) {
+    if (!authoredOnly && !textOnly && (expectsPlayer || walkthroughs.length)) {
       const expectedWalkthroughPaths=primaryPaths.length>1?primaryPaths.map(p=>p.id).sort():[];
       const actualWalkthroughPaths=(walkthroughValue?.paths||[]).map(p=>p.id).sort();
       if(JSON.stringify(actualWalkthroughPaths)!==JSON.stringify(expectedWalkthroughPaths)) failRequirement('InteractiveWalkthrough paths must match the primary setupPlan paths; secondary alternatives must not appear as choices');

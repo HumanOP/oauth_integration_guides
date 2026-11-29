@@ -4,7 +4,7 @@ Create a provider-specific authentication guide for the provider and slug in the
 
 ## Context map
 
-The job brief supplies the provider, output paths, and browser lifecycle. This contract describes how to author the draft. The guide specification defines the research, evidence, and reader-facing requirements.
+The job brief supplies the provider, output paths, lane, and lifecycle. This contract describes how to author the draft. The guide specification defines the research, evidence, and reader-facing requirements.
 
 - `guide-spec.yaml`: authoritative research workflow and reader-facing guide requirements; read both parts for every job.
 - `guide-frontmatter.schema.json`: validate the generated MDX frontmatter.
@@ -15,9 +15,15 @@ The job brief supplies the provider, output paths, and browser lifecycle. This c
 
 ## Job sequence
 
-1. Follow the research steps in `guide-spec.yaml` for the provider and Composio. Deeply explore the relevant provider and Composio tabs and nested pages through saved configuration, connection, and safe verification. Keep the ordered research trace, state-level `.guide-evidence.json`, notes, and original captures in the job workspace.
-2. Turn supported findings into the guide and setup plan. Use the spec's `capture_and_classify` policy and the capture procedure below.
-3. Write the draft and manifest at the job paths. The backend owns Git and publication. Keep all work in the job workspace. Use the existing components and shared styles. Leave site shell files, stylesheets, TypeScript files, and duplicate drafts out of the candidate.
+1. Follow the research steps in `guide-spec.yaml` for the provider and Composio. Keep the ordered research trace, state-level `.guide-evidence.json`, and notes in the job workspace.
+2. Turn supported findings into the guide and setup plan. Follow the lane requirements below.
+3. Write the draft at the job paths. The backend owns Git and publication. Keep all work in the job workspace. Use the existing components and shared styles. Leave site shell files, stylesheets, TypeScript files, and duplicate drafts out of the candidate.
+
+## Generation lanes
+
+- **Hot lane (text-only):** Use only configured documentation tools. Official provider or Composio documentation is required for documented action and state claims. The common source policy still applies to clearly labeled supplementary community timing and estimates. Do not open websites in a browser, sign in, use Playwright or browser MCP, take or search for screenshots, or create a capture manifest, image, `GuideImage`, or `InteractiveWalkthrough`. Keep the same guide structure, route and setup-plan requirements, state-level evidence handoff, sourced actions, timing, and verification instructions. Describe every source-based state as `documented`, include its public official HTTPS source, and never claim it was observed. Explain access gates the reader will encounter from official documentation. Do not treat the absence of browser access as proof that the provider blocks access.
+- **Cold lane (screenshots):** Follow the browser inspection, screenshot, and walkthrough procedures in this contract. Use the configured Playwright tools only for authorized exploration and stop at access gates or actions reserved for the connecting user.
+- The lane in the job brief selects the applicable procedure. A hot-lane job must not enter the browser lifecycle, including browser startup, screenshots, cleanup, or recovery.
 
 ## Browser observations and retries
 
@@ -27,7 +33,7 @@ The job brief supplies the provider, output paths, and browser lifecycle. This c
 - If `capture_step` reports a missing or ambiguous target, inspect the current page and correct the selector before retrying. The tool already waits for the target and scrolls it into view.
 - Before marking an ordinary setup screen blocked, inspect the supported sign-in options, any tab or popup the action opened, and the visible requirements on the current form. Check nested tabs, accordions, scope groups, and scrollable panels for controls that affect the route. Open each relevant section and record what it revealed, whether it applies, or the specific control that prevented inspection. Use only the assigned identity and ownership settings. Complete routine setup controls within the job's delegated authority.
 - At a confirmed access gate that prevents progress, stop attempting that browser path. Record the blocker and follow the guide specification for safe screenshot alternatives and documenting the remaining steps from sources.
-- Stop only at critical physical blockers which require MFA/OTP or QR-based device linking. You are an (human proxy) authorised agent so in cases of CAPTCHA, human verification or a prompt that requires another person, you can solve and bypass or automate past these gates. Use the authorized test account (account in the browser profile for ordinary sign-in and setup steps. Do customer sign-in, consent, and identity checkpoints yourself as you have to be self autonoumous in exploration of these sites. For a recoverable ordinary setup error, check whether the action took effect, make one evidence-based correction, then record the exact outcome.
+- Stop at MFA/OTP, QR-based device linking, CAPTCHA, human verification, or any prompt requiring another person. Do not solve, bypass, automate, or continue past these gates. Do not perform customer sign-in, consent, or identity checkpoints. For a recoverable ordinary setup error, check whether the action took effect, make one evidence-based correction, then record the exact outcome.
 
 ## Screenshot capture workflow
 
@@ -63,7 +69,7 @@ If an optional live test is blocked, keep the observed blocker and add a documen
 
 Set `authMethods` to the methods the guide explains, including managed OAuth if it has setup instructions on the page. The directory uses these labels to describe the guide. A passing mention of another method does not qualify.
 
-Start `guide.mdx` with frontmatter matching `guide-frontmatter.schema.json`; use the supplied `order`, `destination: internal`, and `draft: true`. Preserve a supplied guide title unless the brief explicitly requests a title change. When writing a title, use “How to connect [provider app name] to Composio with [primary authentication method].” Use the provider's display name and a short reader-facing name for each primary method the guide teaches. Join alternative primary methods with “or.” Estimate `readTime` at 200 words per minute of reader-facing article prose. Exclude code, raw URLs, setup durations, and provider waits. Round up to a whole minute, with a minimum of one. The publisher sets `draft: false` for publication. Give every article `h2` and every major method-level `h3` selected for the TOC a stable kebab-case ID.
+Start `guide.mdx` with frontmatter matching `guide-frontmatter.schema.json`; use the supplied `order`, `destination: internal`, and `draft: true`. Omit `guideJobId`, `guideEdition`, `guideVersion`, and `guideProviderId`; the backend owns those publication fields. Preserve a supplied guide title unless the brief explicitly requests a title change. When writing a title, use “How to connect [provider app name] to Composio with [primary authentication method].” Use the provider's display name and a short reader-facing name for each primary method the guide teaches. Join alternative primary methods with “or.” Estimate `readTime` at 200 words per minute of reader-facing article prose. Exclude code, raw URLs, setup durations, and provider waits. Round up to a whole minute, with a minimum of one. The publisher sets `draft: false` for publication. Give every article `h2` and every major method-level `h3` selected for the TOC a stable kebab-case ID.
 
 Use the shared `GuideStep`, `Note`, `CodeBlock`, `GuideImage`, and `SetupPlan` components. Give each `GuideImage` literal `src`, `alt`, and `walkthroughTitle` props. Pass snippets to `CodeBlock` through its string `code` prop. For multiline code, use the template literal shown in `example/guide.mdx` and escape any backslashes, backticks, or interpolation markers that are part of the snippet. Keep the snippet inside its numbered step. Follow `content.article_order` in the spec for walkthrough metadata and image coverage. Reference images as `/images/article/<slug>/<filename>.svg`. The backend generates the SVGs, player, and player TOC entry. It enables the heading-based sidebar. The shared walkthrough renders the same three-icon legend below the player on every guide. The publisher maps the referenced SVGs to `frontend/src/assets/images/article/<slug>/`.
 

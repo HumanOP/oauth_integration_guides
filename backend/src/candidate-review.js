@@ -72,7 +72,7 @@ function safeTarget(value) {
   return value;
 }
 
-export async function preflightCandidate(workspace, slug, authored, { assessCoverage, onAuthored }) {
+export async function preflightCandidate(workspace, slug, authored, { assessCoverage, onAuthored, textOnly = false }) {
   const guide = path.join(workspace, 'output', slug, 'guide.mdx');
   const manifest = path.join(workspace, '.capture-manifest.json');
   const failures = [];
@@ -82,6 +82,7 @@ export async function preflightCandidate(workspace, slug, authored, { assessCove
   try {
     checked = await validatePackage(path.dirname(guide), slug, {
       authoredOnly: true,
+      textOnly,
       resolveEvidence: async () => {
         coverage = await assessCoverage(workspace, authored);
         return coverage;
@@ -110,14 +111,16 @@ export async function preflightCandidate(workspace, slug, authored, { assessCove
   }
 
   const canMap = checked && !invalidPlan && !checked.issues?.some(({rule}) => rule === 'INVALID_GUIDE_MDX');
-  try {
-    const issues = await preflightGuideCaptures(workspace, slug, authored, { checkMappings: canMap === true });
-    if (issues.length) throw candidateError('Fix the missing or invalid capture inputs.', {
-      issues, file: manifest, code: 'INVALID_CAPTURE_INPUTS',
-    });
-  } catch (error) {
-    if (!error.correctable) throw error;
-    failures.push(Object.assign(error, { stage: 'screenshots', file: error.file || manifest }));
+  if (!textOnly) {
+    try {
+      const issues = await preflightGuideCaptures(workspace, slug, authored, { checkMappings: canMap === true });
+      if (issues.length) throw candidateError('Fix the missing or invalid capture inputs.', {
+        issues, file: manifest, code: 'INVALID_CAPTURE_INPUTS',
+      });
+    } catch (error) {
+      if (!error.correctable) throw error;
+      failures.push(Object.assign(error, { stage: 'screenshots', file: error.file || manifest }));
+    }
   }
   if (canMap) {
     coverage ??= await assessCoverage(workspace, authored);
@@ -176,6 +179,7 @@ export async function reviewCandidate(workspace, slug, {
   renderCandidate = renderPublishedCandidate,
   assessCoverage = assessResearchCoverage,
   preflight,
+  textOnly = false,
   onStage = () => {},
   onAuthored = () => {},
 }) {
@@ -193,20 +197,22 @@ export async function reviewCandidate(workspace, slug, {
     authored = await readFile(guide, 'utf8');
     onStage(stage);
     let coverage;
-    if (preflight) coverage = await preflight(workspace, slug, authored, { assessCoverage, onAuthored });
+    if (preflight) coverage = await preflight(workspace, slug, authored, { assessCoverage, onAuthored, textOnly });
     else {
       inspectAuthoredGuideLayout(authored);
       await onAuthored(authored);
     }
-    stage = 'screenshots'; onStage(stage);
-    await buildCaptures(workspace, slug, { keepIntermediates: true });
-    stage = 'walkthrough'; onStage(stage);
-    walkthroughStarted = true;
-    await makeWalkthrough(path.dirname(guide));
+    if (!textOnly) {
+      stage = 'screenshots'; onStage(stage);
+      await buildCaptures(workspace, slug, { keepIntermediates: true });
+      stage = 'walkthrough'; onStage(stage);
+      walkthroughStarted = true;
+      await makeWalkthrough(path.dirname(guide));
+    }
     stage = 'research-coverage';
     coverage ??= await assessCoverage(workspace, authored);
     stage = 'validation'; onStage(stage);
-    const checked = await inspect(path.dirname(guide), slug, coverage);
+    const checked = await inspect(path.dirname(guide), slug, coverage, { textOnly });
     stage = 'research-coverage'; onStage(stage);
     requirePublicationCoverage(coverage, workspace);
     stage = 'astro-render'; onStage(stage);

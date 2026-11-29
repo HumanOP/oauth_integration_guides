@@ -22,7 +22,7 @@ function clearGuideStatus(stream) {
 }
 
 export function guideLog(job, sink = console, { stream = sink === console ? process.stdout : null, now = Date.now } = {}) {
-  const label = `${job.slug || job.provider_id || 'guide'}/${job.id.slice(0, 8)}`;
+  const label = `${job.slug || job.provider_id || 'guide'}/${job.id.slice(0, 8)}${job.lane ? `/${job.lane}#${job.attempts}` : ''}`;
   let lastStatus;
   return (level, phase, message) => {
     if (level === 'debug' && process.env.GUIDE_LOG_LEVEL !== 'debug') return;
@@ -41,4 +41,8 @@ export function guideLog(job, sink = console, { stream = sink === console ? proc
     const severity = level === 'status' ? 'info' : level;
     sink[severity](`${localTime.format(new Date(at))} ${severity.toUpperCase().padEnd(5)} ${label} · ${phase} · ${message}`);
   };
+}
+
+export function guideEvent(level, event, fields) {
+  log[level]('[guide]', JSON.stringify({ event, ...fields }));
 }

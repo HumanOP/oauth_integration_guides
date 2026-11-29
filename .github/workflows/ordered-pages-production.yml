@@ -1,0 +1,115 @@
+name: Ordered Pages production deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Keep all main-push runs queued so a delayed older event cannot replace a
+# newer pending run. Stale queued revisions exit before building or uploading.
+concurrency:
+  group: guide-pages-production
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.GUIDE_ORDERED_PRODUCTION_DEPLOYMENT == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check out the newest main revision
+        id: current
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          latest_main="$(git rev-parse origin/main)"
+          if [[ "$latest_main" != "$GITHUB_SHA" ]]; then
+            echo "Current main is $latest_main; skipping stale revision $GITHUB_SHA."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Validate the public API origin
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          PUBLIC_GUIDE_API_BASE: ${{ vars.PUBLIC_GUIDE_API_BASE }}
+        shell: bash
+        run: |
+          if [[ "$PUBLIC_GUIDE_API_BASE" != https://* ]]; then
+            echo "Set the PUBLIC_GUIDE_API_BASE repository variable to the production HTTPS API origin."
+            exit 1
+          fi
+
+      - name: Install frontend dependencies
+        if: steps.current.outputs.deploy == 'true'
+        run: npm ci --prefix frontend
+
+      - name: Build frontend
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          PUBLIC_GUIDE_API_BASE: ${{ vars.PUBLIC_GUIDE_API_BASE }}
+        run: npm run build --prefix frontend
+
+      - name: Wait for previous production deployments to finish
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: node scripts/cloudflare-pages-production.mjs wait-for-clear
+
+      # Building and draining may take time. Recheck main immediately before
+      # upload so a revision that became stale is never promoted.
+      - name: Recheck main before upload
+        id: latest
+        if: steps.current.outputs.deploy == 'true'
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          latest_main="$(git rev-parse origin/main)"
+          if [[ "$latest_main" != "$GITHUB_SHA" ]]; then
+            echo "Current main is $latest_main; skipping stale revision $GITHUB_SHA."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload production assets
+        id: upload
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          GITHUB_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          echo "started-at=$(date -u +%s)" >> "$GITHUB_OUTPUT"
+          npx --yes wrangler@4 pages deploy frontend/dist \
+            --project-name "$CLOUDFLARE_PAGES_PROJECT" \
+            --branch main \
+            --commit-hash "$GITHUB_SHA"
+
+      - name: Wait for this revision to become the active production deployment
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          GITHUB_SHA: ${{ github.sha }}
+          PAGES_DEPLOY_STARTED_AT: ${{ steps.upload.outputs.started-at }}
+        run: node scripts/cloudflare-pages-production.mjs wait-for-current

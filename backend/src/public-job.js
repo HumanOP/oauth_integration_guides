@@ -4,12 +4,14 @@ export function publicProgressMessage(job) {
   if (job.state === 'cleanup_pending') return 'Your guide request is in progress. This page will update automatically.';
   if (job.state === 'researching') return 'We’re checking the provider’s requirements and setup options.';
   if (job.state === 'generating') {
+    if (job.lane === 'hot') return 'We’re researching the setup and writing the guide.';
     if (progress.includes('completed generation')) return 'The guide draft is ready. We’re preparing its screenshots and walkthrough.';
     if (progress.includes('started mcp_tool_call')) return 'We’re inspecting the provider and Composio setup steps.';
     if (progress.includes('completed mcp_tool_call')) return 'We’re gathering the steps and drafting the guide.';
     return 'We’re researching the setup and writing the guide.';
   }
   if (job.state === 'reviewing') {
+    if (job.lane === 'hot') return 'We’re checking the guide steps and links.';
     if (progress.includes('walkthrough')) return 'We’re assembling the interactive walkthrough from the guide screenshots.';
     if (/validat|automated guide checks/.test(progress)) return 'We’re checking the guide steps, screenshots, and links.';
     if (/annotat|screenshot/.test(progress)) return 'We’re preparing and annotating the guide screenshots.';
@@ -29,6 +31,7 @@ export function publicJob(job) {
     id: job.id,
     provider: { id: job.provider_id, slug: job.slug, name: job.name },
     kind: job.kind,
+    ...(job.lane && { lane: job.lane }),
     state: job.state,
     createdAt: job.created_at,
     updatedAt: job.updated_at,

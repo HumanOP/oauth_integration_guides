@@ -38,6 +38,25 @@
       "type": "boolean",
       "description": "True for an unpublished candidate. The publisher sets false when the guide is approved for publication."
     },
+    "guideJobId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Publication identity added by the backend; authors should omit it from drafts."
+    },
+    "guideEdition": {
+      "enum": ["text", "screenshots"],
+      "description": "Published guide edition added by the backend."
+    },
+    "guideVersion": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique publication version added by the backend."
+    },
+    "guideProviderId": {
+      "type": "string",
+      "pattern": "^_?[a-z0-9]+(?:[-_][a-z0-9]+)*$",
+      "description": "Canonical provider ID added by the backend."
+    },
     "toc": {
       "type": "array",
       "description": "Table of contents entries for the generated walkthrough and all authored h2 sections, plus selected major h3 stages inside primary method sections, in document order.",
