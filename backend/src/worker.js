@@ -45,7 +45,7 @@ export async function hotThreadConfig({home=process.env.CODEX_HOME||path.join(pr
   }
   return overrides;
 }
-const codexAppServer=new CodexAppServer({executable:config.codex,cwd:repo,env:codexEnvironment(),logger:log,maxConcurrentJobs:config.hotConcurrency+1});
+const codexAppServer=new CodexAppServer({executable:config.codex,cwd:repo,env:codexEnvironment(),logger:log,maxConcurrentJobs:2});
 export function eventLabel(event) {
   if (event.method) {
     const params=event.params||{}, item=params.item;
