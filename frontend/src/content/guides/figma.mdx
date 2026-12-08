@@ -1,0 +1,147 @@
+---
+title: How to connect Figma to Composio with OAuth or an API key
+order: 1000
+destination: internal
+authMethods:
+  - your-oauth
+  - managed-oauth
+  - api-key
+readTime: 3
+draft: false
+toc:
+  - id: interactive-walkthrough
+    label: Setup preview
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-own-oauth-app
+    label: Use your own OAuth app
+  - id: configure-composio
+    label: Configure Composio and connect
+  - id: use-composio-managed-oauth
+    label: Use Composio-managed OAuth
+  - id: connect-with-an-api-key
+    label: Connect with an API key
+  - id: production-readiness
+    label: Production readiness
+---
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import CodeBlock from "../../components/ArticleBlocks/CodeBlock.astro"
+import GuideImage from "../../components/ArticleBlocks/GuideImage.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+import InteractiveWalkthrough from "../../components/ArticleBlocks/InteractiveWalkthrough.astro"
+
+export const sectionOutline = true;
+
+
+export const setupPlan = {
+  id: "figma-setup-time",
+  paths: [
+    { id: "own-oauth", label: "Your own OAuth app", link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" }, steps: [
+      { number: "1", title: "Create a Figma OAuth app", kind: "agent", estimate: { low: 5, high: 20, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Figma developer access and app details are ready.", high: "Account access or app configuration takes longer." }, sources: ["https://help.figma.com/hc/en-us/articles/35074258201495-Publish-apps-to-the-Figma-Community"] }, dependency: "Figma developer access is available.", parallelizableWith: [] },
+      { number: "2", title: "Choose the OAuth permissions", kind: "agent", estimate: { low: 3, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The required toolkit actions and minimum scopes are known.", high: "You need to map additional product actions to permissions." }, sources: ["https://docs.composio.dev/kb/guide/toolkits-figma"] }, dependency: "After choosing the app use case.", parallelizableWith: [] },
+      { number: "3", title: "Save a custom OAuth Auth Config", kind: "agent", estimate: { low: 3, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Client credentials and callback values are available.", high: "Locating fields or correcting a callback mismatch adds time." }, sources: ["https://docs.composio.dev/docs/authentication/programmatic-auth-configs"] }, dependency: "After registering the provider callback and retrieving credentials.", parallelizableWith: [] },
+      { number: "4", title: "Connect the Figma account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account owner is signed in and approves the requested access.", high: "Sign-in, organization approval, or consent review takes longer." }, sources: ["https://docs.composio.dev/docs/authentication"] }, dependency: "After saving the Auth Config; the account owner completes Figma sign-in and consent.", parallelizableWith: [] },
+      { number: "5", title: "Verify the Figma connection", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Connection status and a safe read action are available.", high: "A read action requires further scope or file-access checks." }, sources: ["https://docs.composio.dev/toolkits/figma"] }, dependency: "After authorization.", parallelizableWith: [] }
+    ]},
+    { id: "managed-oauth", label: "Composio-managed OAuth", role: "secondary", requiresProviderSetup: false, walkthrough: "written-only", link: { label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth" }, steps: [
+      { number: "1", title: "Create a managed Figma Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Select Figma and managed OAuth2 in the project.", high: "Project or scope choices take additional time." }, sources: ["https://docs.composio.dev/toolkits/figma"] }, dependency: "No Figma developer app setup is required.", parallelizableWith: [] },
+      { number: "2", title: "Connect and verify the Figma account", kind: "manual", estimate: { low: 3, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The owner signs in and approves consent promptly.", high: "Sign-in, organization approval, and a read check add time." }, sources: ["https://docs.composio.dev/docs/authentication"] }, dependency: "After saving the Auth Config; account owner completes authorization.", parallelizableWith: [] }
+    ]},
+    { id: "api-key", label: "Figma API key", role: "secondary", requiresProviderSetup: false, walkthrough: "written-only", link: { label: "Connect with an API key", href: "#connect-with-an-api-key" }, steps: [
+      { number: "1", title: "Create a Figma API Key Auth Config", kind: "agent", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "Select the Figma API Key scheme and configure the project.", high: "Project or credential-field selection adds time." }, sources: ["https://docs.composio.dev/toolkits/figma"] }, dependency: "A Figma token with appropriate access is available.", parallelizableWith: [] },
+      { number: "2", title: "Connect and verify the Figma token", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The token is ready and the key connection form accepts it.", high: "Token permission or account access needs checking." }, sources: ["https://docs.composio.dev/docs/authentication"] }, dependency: "After creating the Auth Config; token owner supplies the key.", parallelizableWith: [] }
+    ]}
+  ]
+};
+
+<p>We’ll show you how to connect Figma through Composio with your own OAuth app, managed OAuth, or an API key, and when each fits a production workflow.</p>
+
+<InteractiveWalkthrough
+  id="interactive-walkthrough"
+  title="How to connect Figma to Composio with OAuth or an API key"
+  mode="preview"
+  steps={[]}
+  paths={[{ id: "own-oauth", label: "Use your own OAuth app", href: "#use-your-own-oauth-app", steps: [{ image: "/images/article/figma/figma-auth-config-list.svg", alt: "Composio project Auth Configs list with Figma configurations and Create control", title: "Composio: Open Auth Configs", actor: "agent" }] },
+    { id: "managed-oauth", label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth", steps: [] },
+    { id: "api-key", label: "Connect with an API key", href: "#connect-with-an-api-key", steps: [] }]}
+/>
+
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li>Sign in to the Composio Platform project where you will configure Figma.</li>
+<li>For your own OAuth app, you need access to Figma’s developer app settings and the app credentials. Organization-managed Figma accounts may require an admin to approve the app and scopes.</li>
+<li>Use the API key route only when a Figma token fits your security and access model. Store credentials in a server-side secret manager.</li>
+<li>Composio lists Figma OAuth2 and API Key as supported methods, and provides managed OAuth. For production rate limits and scope control, Composio recommends customer-owned Figma credentials.</li>
+</ul>
+<p><strong>Estimated setup time</strong></p>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-own-oauth-app">
+<h2 id="use-your-own-oauth-app">Use your own OAuth app</h2>
+<p>Use this route when you need to control the Figma app identity, OAuth credentials, or requested scopes. Figma organization admins can restrict OAuth apps and approve the requested scopes for their organization.</p>
+<h3 id="set-up-figma">Set up Figma</h3>
+<div className="guide-step-list">
+<GuideStep id="own-oauth-step-1" title="Step 1: Create a Figma OAuth app" actor="agent">
+<p>Open <a href="https://www.figma.com/developers/apps">Figma Developer Apps</a> and create an OAuth app for your integration. Record the Client ID and Client Secret in an approved secret manager. Do not expose the secret in browser code.</p>
+<p>Figma Community publishing is a separate public distribution and review flow; it is not a prerequisite for creating an OAuth app. See <a href="https://help.figma.com/hc/en-us/articles/35074258201495-Publish-apps-to-the-Figma-Community">Figma’s publishing instructions</a>.</p>
+</GuideStep>
+<GuideStep id="own-oauth-step-2" title="Step 2: Choose the OAuth permissions" actor="agent">
+<p>In the app’s OAuth settings, select only the permissions required for your Figma actions. The full available permission set depends on Figma’s current app settings; compare the scopes shown in your app with the actions you plan to call. Figma organization admins may need to approve both the app and its scopes.</p>
+<p>Composio’s Figma guidance says to remove the deprecated <code>file_read</code> scope and create a fresh connection after removing it. See <a href="https://docs.composio.dev/kb/guide/toolkits-figma">Composio’s Figma auth guidance</a>.</p>
+</GuideStep>
+</div>
+<h3 id="configure-composio">Configure Composio and connect</h3>
+<div className="guide-step-list">
+<GuideStep id="own-oauth-step-3" title="Step 3: Save a custom OAuth Auth Config" actor="agent">
+<p>In your Composio project, open <strong>Auth Configs</strong> and select <strong>Create</strong>. Choose Figma and OAuth2, then choose your own app credentials and enter the Client ID and Client Secret. Register the exact callback URL shown for this Auth Config in the Figma OAuth app, and confirm both sides match before saving.</p>
+<GuideImage src="/images/article/figma/figma-auth-config-list.svg" alt="Composio project Auth Configs list with Figma configurations and Create control" walkthroughTitle="Composio: Open Auth Configs" walkthroughStage="composio-configuration" walkthroughPath="own-oauth" />
+<p>Save the config, copy its Auth Config ID, and keep it in server-side application configuration. Composio documents Auth Configs as reusable blueprints for the auth method, scopes, and credentials. <a href="https://docs.composio.dev/docs/authentication/programmatic-auth-configs">Auth Config documentation</a>.</p>
+</GuideStep>
+<GuideStep id="own-oauth-step-4" title="Step 4: Connect the Figma account" actor="manual">
+<p>Use your application’s Composio session or hosted connection flow with the saved Auth Config ID and the intended application user ID. The Figma account owner follows the Connect Link, signs in, and reviews the requested permissions before approving. If their organization blocks the app, ask its Figma administrator to approve it.</p>
+<p>Composio’s dashboard <strong>Connect Account</strong> action creates a Playground test connection; use the SDK or API flow for an application user. See <a href="https://docs.composio.dev/docs/authentication">Composio authentication</a>.</p>
+</GuideStep>
+<GuideStep id="own-oauth-step-5" title="Step 5: Verify the Figma connection" actor="agent">
+<p>Check the connected account status in Composio, then run a safe read-only Figma action against a file the connected account can access. Confirm the result corresponds to the account that authorized the connection and that the action returns only permitted data. The toolkit documentation lists available Figma actions and notes that some variable extraction features depend on plan/API access. <a href="https://docs.composio.dev/toolkits/figma">Figma toolkit reference</a>.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-composio-managed-oauth">
+<h2 id="use-composio-managed-oauth">Use Composio-managed OAuth</h2>
+<p>Choose managed OAuth when you want to connect without registering a Figma OAuth app. Composio provides the OAuth app; customer-owned OAuth credentials are recommended when you need to control rate-limit capacity or app identity.</p>
+<div className="guide-step-list">
+<GuideStep id="managed-step-1" title="Step 1: Create a managed Figma Auth Config" actor="agent" variant="secondary">
+<p>In your Composio project, open <strong>Auth Configs</strong>, select <strong>Create</strong>, choose Figma and OAuth2, then choose Composio-managed authentication. Review the requested access and save the Auth Config. No Figma app registration is required. <a href="https://docs.composio.dev/toolkits/figma">Figma authentication methods</a>.</p>
+</GuideStep>
+<GuideStep id="managed-step-2" title="Step 2: Connect and verify the Figma account" actor="manual" variant="secondary">
+<p>Use the saved config to create a connection for your application user. The Figma account owner signs in through the Connect Link, approves the requested access, and then you check the connected account status and run a safe read-only Figma action.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="connect-with-an-api-key">
+<h2 id="connect-with-an-api-key">Connect with an API key</h2>
+<p>Use an API key when your Figma token workflow is suitable for the integration. Treat the token as a password: collect it securely, restrict its access, and store it only on the server.</p>
+<div className="guide-step-list">
+<GuideStep id="key-step-1" title="Step 1: Create a Figma API Key Auth Config" actor="agent" variant="secondary">
+<p>In the Composio project, open <strong>Auth Configs</strong>, choose <strong>Create</strong>, select Figma, and choose <strong>API Key</strong>. Enter the key only in the protected credential field and save the configuration. Figma API-key use is listed in the <a href="https://docs.composio.dev/toolkits/figma">Composio toolkit reference</a>.</p>
+</GuideStep>
+<GuideStep id="key-step-2" title="Step 2: Connect and verify the Figma token" actor="manual" variant="secondary">
+<p>Associate the credential with the intended Composio user using the supported connected-account flow. Confirm the account is active and run a read-only Figma action against a resource the token can access. If it fails, check token validity and resource access before changing credentials.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+<li>Use customer-owned Figma credentials for production when you need dedicated rate-limit capacity and scope control. Composio-managed OAuth remains available, but shared-app rate limits can affect production usage. <a href="https://docs.composio.dev/kb/guide/toolkits-figma">Figma production guidance</a>.</li>
+<li>For organization-controlled accounts, confirm the Figma admin’s OAuth app and scope approval policy before onboarding users. Approval settings are available to organization and Enterprise admins. <a href="https://help.figma.com/hc/en-us/articles/44716871463319-Manage-OAuth-apps-and-MCP-clients-for-your-organization">Manage OAuth apps</a>.</li>
+<li>Keep Composio project API keys and Figma credentials in server-side secret storage, with separate projects for development and production. <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a>.</li>
+<li>Some Figma variable extraction features require suitable plan/API access. If extraction with variables fails, verify access or disable <code>include_variables</code> as the toolkit guide suggests.</li>
+</ul>
+</section>
