@@ -179,6 +179,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const server = http.createServer(handleGuideRequest);
   server.listen(Number(process.env.PORT || 3001), process.env.HOST || '127.0.0.1', () => {
     const { address, port } = server.address();
-    log.info(`Guide API listening host=${address} port=${port}`);
+    log.info(`Guide API listening host=${address} port=${port} dualGeneration=${config.dualGeneration ? 'on' : 'off'}`);
   });
 }

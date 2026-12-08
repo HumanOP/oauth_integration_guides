@@ -26,7 +26,7 @@ export function createGuideScheduler({ store, config, runLegacy, runPath, pollLe
       const legacy = store.claim(owner, config.leaseMs);
       if (legacy) return runLegacy(legacy, { owner });
     }
-    const job = store.claimPath(owner, config.leaseMs, lane, config.hotConcurrency);
+    const job = store.claimPath(owner, config.leaseMs, lane);
     if (!job) return;
     const fields = { jobId: job.parent_id ?? job.id, providerId: job.provider_id, lane, attempt: job.attempts };
     const started = now();
@@ -62,7 +62,7 @@ export function createGuideScheduler({ store, config, runLegacy, runPath, pollLe
   return {
     tick() {
       run('cold', () => runLane('cold'));
-      for (let index = 0; index < config.hotConcurrency; index++) run(`hot-${index}`, () => runLane('hot'));
+      run('hot', () => runLane('hot'));
       run('legacy-publication', pollLegacy);
       run('publication', pollPublication);
       const current = now();
@@ -84,6 +84,7 @@ function safeCode(code) {
 }
 
 export async function runGuideScheduler(deps) {
+  guideEvent('info', 'worker_started', { coldWorkers: 1, hotWorkers: 1 });
   const scheduler = createGuideScheduler(deps);
   for (;;) {
     scheduler.tick();
