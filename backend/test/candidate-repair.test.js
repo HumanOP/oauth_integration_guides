@@ -59,6 +59,26 @@ test('validation returns errors to the same session, restores authored MDX, then
  }finally{await rm(dir,{recursive:true,force:true});}
 });
 
+test('cold evaluator repair findings are sent to the main guide thread', async () => {
+ const dir=await mkdtemp(path.join(tmpdir(),'repair-evaluator-'));const app=new Session();let evaluations=0;
+ const evaluatorFailure=Object.assign(new Error('Cold-lane evaluation found correctable guide or exploration gaps.'),{
+  correctable:true,stage:'cold-evaluation',code:'COLD_EVALUATION_REPAIR',
+  diagnostic:{overall:'repair',checks:[{id:'nested_controls',status:'repair',disposition:'missed',reason:'A relevant dropdown is not shown.',repair_action:'Open and capture the permissions dropdown.',evidence_refs:['capture-manifest.json']} ]},
+  issues:[{rule:'COLD_EVAL_NESTED_CONTROLS',target:'nested_controls',expected:'Open and capture the permissions dropdown.'}],
+ });
+ try{
+  await runCodex(job,dir,{appServer:app,validateCandidate:async()=>{
+   if(evaluations++===0)throw evaluatorFailure;
+  }});
+  assert.equal(app.prompts.length,2);
+  assert.match(app.prompts[1],/Cold-lane evaluator/);
+  assert.match(app.prompts[1],/COLD_EVALUATION_REPAIR/);
+  assert.match(app.prompts[1],/nested_controls/);
+  assert.match(app.prompts[1],/Open and capture the permissions dropdown/);
+  assert.ok(app.closed&&app.deleted);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
 test('a headed introduction must be corrected before screenshot rendering', async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'repair-intro-'));const app=new Session();let renders=0;
  app.drafts=[
@@ -125,6 +145,7 @@ test('worker exhausts same-session repairs without publishing and retains only f
  try{
   await processJob(job,{config:{work,leaseMs:120000},owner:'worker',store:{getJob(){return row;},heartbeat(){return true;},update(_id,_owner,fields){Object.assign(row,fields);}},github:{async publish(){published=true;}},
    runCodex:(value,dir,options)=>runCodex(value,dir,{...options,appServer:app}),
+   evaluateColdLaneCandidate:async()=>({version:1,overall:'pass',summary:'Fixture passed.',checks:[]}),
    assessCoverage:passingCoverage,
    renderCandidate:async()=>{},buildScreenshotCaptures:async dir=>{
     await mkdir(path.join(dir,'output/example/images'),{recursive:true});await writeFile(path.join(dir,'output/example/images/failed.svg'),'capture');

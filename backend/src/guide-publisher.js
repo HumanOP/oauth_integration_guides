@@ -99,6 +99,9 @@ export async function loadStoredCandidate(job, candidate) {
   const coverage = validation.coverage || candidate.coverage || metadata.coverage;
   if (validation.ok !== true || validation.rendered !== true || !coverage) throw Error('Candidate has no successful rendered validation record');
   if (coverage.requiresReview !== false) throw Error('Guide research evidence must pass before publishing.');
+  if ((candidate.lane === 'cold' || candidate.edition === 'screenshots') && validation.coldEvaluation?.overall !== 'pass') {
+    throw Object.assign(new Error('Cold candidate has no passing cold-lane evaluation record.'), { code: 'COLD_EVALUATION_REQUIRED' });
+  }
   return { source, images, coverage, sha256: sourceSha256 };
 }
 

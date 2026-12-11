@@ -29,7 +29,7 @@ The package accepts arbitrary workspace-relative capture paths such as `records/
 
 With `keepIntermediates: false` (the default), a successful JavaScript build deletes only the manifest and its listed input records/PNGs. During repair, use `true` to keep those inputs. Builder failures remove declared partial SVG outputs and leave inputs available to the caller. The caller owns final failure disposal and directory cleanup; unrelated files are never part of package cleanup.
 
-The guide backend adapter (`backend/src/screenshot-capture.js`) owns `.capture-tmp/` and `output/<slug>/images/` path rules, the 40-capture job limit, guide image selection, clearing the candidate images directory, and temporary-job cleanup policy. The worker owns repair attempts and failure logging. The Python CLI remains available directly; its existing cleanup behavior is unchanged.
+The guide backend adapter (`backend/src/screenshot-capture.js`) owns `.capture-tmp/` and `output/<slug>/images/` path rules, the 200-entry per-job capture manifest limit, guide image selection, clearing the candidate images directory, and temporary-job cleanup policy. The worker owns repair attempts and failure logging. The Python CLI remains available directly; its existing cleanup behavior is unchanged.
 
 Run package tests independently with `npm test --prefix packages/screenshot-capture-system`.
 

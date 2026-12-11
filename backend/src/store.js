@@ -337,6 +337,11 @@ export class Store {
   recordCandidate(parentId,lane,owner,candidate={}) { return this.transaction(() => {
     const now=Date.now(); const pathRow=this.db.prepare('SELECT * FROM job_paths WHERE parent_id=? AND lane=? AND lease_owner=? AND lease_until>?').get(parentId,lane,owner,now);
     if (!pathRow) throw Error('Job path lease lost');
+    const candidateMetadata=candidate.metadata??{};
+    const candidateValidation=candidate.validation??candidateMetadata.validation??{};
+    if(lane==='cold'&&candidateValidation.coldEvaluation?.overall!=='pass') {
+      throw Object.assign(new Error('Cold candidate requires a passing cold-lane evaluation before it can be marked ready.'),{code:'COLD_EVALUATION_REQUIRED'});
+    }
     const parent=this.db.prepare('SELECT provider_id FROM dual_jobs WHERE id=?').get(parentId);
     if(!parent||this.latestProviderJob(parent.provider_id)!==parentId)throw Error('A newer provider job superseded this candidate.');
     const id=randomUUID(); const fileManifest=candidate.file_manifest??candidate.fileManifest??null; const metadata=candidate.metadata??null;

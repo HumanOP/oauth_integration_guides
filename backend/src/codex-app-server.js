@@ -123,11 +123,11 @@ export class CodexAppServer {
     this.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method, params })}\n`);
   }
 
-  async startThread({ cwd, developerInstructions, sandbox = 'workspace-write', config }) {
+  async startThread({ cwd, developerInstructions, sandbox = 'workspace-write', config, ephemeral = false }) {
     const response = await this.request('thread/start', {
       cwd,
       model: GUIDE_MODEL,
-      ephemeral: false,
+      ephemeral,
       approvalPolicy: 'never',
       sandbox,
       developerInstructions,
@@ -153,12 +153,16 @@ export class CodexAppServer {
     return response.result.thread;
   }
 
-  async startTurn(threadId, prompt) {
+  async startTurn(threadId, prompt, { outputSchema, cwd, sandboxPolicy } = {}) {
+    const input = Array.isArray(prompt) ? prompt : asTextInput(prompt);
     const response = await this.request('turn/start', {
       threadId,
       model: GUIDE_MODEL,
       effort: GUIDE_REASONING_EFFORT,
-      input: asTextInput(prompt),
+      input,
+      ...(outputSchema ? { outputSchema } : {}),
+      ...(cwd ? { cwd } : {}),
+      ...(sandboxPolicy ? { sandboxPolicy } : {}),
     });
     if (response.error) throw new Error(`Codex could not start a guide turn: ${response.error.message}`);
     return response.result.turn.id;

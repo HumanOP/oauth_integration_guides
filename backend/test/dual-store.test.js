@@ -22,7 +22,11 @@ test('dual requests deduplicate, allow same-parent lane overlap, and persist pub
     assert.equal(store.claim('legacy-worker',120_000),null);
 
     store.recordCandidate(first.parent.id,'hot','hot-worker',{edition:'text',version:'1',sha256:'hot-digest',file_manifest:{'guide.mdx':'blob-hot'}});
-    store.recordCandidate(first.parent.id,'cold','cold-worker',{edition:'screenshots',version:'2',sha256:'cold-digest',predecessorSha:'blob-hot',mergedBaseSha:'main-sha',file_manifest:{'guide.mdx':'blob-cold'}});
+    assert.throws(
+      () => store.recordCandidate(first.parent.id,'cold','cold-worker',{edition:'screenshots',version:'2',sha256:'cold-digest',predecessorSha:'blob-hot',mergedBaseSha:'main-sha',file_manifest:{'guide.mdx':'blob-cold'}}),
+      {code:'COLD_EVALUATION_REQUIRED'},
+    );
+    store.recordCandidate(first.parent.id,'cold','cold-worker',{edition:'screenshots',version:'2',sha256:'cold-digest',predecessorSha:'blob-hot',mergedBaseSha:'main-sha',file_manifest:{'guide.mdx':'blob-cold'},metadata:{validation:{coldEvaluation:{overall:'pass'}}}});
     assert.deepEqual(store.candidate(first.parent.id,'cold').file_manifest,{'guide.mdx':'blob-cold'});
 
     const claimed=store.claimPublication(first.parent.id,'publisher',120_000,'hot');

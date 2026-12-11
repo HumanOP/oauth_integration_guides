@@ -5,6 +5,7 @@ import { candidateError } from './candidate-review.js';
 import { readGuideSteps, readSetupPlan } from './guide-layout.js';
 import { readResearchEvidence } from './research-coverage.js';
 import { isWalkthroughStage } from './build-walkthrough.js';
+import { MAX_GUIDE_CAPTURE_ENTRIES } from './guide-capture-limits.js';
 
 const manifestName = '.capture-manifest.json';
 export const guideSvgFilenamePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,250}\.svg$/;
@@ -16,7 +17,9 @@ const referencedImages = (guide, slug) => new Set(
 // The package owns capture format validation. This adapter enforces guide-job policy.
 async function selectGuideCaptures(manifest, slug, guide, workspace, { checkMappings = true } = {}) {
   validateCaptureManifest(manifest, { allowEmpty: true });
-  if (manifest.captures.length > 40) throw Error('Screenshot capture manifest must contain between 1 and 40 captures.');
+  if (manifest.captures.length > MAX_GUIDE_CAPTURE_ENTRIES) {
+    throw Error(`Screenshot capture manifest cannot contain more than ${MAX_GUIDE_CAPTURE_ENTRIES} entries.`);
+  }
   const prefix = `output/${slug}/images/`;
   for (const item of manifest.captures) {
     if ((item.kind !== 'external' && !/^\.capture-tmp\/records\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/.test(item.record)) ||

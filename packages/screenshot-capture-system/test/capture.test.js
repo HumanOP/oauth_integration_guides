@@ -44,8 +44,8 @@ async function fixture(fn) {
 test('capture format accepts generic paths and leaves guide capture limits to the backend', () => {
   const manifest = makeManifest();
   assert.equal(validateCaptureManifest(manifest),manifest);
-  manifest.captures = Array.from({length:41},(_,i)=>({...manifest.captures[0],record:`records/${i}.json`,screenshot:`screens/${i}.png`,output:`rendered/${i}.svg`}));
-  assert.equal(validateCaptureManifest(manifest).captures.length,41);
+  manifest.captures = Array.from({length:201},(_,i)=>({...manifest.captures[0],record:`records/${i}.json`,screenshot:`screens/${i}.png`,output:`rendered/${i}.svg`}));
+  assert.equal(validateCaptureManifest(manifest).captures.length,201);
 });
 
 test('capture format rejects invalid metadata, aliases, escaping paths, and conflicting file/directory paths', () => {

@@ -109,7 +109,6 @@ test('the hot worker authors and validates in an isolated attempt without browse
   assert.equal(result.path, path.join(work, job.id, 'hot', 'attempt-000001'));
   assert.equal(store.getDualJob(job.id).paths.cold.state, 'queued');
   assert.equal(appServer.overrides.web_search, 'live');
-  assert.equal(appServer.overrides['mcp_servers.playwright.enabled'], false);
   for (const section of ['investigate_documentation', 'compare_permissions_and_branches', 'setup_paths', 'production-readiness', 'timing_and_permissions']) {
     assert.ok(appServer.prompt.includes(section), `Missing shared section ${section}`);
   }
@@ -118,7 +117,12 @@ test('the hot worker authors and validates in an isolated attempt without browse
   assert.match(appServer.prompt,/Shared guide artifact and evidence contract/);
   assert.doesNotMatch(appServer.prompt, /inspect_provider_flow|inspect_composio_platform|capture_and_classify|browser_and_safety|id: walkthrough|cold_screenshots|hot_selection/);
   assert.doesNotMatch(appServer.prompt, /Browser observations and retries|Screenshot capture workflow|capture_step|walkthroughStage|screenshotBlocker|SCREENSHOT MANIFEST TEMPLATE|EXAMPLE GUIDE \(LAYOUT REFERENCE\)/);
-  assert.doesNotMatch(appServer.prompt, /AUTHORING CONTRACT:|Use observed UI|walkthrough or setup preview|walkthrough route choices|shared walkthrough/);
+  assert.match(appServer.prompt, /<section className="guide-content-section" aria-labelledby="section-id">/);
+  assert.match(appServer.prompt, /<div className="guide-step-list">/);
+  assert.match(appServer.prompt, /TEXT-ONLY MDX LAYOUT EXAMPLE \(STRUCTURE ONLY/);
+  assert.match(appServer.prompt, /export const setupPlan = \{[\s\S]*?\n\};/);
+  assert.doesNotMatch(appServer.prompt, /Cold-lane visual and renderer contract|external_image_fallback|walkthroughPath/);
+  assert.doesNotMatch(appServer.prompt, /Use observed UI|walkthrough or setup preview|walkthrough route choices|shared walkthrough/);
   assert.match(appServer.prompt, /SELECTED GUIDE SPEC SECTIONS:/);
   assert.match(appServer.prompt, /EXAMPLE SETUP PLAN \(PLACEHOLDER\)/);
   assert.equal(rendered, true);
@@ -161,6 +165,10 @@ test('a documentation-based guide without screenshots can finish and validate',a
   for(const section of ['FRONTMATTER SCHEMA','SETUP PLAN SCHEMA','EXAMPLE GUIDE (LAYOUT REFERENCE)','EXAMPLE SETUP PLAN (PLACEHOLDER)','SCREENSHOT MANIFEST TEMPLATE']) {
    assert.ok(prompt.includes(section));
   }
+  assert.match(prompt,/## Shared MDX and publishing contract/);
+  assert.match(prompt,/## Cold-lane visual and renderer contract/);
+  assert.match(prompt,/## Screenshot capture workflow/);
+  assert.doesNotMatch(prompt,/TEXT-ONLY MDX LAYOUT EXAMPLE \(STRUCTURE ONLY/);
   assert.deepEqual((await validatePackage(path.join(dir,'output','example'),'example')).errors,[]);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
@@ -177,6 +185,7 @@ for (const scenario of ['lid sleep','awake stall','cleanup claimed by another wo
     try {
       await processJob(job,{
         store,config:{work,leaseMs:120_000},owner:'worker',
+        evaluateColdLaneCandidate:async()=>({version:1,overall:'pass',summary:'Fixture passed.',checks:[]}),
         detectMacSleep:({leaseUntil,leaseMs,observedAt})=>{
           if (scenario!=='lid sleep') return null;
           const stamp=at=>new Date(at).toISOString().slice(0,19).replace('T',' ')+' +0000';
@@ -309,6 +318,7 @@ for (const checkpoint of ['research','authored','validated']) {
     const events=[];
     const deps={
       store,owner:'recovery-worker',config:{work,leaseMs:120_000},
+      evaluateColdLaneCandidate:async()=>({version:1,overall:'pass',summary:'Fixture passed.',checks:[]}),
       runCodex:async(job,dir,options)=>{
         if(options.cleanupOnly) {
           events.push('cleanup');

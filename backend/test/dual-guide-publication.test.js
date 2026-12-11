@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { guideMarkerTags, pollGuidePublications } from '../src/guide-publisher.js';
+import { guideMarkerTags, loadStoredCandidate, pollGuidePublications } from '../src/guide-publisher.js';
 import { Store } from '../src/store.js';
 
 const provider = { id: 'test_provider', slug: 'test_provider', name: 'Test Provider' };
@@ -73,7 +73,10 @@ async function harness(t) {
     }
     return store.recordCandidate(job.id, lane, owner, {
       path: workspace, sha256: sourceSha256, edition, version: `${job.id}-${lane}`,
-      metadata: { sourcePath, sourceSha256, images, validation: { ok: true, rendered: true, coverage: { requiresReview: false } } },
+      metadata: { sourcePath, sourceSha256, images, validation: {
+        ok: true, rendered: true, coverage: { requiresReview: false },
+        ...(lane === 'cold' ? { coldEvaluation: { version: 1, overall: 'pass', summary: 'Test evaluator passed.', checks: [] } } : {}),
+      } },
     });
   }
   function serve(pr) {
@@ -109,6 +112,14 @@ test('text is available only after deployment, then screenshots upgrade the same
   const upgraded = store.liveGuide(provider.id);
   assert.equal(upgraded.edition, 'screenshots');
   assert.equal(upgraded.url, first.url);
+});
+
+test('publisher refuses a persisted cold candidate without an evaluator pass', async t => {
+  const { store, ready } = await harness(t);
+  const { job } = store.request(provider, { dual: true });
+  const candidate = await ready(job, 'cold', 'screenshots');
+  delete candidate.metadata.validation.coldEvaluation;
+  await assert.rejects(loadStoredCandidate(job, candidate), { code: 'COLD_EVALUATION_REQUIRED' });
 });
 
 test('a same-job text result cannot replace screenshots, while a fresh explicit job can publish text', async t => {

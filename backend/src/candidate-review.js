@@ -183,11 +183,12 @@ export async function reviewCandidate(workspace, slug, {
   assessCoverage = assessResearchCoverage,
   preflight,
   textOnly = false,
+  evaluate,
   onStage = () => {},
   onAuthored = () => {},
 }) {
   const guide = path.join(workspace, 'output', slug, 'guide.mdx');
-  let authored, walkthroughStarted = false, stage = 'handoff';
+  let authored, walkthroughStarted = false, stage = 'handoff', coldEvaluation;
   try {
     await checkBlockedHandoff(workspace);
     stage = 'authored-layout';
@@ -211,6 +212,10 @@ export async function reviewCandidate(workspace, slug, {
       stage = 'walkthrough'; onStage(stage);
       walkthroughStarted = true;
       await makeWalkthrough(path.dirname(guide));
+      if (evaluate) {
+        stage = 'cold-evaluation'; onStage(stage);
+        coldEvaluation = await evaluate({ workspace, slug, guidePath: guide });
+      }
     }
     stage = 'research-coverage';
     coverage ??= await assessCoverage(workspace, authored);
@@ -220,7 +225,7 @@ export async function reviewCandidate(workspace, slug, {
     requirePublicationCoverage(coverage, workspace);
     stage = 'astro-render'; onStage(stage);
     await renderCandidate(workspace, slug, checked);
-    return { ...checked, coverage };
+    return { ...checked, coverage, ...(coldEvaluation ? { coldEvaluation } : {}) };
   } catch (error) {
     // Filesystem/service failures should not consume authoring repair attempts.
     const missingInput = error.code === 'ENOENT' && [guide,path.dirname(guide),path.join(workspace,'output')].includes(error.path);
