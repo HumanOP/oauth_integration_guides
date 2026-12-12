@@ -19,6 +19,7 @@ async function harness(t) {
   });
   const prs = [];
   const writes = [];
+  let reviewCalls = 0;
   let baseSha = 'initial-base';
   let predecessorSha = null;
   let live = '';
@@ -48,7 +49,7 @@ async function harness(t) {
       if (!pr.merged) merge(pr);
       return { state: 'merged', headSha: pr.sha, baseSha, mergeCommitSha: baseSha };
     },
-    review: async () => 'waiting',
+    review: async () => { reviewCalls++; return 'waiting'; },
   };
   const poll = () => pollGuidePublications({ store, github, config: settings, owner: 'test-publisher', fetcher: async () => new Response(live) });
   async function ready(job, lane, edition, existingOwner) {
@@ -71,18 +72,35 @@ async function harness(t) {
       await writeFile(path.join(imageDir, 'step.svg'), image);
       images.push({ name: 'step.svg', sha256: createHash('sha256').update(image).digest('hex') });
     }
+    const validation = {
+      ok: true,
+      rendered: true,
+      coverage: { requiresReview: false },
+      ...(lane === 'cold' ? { coldEvaluation: { version: 1, overall: 'pass', guideSha256: sourceSha256, summary: 'Test evaluator passed.', checks: [] } } : {}),
+      ...(lane === 'hot' ? { routeCompleteness: {
+        overall: 'pass',
+        toolkitId: job.provider_id,
+        methods: ['your-oauth'],
+        schemes: ['oauth2'],
+        managedSchemes: [],
+        guideSha256: sourceSha256,
+        capabilitySource: 'local-catalog',
+        capabilityFetchedAt: new Date().toISOString(),
+        contentAlignment: {
+          verifiedBy: 'authored-layout-validator',
+          routes: [{ method: 'your-oauth', pathId: 'customer-oauth', href: '#customer-oauth', stepCount: 1 }],
+        },
+      } } : {}),
+    };
     return store.recordCandidate(job.id, lane, owner, {
       path: workspace, sha256: sourceSha256, edition, version: `${job.id}-${lane}`,
-      metadata: { sourcePath, sourceSha256, images, validation: {
-        ok: true, rendered: true, coverage: { requiresReview: false },
-        ...(lane === 'cold' ? { coldEvaluation: { version: 1, overall: 'pass', summary: 'Test evaluator passed.', checks: [] } } : {}),
-      } },
+      metadata: { sourcePath, sourceSha256, images, validation },
     });
   }
   function serve(pr) {
     live = guideMarkerTags({ jobId: pr.job.id, providerId: pr.job.provider_id, edition: pr.edition, version: pr.version });
   }
-  return { store, prs, writes, poll, ready, serve, merge };
+  return { store, prs, writes, poll, ready, serve, merge, get reviewCalls() { return reviewCalls; } };
 }
 
 test('text is available only after deployment, then screenshots upgrade the same branch and URL', async t => {
@@ -120,6 +138,75 @@ test('publisher refuses a persisted cold candidate without an evaluator pass', a
   const candidate = await ready(job, 'cold', 'screenshots');
   delete candidate.metadata.validation.coldEvaluation;
   await assert.rejects(loadStoredCandidate(job, candidate), { code: 'COLD_EVALUATION_REQUIRED' });
+});
+
+test('publisher refuses a cold pass record tied to a different guide revision', async t => {
+  const { store, ready } = await harness(t);
+  const { job } = store.request(provider, { dual: true });
+  const candidate = await ready(job, 'cold', 'text');
+  candidate.metadata.validation.coldEvaluation.guideSha256 = '0'.repeat(64);
+  await assert.rejects(loadStoredCandidate(job, candidate, 'cold'), { code: 'COLD_EVALUATION_REQUIRED' });
+});
+
+test('publisher rejects vacuous hot route-completeness evidence', async t => {
+  const { store, ready } = await harness(t);
+  const { job } = store.request(provider, { dual: true });
+  const candidate = await ready(job, 'hot', 'text');
+  candidate.metadata.validation.routeCompleteness.methods = [];
+  candidate.metadata.validation.routeCompleteness.contentAlignment.routes = [];
+  await assert.rejects(loadStoredCandidate(job, candidate, 'hot'), { code: 'HOT_AUTH_ROUTE_COMPLETENESS_REQUIRED' });
+});
+
+test('already-merged PRs cannot confirm a candidate whose cold evaluation record was lost', async t => {
+  const { store, poll, ready } = await harness(t);
+  const { job } = store.request(provider, { dual: true });
+  await ready(job, 'cold', 'screenshots');
+  await poll();
+  const row = store.db.prepare("SELECT id, metadata FROM candidates WHERE parent_id=? AND lane='cold'").get(job.id);
+  const metadata = JSON.parse(row.metadata);
+  delete metadata.validation.coldEvaluation;
+  store.db.prepare('UPDATE candidates SET metadata=? WHERE id=?').run(JSON.stringify(metadata), row.id);
+
+  const results = await poll();
+  assert.equal(results.at(-1).state, 'blocked');
+  assert.equal(results.at(-1).reason, 'COLD_EVALUATION_REQUIRED');
+  assert.equal(store.getDualJob(job.id).publication.state, 'blocked');
+});
+
+test('invalid lane metadata is explicitly blocked after merge instead of being stranded', async t => {
+  for (const state of ['merged', 'awaiting_deploy']) {
+    const { store, poll, ready } = await harness(t);
+    const { job } = store.request(provider, { dual: true });
+    await ready(job, 'hot', 'text');
+    await poll();
+    store.db.prepare('UPDATE dual_publications SET state=?,lane=NULL WHERE parent_id=?').run(state, job.id);
+
+    const results = await poll();
+    assert.equal(results.at(-1).state, 'blocked');
+    assert.equal(results.at(-1).reason, 'PUBLICATION_LANE_REQUIRED');
+    assert.equal(store.getDualJob(job.id).publication.state, 'blocked');
+  }
+});
+
+test('open PR is not merged when the stored hot candidate lost its route-completeness record', async t => {
+  const harnessResult = await harness(t);
+  const { store, prs, poll, ready } = harnessResult;
+  const { job } = store.request(provider, { dual: true });
+  await ready(job, 'hot', 'text');
+  await poll();
+  assert.equal(prs.length, 1);
+  prs[0].hold = true;
+
+  const row = store.db.prepare("SELECT id, metadata FROM candidates WHERE parent_id=? AND lane='hot'").get(job.id);
+  const metadata = JSON.parse(row.metadata);
+  delete metadata.validation.routeCompleteness;
+  store.db.prepare('UPDATE candidates SET metadata=? WHERE id=?').run(JSON.stringify(metadata), row.id);
+
+  const results = await poll();
+  assert.equal(harnessResult.reviewCalls, 0);
+  assert.equal(results.at(-1).state, 'blocked');
+  assert.equal(results.at(-1).reason, 'HOT_AUTH_ROUTE_COMPLETENESS_REQUIRED');
+  assert.equal(store.getDualJob(job.id).publication.state, 'blocked');
 });
 
 test('a same-job text result cannot replace screenshots, while a fresh explicit job can publish text', async t => {

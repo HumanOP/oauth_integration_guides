@@ -32,6 +32,11 @@ export function requirePublicationCoverage(coverage, workspace) {
   });
 }
 
+function missingCaptureMessage(message, target) {
+  const match = typeof target === 'string' ? target.match(/^(.+)#step-(\d+)$/) : null;
+  return match && message.includes(`Setup path ${match[1]} step ${match[2]} needs an illustration or sourced directions for a step without an image`);
+}
+
 async function checkBlockedHandoff(workspace) {
   const file = path.join(workspace, blockedHandoffFilename);
   const info = await lstat(file).catch(error => {
@@ -74,10 +79,11 @@ function safeTarget(value) {
   return value;
 }
 
-export async function preflightCandidate(workspace, slug, authored, { assessCoverage, onAuthored, textOnly = false }) {
+export async function preflightCandidate(workspace, slug, authored, { assessCoverage, onAuthored, textOnly = false, deferCoverageToEvaluator = false }) {
   const guide = path.join(workspace, 'output', slug, 'guide.mdx');
   const manifest = path.join(workspace, '.capture-manifest.json');
   const failures = [];
+  const deferredFindings = [];
   let coverage;
   let checked;
   let frontmatterError;
@@ -107,9 +113,18 @@ export async function preflightCandidate(workspace, slug, authored, { assessCove
   }
   if (!failures.length && !invalidPlan) await onAuthored(authored);
   if (checked && !checked.ok) {
-    failures.push(candidateError(`Validation failed: ${checked.errors.join('; ')}`, {
-      code: 'INVALID_CANDIDATE', stage: 'validation', file: guide, issues: checked.issues,
-    }));
+    const deferredCaptureIssues = !deferCoverageToEvaluator || textOnly ? [] : checked.issues.filter(({ rule }) => rule === 'STEP_CAPTURE_REQUIRED');
+    const blockingIssues = checked.issues.filter(issue => !deferredCaptureIssues.includes(issue));
+    deferredFindings.push(...deferredCaptureIssues.map(({ rule, target, expected }) => ({
+      source: 'preflight', stage: 'screenshots', rule, target, expected,
+    })));
+    const blockingErrors = checked.errors.filter(message =>
+      !deferredCaptureIssues.some(issue => missingCaptureMessage(message, issue.target)));
+    if (blockingErrors.length || blockingIssues.length) {
+      failures.push(candidateError(`Validation failed: ${blockingErrors.join('; ') || 'Resolve the reported structural findings.'}`, {
+        code: 'INVALID_CANDIDATE', stage: 'validation', file: guide, issues: blockingIssues,
+      }));
+    }
   }
 
   const canMap = checked && !invalidPlan && !checked.issues?.some(({rule}) => rule === 'INVALID_GUIDE_MDX');
@@ -127,7 +142,12 @@ export async function preflightCandidate(workspace, slug, authored, { assessCove
   if (canMap) {
     coverage ??= await assessCoverage(workspace, authored);
     try { requirePublicationCoverage(coverage, workspace); }
-    catch (error) { failures.push(error); }
+    catch (error) {
+      if (textOnly || !deferCoverageToEvaluator) failures.push(error);
+      else deferredFindings.push(...(error.issues ?? [{ rule: error.code, expected: error.message }]).map(({ rule, target, expected }) => ({
+        source: 'preflight', stage: error.stage || 'research-coverage', rule, target, expected,
+      })));
+    }
   }
   if (failures.length === 1) throw failures[0];
   if (failures.length > 1) {
@@ -139,7 +159,7 @@ export async function preflightCandidate(workspace, slug, authored, { assessCove
       }))),
     });
   }
-  return coverage;
+  return { coverage, deferredFindings };
 }
 
 // Keep diagnostics useful without persisting source snippets or browser contents.
@@ -200,9 +220,18 @@ export async function reviewCandidate(workspace, slug, {
     if(info.isSymbolicLink()||!info.isFile())throw candidateError('guide.mdx must be a regular file.',{file:guide,code:'INVALID_CANDIDATE_PATH'});
     authored = await readFile(guide, 'utf8');
     onStage(stage);
-    let coverage;
-    if (preflight) coverage = await preflight(workspace, slug, authored, { assessCoverage, onAuthored, textOnly });
-    else {
+    let coverage, deferredFindings = [];
+    if (preflight) {
+      const result = await preflight(workspace, slug, authored, {
+        assessCoverage, onAuthored, textOnly,
+        deferCoverageToEvaluator: !textOnly && typeof evaluate === 'function',
+      });
+      // Keep compatibility with injected preflight functions that return coverage directly.
+      if (result && typeof result === 'object' && Object.hasOwn(result, 'coverage')) {
+        coverage = result.coverage;
+        deferredFindings = Array.isArray(result.deferredFindings) ? result.deferredFindings : [];
+      } else coverage = result;
+    } else {
       inspectAuthoredGuideLayout(authored);
       await onAuthored(authored);
     }
@@ -214,7 +243,7 @@ export async function reviewCandidate(workspace, slug, {
       await makeWalkthrough(path.dirname(guide));
       if (evaluate) {
         stage = 'cold-evaluation'; onStage(stage);
-        coldEvaluation = await evaluate({ workspace, slug, guidePath: guide });
+        coldEvaluation = await evaluate({ workspace, slug, guidePath: guide, deferredFindings });
       }
     }
     stage = 'research-coverage';

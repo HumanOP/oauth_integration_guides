@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { lstat, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
@@ -7,6 +8,7 @@ import { MAX_GUIDE_CAPTURE_ENTRIES } from './guide-capture-limits.js';
 
 const evaluationFilename = 'cold-lane-evals.yaml';
 const evaluationTimeoutMs = 12 * 60 * 1000;
+const evaluatorPermissionProfile = 'guide-evaluator-read-only';
 const repairableStatuses = new Set(['repair']);
 const screenshotReference = slug => new RegExp(`/images/article/${slug}/([A-Za-z0-9][A-Za-z0-9._-]*\\.svg)`, 'g');
 
@@ -153,7 +155,7 @@ function validateDecision(result, evalSet) {
   return { ok: true };
 }
 
-function evaluationPrompt({ job, evalSet, instructions, spec, guide, evidence, notes, manifest, diagnostics, handoffMessage, captures, images }) {
+function evaluationPrompt({ job, evalSet, instructions, spec, guide, evidence, notes, manifest, diagnostics, preflightFindings, handoffMessage, captures, images }) {
   const imageMap = images.map(({ mapping }, index) => ({ index: index + 1, ...mapping }));
   const captureMap = captures.map(capture => ({
     output: capture.output,
@@ -202,6 +204,10 @@ ${JSON.stringify(captureMap)}
 RECORDED TOOL/CAPTURE DIAGNOSTICS
 ${JSON.stringify(diagnostics ?? {})}
 
+DEFERRED PREFLIGHT FINDINGS
+These are repairable content-coverage findings from the backend's authored-candidate preflight. Review them against the artifacts and decide whether they are missed, satisfied, or justified by the documented fallback policy. They do not waive final backend verification.
+${JSON.stringify(preflightFindings ?? [])}
+
 ATTACHED SCREENSHOTS
 Images are attached after this text in the order shown here. Inspect the actual pixels and compare them with the guide claims and manifest mapping. The mapping says whether each capture is currently referenced by the guide; inspect unreferenced captures too and identify useful ones the main thread can map during repair.
 ${JSON.stringify(imageMap)}
@@ -223,12 +229,21 @@ async function offlineEvaluatorConfig(codexHome) {
     throw evaluatorError('Cold evaluator cannot confirm that external tools are disabled.', 'COLD_EVALUATOR_CONFIG_UNAVAILABLE');
   }
   const overrides = { web_search: 'disabled' };
+  // Evaluator threads are ephemeral; keep App Server's explicit unload window short.
+  overrides.thread_unload_delay_secs = 1;
   const names = [...source.matchAll(/^\[mcp_servers\.(?:"([^"]+)"|([^\]]+))\]\s*$/gm)]
     .map(match => (match[1] ?? match[2]).trim());
   for (const name of names) {
     const key = /^[A-Za-z0-9_-]+$/.test(name) ? name : JSON.stringify(name);
     overrides[`mcp_servers.${key}.enabled`] = false;
   }
+  const profile = `permissions.${evaluatorPermissionProfile}`;
+  overrides.default_permissions = evaluatorPermissionProfile;
+  overrides[`${profile}.extends`] = ':read-only';
+  overrides[`${profile}.filesystem.\":root\"`] = 'deny';
+  overrides[`${profile}.filesystem.\":minimal\"`] = 'read';
+  overrides[`${profile}.filesystem.\":workspace_roots\".\".\"`] = 'read';
+  overrides[`${profile}.network.enabled`] = false;
   return overrides;
 }
 
@@ -250,6 +265,7 @@ export async function evaluateColdLaneCandidate({
   instructions,
   spec,
   diagnostics,
+  preflightFindings = [],
   handoffMessage,
   codexHome,
   onProgress = () => {},
@@ -290,7 +306,7 @@ export async function evaluateColdLaneCandidate({
   const evaluatorDiagnostics = { currentAttempt: diagnostics ?? {}, priorAttemptEvents: priorRunEvents ?? '[not supplied]' };
   const safeHandoffMessage = typeof handoffMessage === 'string' ? safeDiagnosticText(handoffMessage, 6000) : undefined;
   const input = [
-    { type: 'text', text: evaluationPrompt({ job, evalSet, instructions, spec, guide, evidence, notes, manifest, diagnostics: evaluatorDiagnostics, handoffMessage: safeHandoffMessage, captures: visual.captures, images: visual.images }) },
+    { type: 'text', text: evaluationPrompt({ job, evalSet, instructions, spec, guide, evidence, notes, manifest, diagnostics: evaluatorDiagnostics, preflightFindings, handoffMessage: safeHandoffMessage, captures: visual.captures, images: visual.images }) },
     ...visual.images.map(({ type, path: imagePath }) => ({ type, path: imagePath })),
   ];
   const evidencePacket = [
@@ -300,16 +316,18 @@ export async function evaluateColdLaneCandidate({
     `CAPTURE MANIFEST\n${manifest ?? '[missing]'}`,
     `CAPTURE INVENTORY\n${JSON.stringify(visual.captures)}`,
     `RECORDED TOOL/CAPTURE DIAGNOSTICS\n${JSON.stringify(evaluatorDiagnostics)}`,
+    `DEFERRED PREFLIGHT FINDINGS\n${JSON.stringify(preflightFindings)}`,
     `IMAGE MAPPINGS\n${JSON.stringify(visual.images.map(({ mapping }) => mapping))}`,
   ].join('\n');
   const knownEvidenceRefs = new Set([
     ...collectStringValues(parseJson(evidence)),
     ...collectStringValues(parseJson(manifest)),
     ...collectStringValues(evaluatorDiagnostics),
+    ...collectStringValues(preflightFindings),
     ...collectStringValues(visual.images.map(({ mapping }) => mapping)),
   ]);
   const developerInstructions = 'Evaluate only the supplied cold-lane candidate packet. This thread is read-only. Do not modify artifacts, perform browser actions, or use external sources. Follow the evaluator rubric in the user input and return the required structured decision.';
-  let evaluatorThreadId, turnId, completed = false, finalText = '';
+  let evaluatorThreadId, turnId, completed = false, finalText = '', evaluationError = null;
   const removeListener = appServer.onNotification(message => {
     if (message.params?.threadId !== evaluatorThreadId) return;
     const item = message.params?.item;
@@ -318,23 +336,30 @@ export async function evaluateColdLaneCandidate({
   try {
     const threadConfig = await offlineEvaluatorConfig(codexHome ?? appServer.env?.CODEX_HOME);
     await appServer.start();
-    evaluatorThreadId = await appServer.startThread({
-      cwd: workspace,
-      developerInstructions,
-      sandbox: 'read-only',
-      config: threadConfig,
-      ephemeral: true,
-    });
+    const codexVersion = appServer.getRuntimeVersion
+      ? await appServer.getRuntimeVersion()
+      : appServer.runtimeVersion ?? 'unreported (test or custom App Server client)';
+    try {
+      evaluatorThreadId = await appServer.startThread({
+        cwd: workspace,
+        developerInstructions,
+        permissions: evaluatorPermissionProfile,
+        runtimeWorkspaceRoots: [path.resolve(workspace)],
+        config: threadConfig,
+        ephemeral: true,
+      });
+    } catch (error) {
+      // App Server may have created the ephemeral thread before rejecting the
+      // requested profile. Retain that ID so finally can explicitly unload it.
+      evaluatorThreadId = error.threadId ?? null;
+      throw error;
+    }
     if (!ownsJob()) throw evaluatorError('Cold evaluator stopped because the job lease changed.', 'COLD_EVALUATION_LEASE_LOST');
     onProgress('Cold lane evaluator is reviewing the guide and evidence.');
-    onDiagnostic({ type: 'cold-evaluation-started', evaluatorThreadId, screenshotCount: visual.images.length });
+    onDiagnostic({ type: 'cold-evaluation-started', evaluatorThreadId, screenshotCount: visual.images.length, codexVersion, permissionProfile: evaluatorPermissionProfile });
     turnId = await appServer.startTurn(evaluatorThreadId, input, {
       outputSchema: evalSet.result_schema,
       cwd: workspace,
-      sandboxPolicy: {
-        type: 'readOnly',
-        access: { type: 'restricted', includePlatformDefaults: true, readableRoots: [workspace] },
-      },
     });
     let leasePoll;
     const turnWait = appServer.waitForTurn(evaluatorThreadId, turnId, evaluationTimeoutMs).then(status => ({ status }));
@@ -370,6 +395,7 @@ export async function evaluateColdLaneCandidate({
     const record = {
       version: result.version,
       overall: result.overall,
+      guideSha256: createHash('sha256').update(guide).digest('hex'),
       summary: result.summary.slice(0, 1200),
       checks: result.checks.map(check => ({
         id: check.id,
@@ -411,6 +437,7 @@ export async function evaluateColdLaneCandidate({
     return record;
   } catch (error) {
     if (error.stage === 'cold-evaluation') {
+      evaluationError = error;
       const type = error.code === 'COLD_EVALUATION_REPAIR' ? 'cold-evaluation-repair-requested'
         : error.code === 'COLD_EVALUATION_BLOCKED' ? 'cold-evaluation-blocked'
           : 'cold-evaluation-failed';
@@ -421,25 +448,60 @@ export async function evaluateColdLaneCandidate({
     }
     const cause = safeDiagnosticText(error.message);
     const failure = evaluatorError('Cold evaluator could not complete.', 'COLD_EVALUATOR_FAILED', { cause });
+    evaluationError = failure;
     onDiagnostic({ type: 'cold-evaluation-failed', evaluatorThreadId: evaluatorThreadId ?? null, code: failure.code, reason: failure.message, cause });
     await writeEvaluationRecord(workspace, { version: 1, overall: 'blocked', error: { code: failure.code, reason: failure.message, cause } }).catch(() => {});
     throw failure;
   } finally {
     removeListener();
+    let turnStopped = !turnId || completed;
     if (evaluatorThreadId && turnId && !completed) {
       try {
         const status = await appServer.recheckTurn(evaluatorThreadId, turnId);
         if (status === 'inProgress') {
           await appServer.interruptTurn(evaluatorThreadId, turnId);
-          await appServer.waitForTurn(evaluatorThreadId, turnId, 30_000);
+          const stoppedStatus = await appServer.waitForTurn(evaluatorThreadId, turnId, 30_000);
+          turnStopped = ['completed', 'failed', 'interrupted'].includes(stoppedStatus);
+        } else {
+          turnStopped = ['completed', 'failed', 'interrupted'].includes(status);
         }
       } catch (error) {
-        onDiagnostic({ type: 'cold-evaluator-cleanup-failed', evaluatorThreadId, reason: error.message.slice(0, 500) });
+        await onDiagnostic({ type: 'cold-evaluator-turn-stop-failed', evaluatorThreadId, reason: error.message.slice(0, 500) });
       }
     }
     if (evaluatorThreadId) {
-      try { await appServer.deleteThread(evaluatorThreadId); }
-      catch (error) { onDiagnostic({ type: 'cold-evaluator-thread-delete-failed', evaluatorThreadId, reason: error.message.slice(0, 500) }); }
+      if (!turnStopped) {
+        const message = 'Cold evaluator thread remains loaded because its active turn could not be confirmed stopped.';
+        await onDiagnostic({ type: 'cold-evaluator-thread-unload-failed', evaluatorThreadId, reason: message });
+        const failure = evaluatorError(message, 'COLD_EVALUATOR_CLEANUP_FAILED', {
+          cause: safeDiagnosticText(evaluationError?.message),
+          diagnostic: { evaluatorThreadId, priorErrorCode: evaluationError?.code ?? null, cleanup: 'turn-stop-unconfirmed' },
+        });
+        await writeEvaluationRecord(workspace, {
+          version: 1,
+          overall: 'blocked',
+          error: { code: failure.code, reason: failure.message, cause: failure.cause },
+        }).catch(error => onDiagnostic({ type: 'cold-evaluator-record-write-failed', evaluatorThreadId, reason: error.message.slice(0, 500) }));
+        throw failure;
+      }
+
+      try {
+        const released = await appServer.unloadEphemeralThread(evaluatorThreadId);
+        await onDiagnostic({ type: 'cold-evaluator-thread-unloaded', evaluatorThreadId, ...released });
+      } catch (error) {
+        const message = `Cold evaluator thread could not be explicitly unloaded: ${error.message}`;
+        await onDiagnostic({ type: 'cold-evaluator-thread-unload-failed', evaluatorThreadId, reason: message.slice(0, 1000) });
+        const failure = evaluatorError(message, 'COLD_EVALUATOR_CLEANUP_FAILED', {
+          cause: safeDiagnosticText(evaluationError?.message),
+          diagnostic: { evaluatorThreadId, priorErrorCode: evaluationError?.code ?? null, cleanup: error.code ?? 'unload-failed' },
+        });
+        await writeEvaluationRecord(workspace, {
+          version: 1,
+          overall: 'blocked',
+          error: { code: failure.code, reason: failure.message, cause: failure.cause },
+        }).catch(writeError => onDiagnostic({ type: 'cold-evaluator-record-write-failed', evaluatorThreadId, reason: writeError.message.slice(0, 500) }));
+        throw failure;
+      }
     }
   }
 }

@@ -31,6 +31,7 @@ export const setupPlan = {
     {
       id: "public-oauth",
       label: "Use your own OAuth app · Public",
+      authMethod: "your-oauth",
       link: { label: "Use your own OAuth app", href: "#use-your-own-oauth-app" },
       steps: [
         { number: "0", title: "Set up Canva account security", kind: "manual", estimate: { low: 5, high: 20, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "MFA is already enabled or the account can be verified quickly.", high: "A Canva password, email verification, MFA setup, and backup-code storage are needed." }, sources: ["https://www.canva.dev/docs/apps/prerequisites/"] }, dependency: "Complete before creating your Canva OAuth app.", parallelizableWith: [] },
@@ -49,6 +50,7 @@ export const setupPlan = {
     {
       id: "managed-oauth",
       label: "Composio-managed OAuth",
+      authMethod: "managed-oauth",
       link: { label: "Use Composio-managed OAuth", href: "#use-composio-managed-oauth" },
       requiresProviderSetup: false,
       role: "secondary",

@@ -178,7 +178,7 @@ test('preflight groups TOC and capture errors before annotation and retains inpu
   assert.equal(captureIssue.target,'.capture-tmp/records/step.json');
   assert.equal(captureIssue.line,2);
   assert.equal(captureIssue.column,3);
-  assert.ok(report.issues.some(issue=>issue.rule==='EVIDENCE_HANDOFF_MISSING'));
+  assert.ok(!report.issues.some(issue=>issue.rule==='EVIDENCE_HANDOFF_MISSING'), 'research-coverage findings are deferred until cold evaluation; the invalid manifest is repaired first');
   await assert.rejects(access(path.join(work,'job/.capture-tmp')));
   await assert.rejects(access(path.join(work,'job/.capture-manifest.json')));
  }finally{await rm(work,{recursive:true,force:true});}

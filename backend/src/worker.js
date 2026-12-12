@@ -2,12 +2,15 @@ import { randomUUID, createHash } from 'node:crypto';
 import { mkdir, rm, readFile, writeFile, readdir, stat, lstat, rename, symlink, chmod } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import YAML from 'yaml';
 import { config, repo, root } from './config.js';
 import { CodexAppServer } from './codex-app-server.js';
 import { guideLog, log } from './logger.js';
 import { captureReceiptRef, guideTelemetry } from './worker-telemetry.js';
 import { evaluateColdLaneCandidate } from './cold-lane-evaluator.js';
 import { hotGuideSpec, setupPlanSchemaForHotPrompt, sharedAuthoringContract } from './guide-contract.js';
+import { checkHotAuthRouteCompleteness, getHotAuthRouteRequirements } from './auth-route-completeness.js';
+import { getToolkitAuthCapabilities } from './local-catalog.js';
 import { detectMacSleep } from './macos-sleep.js';
 import { authoredCheckpoint, checkpointFile, maxCheckpointRecoveries, recoveryStage } from './guide-checkpoint.js';
 import { Store, MAX_HOT_ATTEMPTS } from './store.js';
@@ -23,6 +26,27 @@ import { researchEvidenceFilename, assessResearchCoverage } from './research-cov
 import { browserActivityFilename, browserSessionFilename, browserWasNeverUsed, captureThreadConfig, noSavedBrowserSession, playwrightClient } from './playwright-capture-mcp.js';
 const store=new Store(config.db), github=new GitHub(config), owner=randomUUID();
 const CODEX_ENV_KEYS=['PATH','HOME','TMPDIR','TMP','TEMP','LANG','LC_ALL','TERM','CODEX_HOME'];
+const sha256=value=>createHash('sha256').update(value).digest('hex');
+function headingList(markdown) {
+  return [...markdown.matchAll(/^#{1,6}\s+(.+?)\s*#*\s*$/gm)].map(match=>match[1]);
+}
+async function savedThreadInstructionHash(workspace, threadId) {
+  if (!threadId) return null;
+  const file=path.join(workspace,'.thread-developer-instructions.json');
+  try {
+    const info=await lstat(file);
+    if (!info.isFile() || info.isSymbolicLink() || info.size>2048) return null;
+    const record=JSON.parse(await readFile(file,'utf8'));
+    return record?.threadId===threadId && /^[a-f0-9]{64}$/.test(record?.sha256) ? record.sha256 : null;
+  } catch { return null; }
+}
+async function persistThreadInstructionHash(workspace, threadId, sha256Value, lane) {
+  const file=path.join(workspace,'.thread-developer-instructions.json');
+  const temporary=`${file}.${process.pid}.${randomUUID()}.tmp`;
+  await writeFile(temporary,JSON.stringify({version:1,threadId,sha256:sha256Value,lane}),{mode:0o600,flag:'wx'});
+  try { await rename(temporary,file); }
+  finally { await rm(temporary,{force:true}); }
+}
 function codexEnvironment(source=process.env) {
   return Object.fromEntries(CODEX_ENV_KEYS.filter(key=>typeof source[key]==='string').map(key=>[key,source[key]]));
 }
@@ -166,7 +190,7 @@ export function missingGuideReason(message='') {
   if (/sign[ -]?in|log[ -]?in|login|account access/i.test(message)) return 'Codex did not produce guide.mdx; its final message mentions sign-in or account access. Check the local Codex log for details.';
   return 'Codex completed without producing guide.mdx. Check the local Codex log for its final message.';
 }
-export async function runCodex(job,dir,{lane=job.lane ?? 'cold',onStart=()=>{},onProgress=()=>{},onSession=()=>{},onTurnId=()=>{},onBrowserClosed=()=>{},onTurnCompleted=()=>{},onThreadReleased=()=>{},onDiagnostic=()=>{},validateCandidate=null,shouldStop=()=>false,ownsJob=()=>true,cleanupOnly=false,executable=config.codex,appServer:providedAppServer=null}={}) {
+export async function runCodex(job,dir,{lane=job.lane ?? 'cold',onStart=()=>{},onProgress=()=>{},onSession=()=>{},onTurnId=()=>{},onBrowserClosed=()=>{},onTurnCompleted=()=>{},onThreadReleased=()=>{},onDiagnostic=()=>{},validateCandidate=null,shouldStop=()=>false,ownsJob=()=>true,cleanupOnly=false,executable=config.codex,appServer:providedAppServer=null,settings=config,getToolkitAuthCapabilities:loadAuthCapabilities=getToolkitAuthCapabilities,fetcher=fetch}={}) {
   if (!['hot','cold'].includes(lane)) throw Error(`Unsupported guide generation lane: ${lane}`);
   const textOnly=lane==='hot';
   const workerCodexHome=!providedAppServer&&executable===config.codex?await prepareGuideCodexHome():null;
@@ -190,6 +214,9 @@ export async function runCodex(job,dir,{lane=job.lane ?? 'cold',onStart=()=>{},o
   const instructions=textOnly?sharedAuthoringContract(fullInstructions):fullInstructions;
   const fullSpec=await readFile(path.join(contract,'guide-spec.yaml'),'utf8');
   const spec=textOnly?hotGuideSpec(fullSpec):fullSpec;
+  const hotCapabilities=textOnly&&!cleanupOnly?await loadAuthCapabilities(job.provider_id,settings,fetcher):null;
+  const hotRequirements=hotCapabilities?getHotAuthRouteRequirements(hotCapabilities):null;
+  if (hotRequirements) onDiagnostic({type:'hot-auth-capabilities',toolkitId:hotRequirements.providerId,schemes:hotRequirements.schemes,managedSchemes:hotRequirements.managedSchemes,methods:hotRequirements.methods,source:hotRequirements.capabilitySource,fetchedAt:hotRequirements.capabilityFetchedAt,catalogUpdatedAt:hotRequirements.catalogUpdatedAt});
   const front=await readFile(path.join(contract,'guide-frontmatter.schema.json'),'utf8');
   const setupSchema=await readFile(path.join(contract,'setup-plan.schema.json'),'utf8');
   const setup=textOnly?setupPlanSchemaForHotPrompt(setupSchema):setupSchema;
@@ -245,7 +272,11 @@ ${exampleSetup}
 
 SCREENSHOT MANIFEST TEMPLATE (.capture-manifest.example.json; replace example paths and slug):
 ${captureManifest}`;
+  const hotRouteBrief=hotRequirements?`Supported auth schemes: ${hotRequirements.schemes.join(', ')}. Composio-managed schemes: ${hotRequirements.managedSchemes.length?hotRequirements.managedSchemes.join(', '):'none'}. Required route method IDs: ${hotRequirements.methods.join(', ')}. Treat this metadata as authoritative: declare each required ID exactly once in frontmatter authMethods and add exactly one setupPlan.paths entry tagged with the same authMethod. Use the customer-owned OAuth route when your-oauth is required. Add managed-oauth only when it is listed; it is secondary when a customer-controlled method is available. Keep every route linked to its complete written procedure and timeline.`:'Authentication route requirements are unavailable in this cleanup-only turn.';
   const hotPrompt=`Create a text-only authentication guide for the Composio toolkit ${JSON.stringify(job.name)} (canonical id ${JSON.stringify(job.provider_id)}, output slug ${JSON.stringify(job.slug)}). This is a ${job.kind} job in the hot documentation-only lane.
+
+HOT AUTH ROUTE REQUIREMENTS:
+${hotRouteBrief}
 
 ${job.recovery_count ? 'RECOVERY: Continue from the existing research evidence, notes, and draft in this lane workspace. Preserve verified work and complete the missing work only. Do not enter a browser or repeat an already documented action.\n\n' : 'Save official documentation sources, research findings, and evidence incrementally in this lane workspace so completed work survives an interruption.\n\n'}JOB OUTPUT:
 - Draft: output/${job.slug}/guide.mdx. Set frontmatter order to 1000, destination to internal, and draft to true. Include the authentication methods the guide teaches.
@@ -280,9 +311,75 @@ ${textOnlyLayout}`;
   const appServer=providedAppServer||(executable===config.codex?codexAppServer:new CodexAppServer({executable,cwd:repo,env:codexEnvironment(),logger:log}));
   const laneLogPath=job.lane?`/${lane}${textOnly?`/attempt-${String(Math.max(1,Number(job.attempts)||1)).padStart(6,'0')}`:''}`:'';
   const logJobPath=`backend/.local/guide-jobs/${job.parent_id??job.id}${laneLogPath}/codex-events.jsonl`;
-  const manifest={command:{executable,args:['app-server','--stdio'],cwd:repo,protocol:'JSON-RPC app-server; persistent thread/start or thread/resume, then turn/start; no --ephemeral'},model:'gpt-6-luna',reasoningEffort:'high',lane,inputs:files.map(([file,content])=>({file,sha256:createHash('sha256').update(content).digest('hex')})),output:textOnly?`Codex authors output/${job.slug}/guide.mdx and research evidence. Backend validates and Astro-renders the text-only guide.`:`Codex authors output/${job.slug}/guide.mdx and temporary captures/manifest; backend creates annotated SVGs in output/${job.slug}/images/ and builds the walkthrough.`,environmentKeys:Object.keys(codexEnvironment()),logFile:logJobPath,threadId:null,activeTurnId:null,warnings:[],note:textOnly?'Browser, Playwright, and non-documentation MCP servers are disabled for this lane.':'No backend .env values are passed to Codex. The persistent app-server thread is saved so the worker can resume cleanup after restart.'};
+  const selectedSpec=YAML.parse(spec);
+  const codexExecutable=appServer.executable||executable||config.codex;
+  let codexBinaryVersion=null;
+  try { codexBinaryVersion=await appServer.getRuntimeVersion?.()||appServer.runtimeVersion||null; } catch {}
+  const threadDeveloperInstructions='Work only on this guide job and use only its workspace. Follow the job brief for the browser lifecycle.';
+  const rawExecutionHash=previousExecution?.threadId===job.thread_id
+    ?previousExecution?.handoffProvenance?.threadDeveloperInstructionsSha256:null;
+  const executionHash=typeof rawExecutionHash==='string'&&/^[a-f0-9]{64}$/.test(rawExecutionHash)?rawExecutionHash:null;
+  const workspaceHash=await savedThreadInstructionHash(dir,job.thread_id);
+  const developerHashConflict=Boolean(executionHash&&workspaceHash&&executionHash!==workspaceHash);
+  const savedDeveloperInstructionsHash=developerHashConflict?null:executionHash||workspaceHash||null;
+  const threadDeveloperInstructionsSha256=job.thread_id?savedDeveloperInstructionsHash:sha256(threadDeveloperInstructions);
+  const threadDeveloperInstructionsHashSource=job.thread_id
+    ?developerHashConflict?'conflicting-saved-records':executionHash?'prior-manifest-same-thread':workspaceHash?'workspace-record-same-thread':'unavailable-for-resumed-thread'
+    :'thread-start-value';
+  const turnInputs=[];
+  const inputHashes=files.map(([file,content])=>({file,sha256:sha256(content)}));
+  const manifest={
+    command:{executable:codexExecutable,args:['app-server','--stdio'],cwd:repo,protocol:'Codex App Server JSON-RPC over stdio; initialize, thread/start or thread/resume, then turn/start',protocolVersion:appServer.protocolVersion||null},
+    codexBinaryVersion,
+    model:'gpt-6-luna',
+    reasoningEffort:'high',
+    lane,
+    inputs:cleanupOnly?[]:inputHashes,
+    handoffProvenance:{
+      version:1,
+      lane:textOnly?'hot':'cold',
+      executionMode:cleanupOnly?'cleanup-only':'authoring',
+      authoringPromptPrepared:!cleanupOnly,
+      contractVersion:'packages/guide-contract/v1',
+      effectivePromptSha256:cleanupOnly?null:sha256(prompt),
+      effectivePromptUtf8Bytes:cleanupOnly?null:Buffer.byteLength(prompt,'utf8'),
+      threadDeveloperInstructionsSha256,
+      threadDeveloperInstructionsHashSource,
+      instructionSections:cleanupOnly?[]:headingList(instructions),
+      guideSpec:cleanupOnly?null:{
+        sourceSha256:sha256(fullSpec),
+        effectiveSha256:sha256(spec),
+        routeSelectionIncluded:typeof selectedSpec.research?.route_selection==='string',
+        sourcePolicyIncluded:typeof selectedSpec.research?.source_policy==='string',
+        researchStepIds:(selectedSpec.research?.steps||[]).map(step=>step.id),
+        articleSectionIds:(selectedSpec.content?.article_order||[]).map(section=>section.id),
+      },
+      authoringInstructions:cleanupOnly?null:{sourceSha256:sha256(fullInstructions),effectiveSha256:sha256(instructions)},
+      schemas:cleanupOnly?null:{frontmatterSha256:sha256(front),setupPlanSha256:sha256(setup)},
+      inputFiles:cleanupOnly?[]:inputHashes,
+      examples:cleanupOnly?{}:Object.fromEntries(files.filter(([file])=>file.includes('example')).map(([file,content])=>[file,sha256(content)])),
+      turnInputs,
+      promptBodyStored:false,
+    },
+    output:textOnly?`Codex authors output/${job.slug}/guide.mdx and research evidence. Backend validates and Astro-renders the text-only guide.`:`Codex authors output/${job.slug}/guide.mdx and temporary captures/manifest; backend creates annotated SVGs in output/${job.slug}/images/ and builds the walkthrough.`,
+    environmentKeys:Object.keys(codexEnvironment()),
+    logFile:logJobPath,
+    threadId:null,
+    activeTurnId:null,
+    warnings:codexBinaryVersion?[]:['Could not read the configured Codex binary version; command path and effective input hashes are recorded.'],
+    note:textOnly?'Browser, Playwright, and non-documentation MCP servers are disabled for this lane.':'No backend .env values are passed to Codex. The persistent app-server thread is saved so the worker can resume cleanup after restart.',
+  };
   if (useCaptureAdapter) manifest.browserTransport = 'capture-step-v1';
   onStart(manifest);
+  onDiagnostic({type:'handoff-provenance',lane:manifest.handoffProvenance.lane,contractVersion:manifest.handoffProvenance.contractVersion,
+    codexExecutable,codexBinaryVersion,protocol:manifest.command.protocol,protocolVersion:manifest.command.protocolVersion,
+    model:manifest.model,reasoningEffort:manifest.reasoningEffort,handoff:manifest.handoffProvenance});
+  const recordPromptInput=(kind,text,attempt,turnId)=>{
+    const record={sequence:turnInputs.length+1,kind,sha256:sha256(text),utf8Bytes:Buffer.byteLength(text,'utf8'),...(attempt?{attempt}:{}),...(turnId?{turnId}:{})};
+    turnInputs.push(record);
+    onDiagnostic({type:'generation-prompt-input',lane:manifest.handoffProvenance.lane,...record});
+    return record;
+  };
   const report=guideLog(job);
   const telemetry=guideTelemetry({report,onFailure:failure=>onDiagnostic({type:'tool-failure',...failure})});
   let threadId=null,activeTurnId=null,browserClosed=false,turnCompleted=false,lastAgentMessage='';
@@ -325,8 +422,12 @@ ${textOnlyLayout}`;
     threadId=textOnly&&!cleanupOnly?null:job.thread_id||null;
     activeTurnId=job.active_turn_id||null;
     if(threadId) await appServer.resumeThread(threadId,dir,threadConfig);
-    else threadId=await appServer.startThread({cwd:dir,config:threadConfig,developerInstructions:'Work only on this guide job and use only its workspace. Follow the job brief for the browser lifecycle.'});
+    else threadId=await appServer.startThread({cwd:dir,config:threadConfig,developerInstructions:threadDeveloperInstructions});
     manifest.threadId=threadId;
+    if (threadDeveloperInstructionsSha256) {
+      try { await persistThreadInstructionHash(dir,threadId,threadDeveloperInstructionsSha256,lane); }
+      catch (error) { onDiagnostic({type:'thread-developer-instruction-hash-persist-failed',lane,reason:error.message.slice(0,300)}); }
+    }
     let cleanupPromise=null;
     const session={get threadId(){return threadId;},get activeTurnId(){return activeTurnId;},recheckAfterWake:async()=>{
       if (!activeTurnId || turnCompleted || cleanupPromise) return;
@@ -403,7 +504,9 @@ ${textOnlyLayout}`;
       }
     } else {
       telemetry.start('authoring');
-      activeTurnId=await appServer.startTurn(threadId,prompt);manifest.activeTurnId=activeTurnId;await onTurnId(threadId,activeTurnId);
+      activeTurnId=await appServer.startTurn(threadId,prompt);
+      recordPromptInput(job.recovery_count?'recovery-authoring':'authoring',prompt,undefined,activeTurnId);
+      manifest.activeTurnId=activeTurnId;await onTurnId(threadId,activeTurnId);
       const status=await appServer.waitForTurn(threadId,activeTurnId,60*60*1000);
       turnCompleted=true;
       telemetry.finish();
@@ -428,7 +531,9 @@ ${textOnlyLayout}`;
             browserClosed=false;turnCompleted=false;
             lastAgentMessage='';
             telemetry.start(`repair-${attempt}`);
-            activeTurnId=await appServer.startTurn(threadId,feedback);manifest.activeTurnId=activeTurnId;await onTurnId(threadId,activeTurnId);
+            activeTurnId=await appServer.startTurn(threadId,feedback);
+            recordPromptInput('repair',feedback,attempt,activeTurnId);
+            manifest.activeTurnId=activeTurnId;await onTurnId(threadId,activeTurnId);
             const repairStatus=await appServer.waitForTurn(threadId,activeTurnId,60*60*1000);
             turnCompleted=true;
             telemetry.finish();
@@ -495,9 +600,21 @@ ${textOnlyLayout}`;
   }
 }
 export async function processJob(job, deps = {}) {
-  const backingStore=deps.store || store, service=deps.github || github, runGenerator=deps.runCodex || runCodex, inspect=deps.inspectCandidate || inspectCandidate, buildCaptures=deps.buildScreenshotCaptures||buildScreenshotCaptures,makeWalkthrough=deps.buildWalkthrough||buildWalkthrough,settings=deps.config || config, leaseOwner=deps.owner || owner;
+  const backingStore=deps.store || store, service=deps.github || github, runGenerator=deps.runCodex || runCodex, baseInspect=deps.inspectCandidate || inspectCandidate, buildCaptures=deps.buildScreenshotCaptures||buildScreenshotCaptures,makeWalkthrough=deps.buildWalkthrough||buildWalkthrough,settings=deps.config || config, leaseOwner=deps.owner || owner;
   const evaluateColdCandidate=deps.evaluateColdLaneCandidate||evaluateColdLaneCandidate;
   const lane=deps.lane??job.lane??'cold', textOnly=lane==='hot';
+  let routeCompleteness=null;
+  const inspect=async(dir,slug,evidence,options={})=>{
+    if(textOnly) routeCompleteness=null;
+    const result=await baseInspect(dir,slug,evidence,options);
+    if(!textOnly)return result;
+    const source=result.source??await readFile(path.join(dir,'guide.mdx'),'utf8');
+    const getCapabilities=deps.getToolkitAuthCapabilities||getToolkitAuthCapabilities;
+    const capabilities=await getCapabilities(job.provider_id,settings,deps.fetcher);
+    routeCompleteness=checkHotAuthRouteCompleteness(source,capabilities);
+    onDiagnostic({type:'hot-auth-route-completeness',overall:routeCompleteness.overall,toolkitId:routeCompleteness.toolkitId,methods:routeCompleteness.methods,guideSha256:routeCompleteness.guideSha256});
+    return {...result,routeCompleteness};
+  };
   const parentId=job.parent_id??job.id;
   const pathMode=Boolean(job.lane&&backingStore.updatePath&&backingStore.heartbeatPath);
   const pathAttempt=String(Math.max(1,Number(job.attempts)||1)).padStart(6,'0');
@@ -520,6 +637,7 @@ export async function processJob(job, deps = {}) {
   const dir=pathMode?path.join(settings.work,parentId,lane,...(textOnly?[`attempt-${pathAttempt}`]:[])):path.join(settings.work,job.id); const output=path.join(dir,'output',job.slug); let lost=false,session=null,cleanupPromise=null,checked=null,terminalFailure=false;
   let coldEvaluation=null;
   const validationRecord=result=>JSON.stringify({ok:true,errors:[],sha256:result.sha256,rendered:true,coverage:result.coverage,
+    ...(lane==='hot'&&(result.routeCompleteness||routeCompleteness)?{routeCompleteness:result.routeCompleteness||routeCompleteness}:{}),
     ...(lane==='cold'&&(result.coldEvaluation||coldEvaluation)?{coldEvaluation:result.coldEvaluation||coldEvaluation}:{})});
   const report=guideLog(job);
   let diagnosticWriteFailed=false;
@@ -537,7 +655,7 @@ export async function processJob(job, deps = {}) {
     await assertLease();
     reviewAttempts++;
     checked=await reviewCandidate(dir,job.slug,{buildCaptures,makeWalkthrough,inspect,renderCandidate:render,assessCoverage,preflight:preflightCandidate,textOnly,
-      evaluate:!textOnly?async()=>{
+      evaluate:!textOnly?async({deferredFindings=[]}={})=>{
         try {
           coldEvaluation=await evaluateColdCandidate({
             appServer:context.appServer||deps.appServer||codexAppServer,
@@ -545,6 +663,7 @@ export async function processJob(job, deps = {}) {
             instructions:context.instructions,
             spec:context.spec,
             diagnostics:context.diagnostics,
+            preflightFindings:deferredFindings,
             handoffMessage:typeof context.handoffMessage==='string'?context.handoffMessage.slice(0,6000):undefined,
             codexHome:context.codexHome,
             onProgress:message=>{try{db.update(job.id,leaseOwner,{progress:message});report('info','Cold evaluation',message);}catch{}},
@@ -745,7 +864,7 @@ export async function processJob(job, deps = {}) {
         }
       }
       if (!checked) {
-      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'});  const execution=await runGenerator(job,dir,{lane,onDiagnostic,onStart:manifest=>{db.update(job.id,leaseOwner,{...(!pathMode?{execution:manifest}:{}),progress:'Codex started. Research and guide generation are in progress.'});},onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});},validateCandidate,shouldStop,ownsJob,onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>{try{db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null});}catch{}},onProgress:(progress,manifest)=>{try{db.update(job.id,leaseOwner,{progress,...(!pathMode?{execution:manifest}:{})});}catch{}}}); if(execution&&typeof execution==='object'&&!pathMode) {try{db.update(job.id,leaseOwner,{execution});}catch{}} if(lost){if(cleanupPromise)await cleanupPromise; if(!await finishInterruption())throw Object.assign(new Error('Lease was lost; browser cleanup remains pending.'),{cleanupPending:true});return;}
+      db.update(job.id,leaseOwner,{state:'generating',progress:'Starting Codex. The worker is preparing the guide contract and output workspace.'});  const execution=await runGenerator(job,dir,{lane,onDiagnostic,settings,getToolkitAuthCapabilities:deps.getToolkitAuthCapabilities||getToolkitAuthCapabilities,fetcher:deps.fetcher,onStart:manifest=>{db.update(job.id,leaseOwner,{...(!pathMode?{execution:manifest}:{}),progress:'Codex started. Research and guide generation are in progress.'});},onSession:async(value,threadId)=>{session=value;await assertLease();db.update(job.id,leaseOwner,{thread_id:threadId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});},validateCandidate,shouldStop,ownsJob,onTurnId:async(_threadId,turnId)=>{try{db.update(job.id,leaseOwner,{active_turn_id:turnId,...(!textOnly?{browser_closed_at:null,cleanup_turn_completed_at:null}:{})});}catch{}},onBrowserClosed:recordBrowserClosed,onTurnCompleted:recordTurnCompleted,onThreadReleased:()=>{try{db.update(job.id,leaseOwner,{thread_id:null,active_turn_id:null});}catch{}},onProgress:(progress,manifest)=>{try{db.update(job.id,leaseOwner,{progress,...(!pathMode?{execution:manifest}:{})});}catch{}}}); if(execution&&typeof execution==='object'&&!pathMode) {try{db.update(job.id,leaseOwner,{execution});}catch{}} if(lost){if(cleanupPromise)await cleanupPromise; if(!await finishInterruption())throw Object.assign(new Error('Lease was lost; browser cleanup remains pending.'),{cleanupPending:true});return;}
       }
       // Injected generators may leave review to the caller; the real generator reviews before closure.
       if(!checked) {
@@ -819,7 +938,7 @@ export async function processJob(job, deps = {}) {
       const candidate=db.recordCandidate(job.id,lane,leaseOwner,{
         path:dir,edition:hasWalkthrough&&images.length?'screenshots':'text',version:job.candidate_version??randomUUID(),sha256:result.sha256,
         file_manifest:fileManifest,metadata:{workspace:dir,sourcePath:`output/${job.slug}/guide.mdx`,sourceSha256,
-          validation:{ok:true,sha256:result.sha256,rendered:true,coverage,...(lane==='cold'&&coldEvaluation?{coldEvaluation}:{})},images},
+          validation:{ok:true,sha256:result.sha256,rendered:true,coverage,...(lane==='hot'&&result.routeCompleteness?{routeCompleteness:result.routeCompleteness}:{}),...(lane==='cold'&&coldEvaluation?{coldEvaluation}:{})},images},
       });
       report('info','Candidate',`${lane} candidate passed validation and was handed off for publication.`);
       return candidate;

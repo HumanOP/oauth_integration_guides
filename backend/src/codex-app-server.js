@@ -1,12 +1,18 @@
-import { spawn } from 'node:child_process';
+import { execFile as execFileCallback, spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import readline from 'node:readline';
+import { promisify } from 'node:util';
 
 const CLIENT_INFO = { name: 'composio-guide-worker', title: 'Composio guide worker', version: '1.0.0' };
 const GUIDE_MODEL = 'gpt-6-luna';
 const GUIDE_REASONING_EFFORT = 'high';
 const CLEANUP_TIMEOUT_MS = 90_000;
 const INTERRUPT_TIMEOUT_MS = 30_000;
+// App Server's default thread_unload_delay_secs is 60 seconds. Allow headroom
+// unless the evaluator thread overrides that delay in its own config.
+const EPHEMERAL_UNLOAD_TIMEOUT_MS = 90_000;
+const THREAD_STATE_POLL_MS = 250;
+const execFile = promisify(execFileCallback);
 
 function asTextInput(text) {
   return [{ type: 'text', text }];
@@ -27,6 +33,8 @@ export class CodexAppServer {
     this.nextRequestId = 0;
     this.ready = null;
     this.stderr = '';
+    this.runtimeVersion = null;
+    this.runtimeVersionPromise = null;
   }
 
   async start() {
@@ -38,6 +46,26 @@ export class CodexAppServer {
       this.ready = null;
       throw error;
     }
+  }
+
+  async getRuntimeVersion() {
+    if (!this.runtimeVersionPromise) {
+      this.runtimeVersionPromise = execFile(this.executable, ['--version'], {
+        cwd: this.cwd,
+        env: this.env,
+        timeout: 10_000,
+        maxBuffer: 1024 * 1024,
+      }).then(({ stdout = '', stderr = '' }) => {
+        const match = `${stdout}\n${stderr}`.match(/\bcodex(?:-cli)?\s+(\d+\.\d+\.\d+(?:[-+][^\s]+)?)/i);
+        if (!match) throw new Error('Codex executable did not report a parseable version.');
+        this.runtimeVersion = `codex-cli ${match[1]}`;
+        return this.runtimeVersion;
+      }).catch(error => {
+        this.runtimeVersionPromise = null;
+        throw new Error(`Could not determine the configured Codex executable version: ${error.message}`);
+      });
+    }
+    return this.runtimeVersionPromise;
   }
 
   async #start() {
@@ -123,17 +151,29 @@ export class CodexAppServer {
     this.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method, params })}\n`);
   }
 
-  async startThread({ cwd, developerInstructions, sandbox = 'workspace-write', config, ephemeral = false }) {
+  async startThread({ cwd, developerInstructions, sandbox = 'workspace-write', permissions, runtimeWorkspaceRoots, config, ephemeral = false }) {
+    const version = permissions ? await this.getRuntimeVersion().catch(error => `unknown (${error.message})`) : null;
     const response = await this.request('thread/start', {
       cwd,
       model: GUIDE_MODEL,
       ephemeral,
       approvalPolicy: 'never',
-      sandbox,
+      ...(permissions ? { permissions } : { sandbox }),
+      ...(runtimeWorkspaceRoots ? { runtimeWorkspaceRoots } : {}),
       developerInstructions,
       config,
     });
-    if (response.error) throw new Error(`Codex could not start a guide thread: ${response.error.message}`);
+    if (response.error) {
+      const profileContext = permissions ? ` with permission profile "${permissions}" (Codex ${version})` : '';
+      throw new Error(`Codex could not start a guide thread${profileContext}: ${response.error.message}`);
+    }
+    if (permissions && response.result?.thread?.activePermissionProfile?.id !== permissions) {
+      const active = response.result?.thread?.activePermissionProfile?.id ?? 'not reported';
+      throw Object.assign(new Error(`Codex ${version} did not confirm the requested permission profile "${permissions}"; active profile: ${active}. Evaluator turn was not started.`), {
+        threadId: response.result?.thread?.id ?? null,
+        ephemeral,
+      });
+    }
     return response.result.thread.id;
   }
 
@@ -284,6 +324,63 @@ export class CodexAppServer {
   async deleteThread(threadId) {
     const response = await this.request('thread/delete', { threadId });
     if (response.error) throw new Error(`Codex could not delete the completed guide thread: ${response.error.message}`);
+  }
+
+  async unloadEphemeralThread(threadId, { timeoutMs = EPHEMERAL_UNLOAD_TIMEOUT_MS } = {}) {
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError('Ephemeral thread unload timeout must be positive.');
+    const deadline = Date.now() + timeoutMs;
+    const remainingMs = () => deadline - Date.now();
+    const requestTimeout = () => {
+      const remaining = remainingMs();
+      if (remaining <= 0) throw Object.assign(new Error('Timed out while confirming evaluator thread unload.'), { code: 'EPHEMERAL_THREAD_UNLOAD_TIMEOUT' });
+      return Math.min(10_000, remaining);
+    };
+    const isLoaded = async () => {
+      let cursor = null;
+      const seenCursors = new Set();
+      do {
+        const response = await this.request('thread/loaded/list', {
+          limit: 100,
+          ...(cursor !== null ? { cursor } : {}),
+        }, requestTimeout());
+        if (response.error) throw new Error(`Codex could not inspect loaded threads: ${response.error.message}`);
+        const result = response.result;
+        if (!Array.isArray(result?.data)) throw new Error('Codex returned an invalid loaded-thread list.');
+        if (result.data.includes(threadId)) return true;
+        const nextCursor = result.nextCursor ?? null;
+        if (nextCursor !== null && typeof nextCursor !== 'string') throw new Error('Codex returned an invalid loaded-thread cursor.');
+        if (nextCursor !== null && (seenCursors.has(nextCursor) || nextCursor === cursor)) {
+          throw new Error('Codex repeated a loaded-thread cursor before completing pagination.');
+        }
+        if (nextCursor !== null) seenCursors.add(nextCursor);
+        cursor = nextCursor;
+      } while (cursor !== null);
+      return false;
+    };
+
+    if (!(await isLoaded())) return { unloaded: true, alreadyUnloaded: true };
+
+    let unsubscribeError = null;
+    try {
+      const response = await this.request('thread/unsubscribe', { threadId }, requestTimeout());
+      if (response.error) unsubscribeError = new Error(response.error.message);
+    } catch (error) {
+      // A timed-out/lost response does not prove that unsubscribe failed. Keep
+      // observing the server's loaded-thread state until the bounded deadline.
+      unsubscribeError = error;
+    }
+    if (unsubscribeError && !(await isLoaded())) return { unloaded: true, alreadyUnloaded: true };
+
+    while (remainingMs() > 0) {
+      if (!(await isLoaded())) return { unloaded: true, alreadyUnloaded: false };
+      const remaining = remainingMs();
+      if (remaining <= 0) break;
+      await new Promise(resolve => setTimeout(resolve, Math.min(THREAD_STATE_POLL_MS, remaining)));
+    }
+    const errorText = unsubscribeError ? ` Unsubscribe also reported: ${unsubscribeError.message}` : '';
+    throw Object.assign(new Error(`Codex did not unload the unsubscribed ephemeral evaluator thread before the cleanup deadline.${errorText}`), {
+      code: 'EPHEMERAL_THREAD_UNLOAD_TIMEOUT',
+    });
   }
 
 }

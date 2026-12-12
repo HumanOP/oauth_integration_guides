@@ -50,7 +50,14 @@ const methodDefinitions = [
   { key: 'api-key', label: 'API key', description: 'API key', pattern: /API key/i },
   { key: 'bot-token', label: 'Bot token', description: 'Bot token', pattern: /bot token/i },
   { key: 'personal-access-token', label: 'Personal token', description: 'Personal access token', pattern: /personal access token/i },
+  { key: 'bearer-token', label: 'Bearer token', description: 'Bearer token', pattern: /bearer token/i },
+  { key: 'basic-auth', label: 'Basic auth', description: 'Basic authentication', pattern: /basic authentication/i },
 ];
+const methodDefinition = key => methodDefinitions.find(method => method.key === key) || {
+  key,
+  label: key.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+  description: `${key.split('-').join(' ')} authentication`,
+};
 
 function getProvider(title) {
   return title.match(/^How to connect (.+?) to Composio(?:\s|$)/i)?.[1]
@@ -76,9 +83,9 @@ const apps = guides.map((guide) => {
     ...guide,
     provider,
     categories: appCategories,
-    methods: methodDefinitions.filter(({ key, pattern }) =>
-      authMethods ? authMethods.includes(key) : pattern.test(title),
-    ),
+    methods: authMethods
+      ? authMethods.map(methodDefinition)
+      : methodDefinitions.filter(({ pattern }) => pattern.test(title)),
     logoUrl: getAuthLogo(provider)
       || explicitLogoUrls[provider]
       || `https://logos.composio.dev/api/${logoSlugOverrides[slug] || slug}`,

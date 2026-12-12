@@ -76,7 +76,12 @@ export function guideMarkerTags({ jobId, providerId, edition, version }) {
   ].map(([name, content]) => `<meta name="${name}" content="${escapeHtml(content)}">`).join('\n');
 }
 
-export async function loadStoredCandidate(job, candidate) {
+export async function loadStoredCandidate(job, candidate, expectedLane) {
+  if (!candidate) throw Object.assign(new Error('Stored guide candidate is missing.'), { code: 'CANDIDATE_VALIDATION_REQUIRED' });
+  if (expectedLane && candidate.lane !== expectedLane) throw Object.assign(new Error(`Stored guide candidate lane does not match the intended ${expectedLane} publication.`), { code: 'CANDIDATE_LANE_MISMATCH' });
+  const lane = expectedLane || candidate.lane;
+  if (lane === 'hot' && candidate.edition !== 'text') throw Object.assign(new Error('Hot candidates must publish as text editions.'), { code: 'CANDIDATE_LANE_EDITION_MISMATCH' });
+  if (lane === 'cold' && !['text', 'screenshots'].includes(candidate.edition)) throw Object.assign(new Error('Cold candidates must publish as text or screenshots editions.'), { code: 'CANDIDATE_LANE_EDITION_MISMATCH' });
   const metadata = typeof candidate.metadata === 'string' ? JSON.parse(candidate.metadata || '{}') : (candidate.metadata || {});
   const workspace = candidate.workspace || metadata.workspace || candidate.path;
   if (typeof workspace !== 'string' || !path.isAbsolute(workspace)) throw Error('Candidate workspace path is missing');
@@ -95,14 +100,39 @@ export async function loadStoredCandidate(job, candidate) {
     if (entry && typeof entry === 'object' && entry.sha256 && createHash('sha256').update(content).digest('hex') !== entry.sha256) throw Error(`Stored candidate image changed after validation: ${name}`);
     images.push({ name, content });
   }
-  const validation = candidate.validation || metadata.validation || {};
+  const rawValidation = candidate.validation || metadata.validation || {};
+  const validation = typeof rawValidation === 'string' ? JSON.parse(rawValidation || '{}') : rawValidation;
   const coverage = validation.coverage || candidate.coverage || metadata.coverage;
   if (validation.ok !== true || validation.rendered !== true || !coverage) throw Error('Candidate has no successful rendered validation record');
   if (coverage.requiresReview !== false) throw Error('Guide research evidence must pass before publishing.');
-  if ((candidate.lane === 'cold' || candidate.edition === 'screenshots') && validation.coldEvaluation?.overall !== 'pass') {
+  if ((lane === 'cold' || (!expectedLane && candidate.edition === 'screenshots')) &&
+      (validation.coldEvaluation?.overall !== 'pass' || validation.coldEvaluation?.guideSha256 !== sourceSha256)) {
     throw Object.assign(new Error('Cold candidate has no passing cold-lane evaluation record.'), { code: 'COLD_EVALUATION_REQUIRED' });
   }
-  return { source, images, coverage, sha256: sourceSha256 };
+  const routeCompleteness = validation.routeCompleteness;
+  const capabilitySourceValid = ['local-catalog', 'composio-api'].includes(routeCompleteness?.capabilitySource);
+  const routeMethods = routeCompleteness?.methods;
+  const alignedRoutes = routeCompleteness?.contentAlignment?.routes;
+  const alignedMethods = Array.isArray(alignedRoutes) ? alignedRoutes.map(route => route?.method) : [];
+  const routeMethodSet = new Set(alignedMethods);
+  const routePathIds = Array.isArray(alignedRoutes) ? alignedRoutes.map(route => route?.pathId) : [];
+  const routeHrefs = Array.isArray(alignedRoutes) ? alignedRoutes.map(route => route?.href) : [];
+  const contentAlignmentValid = routeCompleteness?.contentAlignment?.verifiedBy === 'authored-layout-validator' &&
+    Array.isArray(routeMethods) && routeMethods.length > 0 && routeMethods.every(method => typeof method === 'string' && method.length > 0) &&
+    new Set(routeMethods).size === routeMethods.length && Array.isArray(alignedRoutes) &&
+    alignedRoutes.length === routeMethods.length && routeMethods.every(method => routeMethodSet.has(method)) &&
+    routeMethodSet.size === routeMethods.length && new Set(routePathIds).size === routePathIds.length &&
+    new Set(routeHrefs).size === routeHrefs.length &&
+    alignedRoutes.every(route => typeof route?.method === 'string' && typeof route?.pathId === 'string' && route.pathId.length > 0 &&
+      typeof route?.href === 'string' && route.href.length > 1 && route.href.startsWith('#') && Number.isInteger(route?.stepCount) && route.stepCount > 0);
+  if (lane === 'hot' &&
+      (routeCompleteness?.overall !== 'pass' || routeCompleteness.guideSha256 !== sourceSha256 ||
+        routeCompleteness.toolkitId !== job.provider_id || !capabilitySourceValid || !Number.isFinite(Date.parse(routeCompleteness.capabilityFetchedAt || '')) || !contentAlignmentValid)) {
+    throw Object.assign(new Error('Hot candidate has no passing authentication-route completeness record for this guide.'), {
+      code: 'HOT_AUTH_ROUTE_COMPLETENESS_REQUIRED',
+    });
+  }
+  return { source, images, coverage, sha256: sourceSha256, edition: candidate.edition };
 }
 
 export function choosePublicationCandidate(parent) {
@@ -145,6 +175,7 @@ function publicationFields(parent, publication = {}) {
  * The caller owns scheduling; this helper is safe to retry after a process restart.
  */
 export async function startGuidePublication({ store, github, config, parent, lane, candidate, owner, leaseMs = 120_000, claimed = false }) {
+  if (!['hot', 'cold'].includes(lane)) throw Object.assign(new Error('Cannot start guide publication without a valid hot or cold lane.'), { code: 'PUBLICATION_LANE_REQUIRED' });
   const edition = candidate?.edition || publicationLanes[lane];
   normalizeEdition(edition);
   if (!candidate) throw Error('Guide candidate is missing');
@@ -178,7 +209,7 @@ export async function startGuidePublication({ store, github, config, parent, lan
   const previousHeadSha = expectedPrevious.headSha ?? expectedPrevious.head_sha;
   const previousBranchSha = persistedIntent.branchHeadSha || previousHeadSha;
   let prepared;
-  try { prepared = await loadStoredCandidate(parent, candidate); }
+  try { prepared = await loadStoredCandidate(parent, candidate, lane); }
   catch (error) {
     store.setPublication?.(parent.id, claimOwner, { state: 'blocked', lane, edition, version, error: String(error?.message || error).slice(0, 4000) });
     throw error;
@@ -286,6 +317,16 @@ export async function pollGuidePublications({ store, github, config, fetcher = f
     const parent = store.getDualJob?.(listed.id) || listed;
     const publication = parent.publication || {};
     const lane = publication.lane;
+    if (['publishing','awaiting_remote','awaiting_merge','merged','awaiting_deploy'].includes(publication.state) && !['hot','cold'].includes(lane)) {
+      const error='Active publication has no valid hot or cold lane; refusing replay and merge until its lane is repaired.';
+      guideEvent('error','publication_lane_invalid',{jobId:parent.id,publicationState:publication.state,lane:lane??null,edition:publication.edition??null,code:'PUBLICATION_LANE_REQUIRED'});
+      if (store.claimInvalidPublication?.(parent.id,owner,leaseMs)) {
+        activeLeases.add(parent.id);
+        store.setPublication?.(parent.id,owner,{state:'blocked',error:`PUBLICATION_LANE_REQUIRED: ${error}`});
+        results.push({id:parent.id,state:'blocked',lane:lane??null,reason:'PUBLICATION_LANE_REQUIRED',error});
+      } else results.push({id:parent.id,state:publication.state,lane:lane??null,reason:'PUBLICATION_LANE_REQUIRED',error});
+      continue;
+    }
     const publicationIntent=typeof publication.result==='string'?JSON.parse(publication.result||'{}'):(publication.result||{});
     const replaying=publication.state==='publishing'||(publication.state==='awaiting_remote'&&publicationIntent.replacing===true);
     if (publication.state === 'publishing' || publication.state === 'awaiting_remote' || publication.state === 'awaiting_merge' || publication.state === 'merged' || publication.state === 'awaiting_deploy') {
@@ -329,6 +370,16 @@ export async function pollGuidePublications({ store, github, config, fetcher = f
           let metadata=candidate?.metadata||{};
           if(typeof metadata==='string') metadata=JSON.parse(metadata||'{}');
           const validation=candidate?.validation||metadata.validation||{};
+          try {
+            const checkedCandidate=await loadStoredCandidate(parent, candidate, lane);
+            if (checkedCandidate.edition !== publication.edition) throw Object.assign(new Error('Stored candidate edition does not match the edition awaiting merge.'), { code: 'CANDIDATE_LANE_EDITION_MISMATCH' });
+          } catch(error) {
+            const code=error.code||'CANDIDATE_VALIDATION_REQUIRED';
+            const message=String(error.message||error).slice(0,1000);
+            store.setPublication?.(parent.id,currentOwner,{state:'blocked',lane,error:`${code}: ${message}`});
+            results.push({id:parent.id,state:'blocked',lane,reason:code,error:message});
+            continue;
+          }
           const mergeState=await github.review({
             ...publication,
             validation:JSON.stringify(validation),
@@ -373,6 +424,17 @@ export async function pollGuidePublications({ store, github, config, fetcher = f
           continue;
         }
         if (state.state !== 'merged') { results.push({ id: parent.id, state: 'awaiting_merge' }); continue; }
+        const mergedCandidate = store.candidate?.(parent.id, lane) || parent.candidates?.[lane];
+        try {
+          const checkedCandidate = await loadStoredCandidate(parent, mergedCandidate, lane);
+          if (checkedCandidate.edition !== publication.edition) throw Object.assign(new Error('Stored candidate edition does not match the edition merged to the branch.'), { code: 'CANDIDATE_LANE_EDITION_MISMATCH' });
+        } catch (error) {
+          const code = error.code || 'CANDIDATE_VALIDATION_REQUIRED';
+          const message = String(error.message || error).slice(0, 1000);
+          store.setPublication?.(parent.id, currentOwner, { state: 'blocked', lane, error: `${code}: ${message}` });
+          results.push({ id: parent.id, state: 'blocked', lane, reason: code, error: message });
+          continue;
+        }
         if (publication.state !== 'awaiting_deploy' && publication.state !== 'merged') {
           guideEvent('info','publication_merge_known',{...publicationFields(parent,publication),mergeSha:state.mergeCommitSha||state.baseSha||null});
         }

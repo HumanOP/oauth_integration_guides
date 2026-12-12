@@ -337,6 +337,9 @@ export class Store {
   recordCandidate(parentId,lane,owner,candidate={}) { return this.transaction(() => {
     const now=Date.now(); const pathRow=this.db.prepare('SELECT * FROM job_paths WHERE parent_id=? AND lane=? AND lease_owner=? AND lease_until>?').get(parentId,lane,owner,now);
     if (!pathRow) throw Error('Job path lease lost');
+    if (!['hot','cold'].includes(lane) || (lane==='hot' && candidate.edition!=='text') || (lane==='cold' && !['text','screenshots'].includes(candidate.edition))) {
+      throw Object.assign(new Error('Candidate lane and edition are inconsistent.'),{code:'CANDIDATE_LANE_EDITION_MISMATCH'});
+    }
     const candidateMetadata=candidate.metadata??{};
     const candidateValidation=candidate.validation??candidateMetadata.validation??{};
     if(lane==='cold'&&candidateValidation.coldEvaluation?.overall!=='pass') {
@@ -372,6 +375,15 @@ export class Store {
       ORDER BY d.created_at`).all();
     return rows.map(row=>this.getDualJob(row.id));
   }
+  claimInvalidPublication(parentId,owner,leaseMs) { return this.transaction(() => {
+    const now=Date.now();
+    const publication=this.db.prepare('SELECT * FROM dual_publications WHERE parent_id=?').get(parentId);
+    if(!publication||!['publishing','awaiting_remote','awaiting_merge','merged','awaiting_deploy'].includes(publication.state)||['hot','cold'].includes(publication.lane))return false;
+    const providerId=this.db.prepare('SELECT provider_id FROM dual_jobs WHERE id=?').get(parentId)?.provider_id;
+    if(!providerId||this.latestProviderJob(providerId)!==parentId)return false;
+    if(publication.lease_owner&&publication.lease_until>now&&publication.lease_owner!==owner)return false;
+    return this.db.prepare('UPDATE dual_publications SET lease_owner=?,lease_until=?,updated_at=? WHERE parent_id=?').run(owner,now+leaseMs,now,parentId).changes===1;
+  }); }
   claimPublication(parentId,owner,leaseMs,lane=null) { return this.transaction(() => {
     const now=Date.now(); const publication=this.db.prepare('SELECT * FROM dual_publications WHERE parent_id=?').get(parentId); if (!publication) return null;
     const providerId=this.db.prepare('SELECT provider_id FROM dual_jobs WHERE id=?').get(parentId)?.provider_id;

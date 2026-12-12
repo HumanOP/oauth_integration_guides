@@ -6,6 +6,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import {processJob,processPathJob,cleanupWorkspaces,eventLabel,runCodex,missingGuideReason} from '../src/worker.js';
 import { Store } from '../src/store.js';
+import { repo } from '../src/config.js';
 import {validatePackage} from '../src/validate.js';
 import {publicJob} from '../src/public-job.js';
 import {browserActivityFilename,browserSessionFilename} from '../src/playwright-capture-mcp.js';
@@ -96,15 +97,28 @@ test('the hot worker authors and validates in an isolated attempt without browse
     }
     async cleanupThread() { captures.push('browser cleanup'); }
   }
-  const appServer = new HotAppServer({ slug: provider.slug, mdx: authoredDraft, close: false });
+  const hotDraft = await readFile(path.join(repo, 'packages/guide-contract/v1/example/text-only-layout.mdx'), 'utf8');
+  const appServer = new HotAppServer({ slug: provider.slug, mdx: hotDraft, close: false });
   const result = await processPathJob(hot, {
     store, owner: 'hot-worker', config: { work, leaseMs: 120_000 },
     runCodex: (active, workspace, options) => runCodex(active, workspace, { ...options, appServer }),
-    assessCoverage: passingCoverage,
+    assessCoverage: () => ({
+      requiresReview: false, issues: [], counts: { captured: 0, blocked: 0 },
+      documentedSteps: [{ routeId: 'customer-oauth', stepId: 'create-provider-app' }],
+    }),
+    getToolkitAuthCapabilities: async () => ({
+      providerId: provider.id,
+      authSchemes: ['oauth2'],
+      composioManagedAuthSchemes: [],
+      capabilitySource: 'local-catalog',
+      capabilityFetchedAt: new Date().toISOString(),
+      catalogUpdatedAt: new Date().toISOString(),
+    }),
     buildScreenshotCaptures: () => captures.push('captures'),
     buildWalkthrough: () => captures.push('walkthrough'),
     renderCandidate: async () => { rendered = true; },
   });
+  assert.ok(result, JSON.stringify(store.getDualJob(job.id).paths.hot));
   assert.equal(result?.edition, 'text');
   assert.equal(result.path, path.join(work, job.id, 'hot', 'attempt-000001'));
   assert.equal(store.getDualJob(job.id).paths.cold.state, 'queued');
