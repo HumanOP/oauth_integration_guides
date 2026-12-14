@@ -103,9 +103,9 @@ test('cold evaluator runs in a read-only profile and explicitly unloads its ephe
   assert.equal(appServer.threadOptions.config.thread_unload_delay_secs, 1);
   assert.equal(appServer.threadOptions.config.default_permissions, 'guide-evaluator-read-only');
   assert.equal(appServer.threadOptions.config['permissions.guide-evaluator-read-only.extends'], ':read-only');
-  assert.equal(appServer.threadOptions.config['permissions.guide-evaluator-read-only.filesystem.\":root\"'], 'deny');
-  assert.equal(appServer.threadOptions.config['permissions.guide-evaluator-read-only.filesystem.\":minimal\"'], 'read');
-  assert.equal(appServer.threadOptions.config['permissions.guide-evaluator-read-only.filesystem.\":workspace_roots\".\".\"'], 'read');
+  assert.deepEqual(appServer.threadOptions.config['permissions.guide-evaluator-read-only.filesystem'], {
+    ':root': 'deny', ':minimal': 'read', ':workspace_roots': { '.': 'read' },
+  });
   assert.equal(appServer.threadOptions.config['permissions.guide-evaluator-read-only.network.enabled'], false);
   assert.equal(appServer.threadOptions.config['mcp_servers.browser.enabled'], undefined);
   assert.equal(appServer.threadOptions.config['mcp_servers.node_repl.enabled'], undefined);

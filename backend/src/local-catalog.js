@@ -66,30 +66,47 @@ export async function getToolkitAuthCapabilities(input, settings=config, fetcher
 
   let response;
   try {
-    const url = new URL(`/api/v3.1/toolkits/${encodeURIComponent(provider.id)}`, settings.composioBase);
-    response = await fetcher(url, { headers: { 'x-api-key': settings.composioKey }, signal: AbortSignal.timeout(15000) });
+    // The detail endpoint does not contractually include auth_schemes. The
+    // multi endpoint returns the same auth capability fields as the catalog
+    // list endpoint while allowing us to request just this toolkit.
+    const url = new URL('/api/v3.1/toolkits/multi', settings.composioBase);
+    response = await fetcher(url, {
+      method: 'POST',
+      headers: { 'x-api-key': settings.composioKey, 'content-type': 'application/json' },
+      body: JSON.stringify({ toolkits: [provider.id] }),
+      signal: AbortSignal.timeout(15000),
+    });
   } catch {
     throw Object.assign(new Error(`Could not retrieve authentication metadata for toolkit ${provider.id}.`), {
       code: 'AUTH_CAPABILITIES_UNAVAILABLE', stage: 'auth-route-completeness', correctable: false,
     });
   }
   if (!response.ok) throw Object.assign(new Error(
-    `Composio returned ${response.status} while retrieving authentication metadata for toolkit ${provider.id}.`,
+    `Composio toolkit/multi returned HTTP ${response.status} while retrieving authentication metadata for toolkit ${provider.id}.`,
   ), { code: 'AUTH_CAPABILITIES_UNAVAILABLE', stage: 'auth-route-completeness', correctable: false });
   let body;
   try { body = await response.json(); }
   catch { throw Object.assign(new Error(`Composio returned invalid authentication metadata for toolkit ${provider.id}.`), {
     code: 'AUTH_CAPABILITIES_UNAVAILABLE', stage: 'auth-route-completeness', correctable: false,
   }); }
-  const data = body?.data && typeof body.data === 'object' ? body.data : body;
-  const authSchemes = data?.auth_schemes;
-  const composioManagedAuthSchemes = data?.composio_managed_auth_schemes;
-  if (data?.slug !== provider.id || !Array.isArray(authSchemes) || !authSchemes.every(value => typeof value === 'string') ||
-      !Array.isArray(composioManagedAuthSchemes) || !composioManagedAuthSchemes.every(value => typeof value === 'string')) {
-    throw Object.assign(new Error(`Composio authentication metadata is incomplete for toolkit ${provider.id}.`), {
-      code: 'AUTH_CAPABILITIES_UNAVAILABLE', stage: 'auth-route-completeness', correctable: false,
-    });
+  const items = Array.isArray(body?.items) ? body.items : Array.isArray(body?.data?.items) ? body.data.items : null;
+  if (!items) throw Object.assign(new Error('Composio toolkit/multi response is missing the "items" array.'), {
+    code: 'AUTH_CAPABILITIES_RESPONSE_INVALID', stage: 'auth-route-completeness', correctable: false,
+  });
+  const data = items.find(item => item?.slug === provider.id);
+  if (!data) throw Object.assign(new Error(`Composio toolkit/multi response did not include the requested toolkit slug "${provider.id}".`), {
+    code: 'AUTH_CAPABILITIES_TOOLKIT_MISSING', stage: 'auth-route-completeness', correctable: false,
+  });
+  for (const field of ['auth_schemes', 'composio_managed_auth_schemes']) {
+    if (!Array.isArray(data[field]) || !data[field].every(value => typeof value === 'string')) {
+      throw Object.assign(new Error(`Composio toolkit/multi response has an invalid "${field}" field for toolkit ${provider.id}; expected an array of strings.`), {
+        code: 'AUTH_CAPABILITIES_FIELD_INVALID', stage: 'auth-route-completeness', correctable: false,
+        diagnostic: { endpoint: 'POST /api/v3.1/toolkits/multi', toolkitId: provider.id, field, expected: 'array<string>' },
+      });
+    }
   }
+  const authSchemes = data.auth_schemes;
+  const composioManagedAuthSchemes = data.composio_managed_auth_schemes;
   const value = {
     providerId: provider.id,
     authSchemes: [...new Set(authSchemes.map(value => value.toLowerCase()))].sort(),
