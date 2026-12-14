@@ -2,13 +2,18 @@ import YAML from 'yaml';
 
 const hotResearchSteps = ['investigate_documentation', 'compare_permissions_and_branches'];
 const hotArticleSections = ['introduction', 'before_you_start', 'setup_paths', 'troubleshooting', 'production-readiness'];
-const sharedAuthoringHeading = '## Shared guide artifact and evidence contract';
+const sharedAuthoringHeadings = [
+  '## Shared guide artifact and evidence contract',
+  '## Shared MDX and publishing contract',
+];
 
 export function sharedAuthoringContract(source) {
-  const start = source.indexOf(sharedAuthoringHeading);
-  if (start < 0) throw Error(`Guide authoring contract is missing "${sharedAuthoringHeading}".`);
-  const end = source.indexOf('\n## ', start + sharedAuthoringHeading.length);
-  return source.slice(start, end < 0 ? undefined : end).trim();
+  return sharedAuthoringHeadings.map(heading => {
+    const start = source.indexOf(heading);
+    if (start < 0) throw Error(`Guide authoring contract is missing "${heading}".`);
+    const end = source.indexOf('\n## ', start + heading.length);
+    return source.slice(start, end < 0 ? undefined : end).trim();
+  }).join('\n\n');
 }
 
 function selectSections(sections, ids) {

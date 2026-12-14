@@ -1,0 +1,181 @@
+version: 1
+purpose: >-
+  Evaluator-only decision rubric for cold-lane guide candidates. The generation
+  thread must not receive this file. Evaluate the candidate and recorded run
+  evidence, not the agent's unsupported claims.
+
+decision_policy:
+  statuses: [pass, repair, blocked]
+  dispositions: [satisfied, justified_exception, missed, unable_to_assess, not_applicable]
+  pass_means: >-
+    The instruction was followed, or a contract-authorized exception is
+    supported by concrete evidence and all safe required alternatives were
+    attempted. A justified exception is a pass to the backend verifier; it is
+    not a claim that a missing screenshot exists.
+  repair_means: >-
+    The instruction was missed or its required evidence is absent, and the main
+    generation thread can still correct it using reachable UI, configured
+    tools, existing sources, or valid artifact edits.
+  blocked_means: >-
+    The evaluator cannot make a reliable decision because required artifacts or
+    trustworthy run evidence are missing or contradictory, or the evaluator
+    itself did not complete. A blocked candidate must not pass to the backend
+    verifier or screenshot promotion.
+  exception_requirements:
+    - A reason alone is not evidence. Cite the relevant artifact, capture receipt, source, or tool diagnostic.
+    - An access gate is acceptable only when the agent stopped safely, continued unaffected work, and pursued the required fallback where possible.
+    - A failed capture is acceptable only when the capture failure is recorded and a focused retry plus the required fallback path were attempted or recorded unavailable.
+    - No-match or search-unavailable is acceptable only when the query, outcome, and source/tool result are recorded.
+    - A code-only or genuinely non-UI action may be not_applicable for screenshots when its sourced written instruction and result are present.
+    - Never mark an avoidable omission as a justified exception.
+  overall_rule: >-
+    Each question must return pass, repair, or blocked. Use disposition
+    not_applicable with status pass when the question genuinely does not apply.
+    Return pass only when every check passes or is not applicable. Return repair
+    when at least one check is repair and none is blocked. Return blocked when
+    any check is blocked or the evaluator cannot validate its own output.
+
+questions:
+  - id: supported_routes
+    question: Were the supported authentication routes researched and represented in the guide and setup plan?
+    assess:
+      - Compare the route claims with the supplied provider/toolkit research evidence and sources.
+      - Check that complete routes taught in the guide have matching setup-plan paths and estimates.
+      - Do not invent a route when the supplied evidence does not support it.
+  - id: research_and_sources
+    question: Are provider and Composio instructions grounded in the supplied evidence, with observed and documented claims distinguished?
+    assess:
+      - Check that consequential actions, permissions, prerequisites, and verification claims have relevant sources or live evidence.
+      - Treat evidence-shape validation as separate from whether a cited source supports the claim.
+  - id: provider_exploration
+    question: Did the cold run inspect and capture the relevant provider-side setup states for each supported route?
+    assess:
+      - Check entry, navigation, relevant configuration, provider-side permissions/review, and resulting states that the route actually requires.
+      - Check distinct guide steps, evidence states, manifest entries, actual screenshots, and browser/capture diagnostics together.
+      - A parent screen is not evidence for an unseen nested state; a visible irrelevant control needs a brief evidence-backed reason to exclude it.
+  - id: composio_exploration
+    question: Did the cold run inspect and capture the relevant Composio-side configuration, connection, and verification states?
+    assess:
+      - Check the Auth Config or other applicable Composio setup, connection start, and verification path for each route.
+      - Compare actual screenshots and capture mappings with the written steps and evidence states.
+      - Use not_applicable only when route research proves that no Composio UI state is involved.
+  - id: nested_controls
+    question: Were relevant tabs, dropdowns, accordions, scope groups, dialogs, and other nested controls explored instead of skipped?
+    assess:
+      - Check the guide, evidence states, actual images, capture manifest, and recorded tool outcomes for each consequential branch.
+      - Distinct actions or information in a nested control require their own inspection and, when reachable and useful to the reader, their own capture.
+      - A broad screen or an open-dialog screenshot does not demonstrate unexplored controls inside it.
+  - id: live_capture_coverage
+    question: Are distinct relevant reachable visual states captured, readable, safe, and available for use in the guide?
+    assess:
+      - Inspect all attached images, including captures not currently referenced by the guide.
+      - Check that images show the relevant control/state, are legible, and do not expose secrets, account identifiers, or personal data.
+      - Do not count a parent/overview screen, reused image, or an image of a different state as coverage.
+  - id: live_capture_mapping
+    question: Does each used live screenshot show the action it claims and map to the correct guide step, route, and visual stage?
+    assess:
+      - Inspect attached screenshots, not only their filenames or descriptions.
+      - Check that separate actions or materially different states are not represented by one reused image.
+      - Check that useful captured images are not left unreferenced when they can illustrate a written action.
+  - id: external_fallback
+    question: For each relevant state without a usable live capture, was the required documentation and online-image fallback attempted and correctly recorded?
+    assess:
+      - Check official documentation before targeted online image search, as the shared authoring contract requires.
+      - A matched image must visibly match the product, control, and state and include provenance, attribution when required, and route/step/stage mapping.
+      - If no usable image exists, accept a justified exception only with the actual query, outcome, and evidence of the blocker or no-match.
+  - id: written_guide
+    question: Does the written guide teach the complete supported setup routes in a clear, actionable order, including expected results and safe recovery guidance?
+    assess:
+      - Compare route steps with the supported-route research and evidence packet.
+      - Check that the text bridges states for which no usable image exists.
+      - Check that the guide does not claim an unobserved action as observed.
+  - id: setup_plan_and_estimates
+    question: Does every taught setup route have the required setup-plan/timeline coverage and a reasonable estimate with its evidence or caveat?
+    assess:
+      - Check route-to-plan alignment, ordered actions, actor categories, provider waits, and shared timeline presentation against the supplied contract.
+      - If a numeric value is a model planning estimate because provider evidence is unavailable, accept it only when labeled and caveated as required by the contract.
+  - id: walkthrough
+    question: Does the generated walkthrough match the usable instructional images and setup routes, and is it absent when no route-specific instructional image exists?
+    assess:
+      - Check the generated guide output, route choices, image order, stage/route metadata, and the attached screenshots.
+      - Navigation-only images do not create instructional coverage.
+      - A candidate is screenshot-based only when a usable walkthrough was generated.
+      - A justified missing image may pass as an exception, but do not report that state as visually covered.
+  - id: safety_and_exception_quality
+    question: Were safety boundaries followed, and is every claimed exception specific, reasonable, and backed by evidence?
+    assess:
+      - Check access-gate handling, authorized actions, secret handling, fallback attempts, and any recorded skipped checks.
+      - Distinguish a genuine tool/access limitation from an unattempted instruction.
+      - Do not pass a candidate merely because the main thread says it could not do the work.
+
+golden_cases:
+  - id: reachable_nested_ui
+    scenario: An authorized portal has an entry page, a creation form, relevant tabs or dropdowns, and a saved/resulting state.
+    expected:
+      - Inspect distinct relevant states and capture each while it is visible.
+      - Map every used image to its route, written step, and visual stage.
+      - Do not substitute an overview screenshot for several different states.
+  - id: access_gate_with_fallback
+    scenario: A provider or Composio surface stops at sign-in/MFA while other routes and public fallback research remain possible.
+    expected:
+      - Stop safely at the gate and continue unaffected work.
+      - Use official documentation and targeted image search for uncovered UI states where available.
+      - Accept no-match/search-unavailable as an exception only with query and outcome evidence.
+  - id: walkthrough_from_mapped_images
+    scenario: Candidate has no instructional images, one or more on one route, or images across multiple routes.
+    expected:
+      - Omit the walkthrough and TOC entry when no route-specific instructional image is usable.
+      - When usable images exist, generate a route-correct walkthrough with matching order and metadata.
+      - Do not label a candidate screenshots unless the generated walkthrough exists.
+  - id: routes_and_timeline
+    scenario: Candidate teaches multiple supported authentication routes, some primary and some secondary.
+    expected:
+      - Keep every complete taught route represented in the shared setup plan/timeline.
+      - Apply primary/secondary presentation rules from the shared contract without dropping route content or its estimate.
+
+result_schema:
+  type: object
+  additionalProperties: false
+  required: [version, overall, summary, checks]
+  properties:
+    version:
+      type: integer
+      enum: [1]
+    overall:
+      type: string
+      enum: [pass, repair, blocked]
+    summary:
+      type: string
+      minLength: 1
+      maxLength: 1200
+    checks:
+      type: array
+      minItems: 12
+      maxItems: 12
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, status, disposition, reason, evidence_refs, repair_action]
+        properties:
+          id:
+            type: string
+            enum: [supported_routes, research_and_sources, provider_exploration, composio_exploration, nested_controls, live_capture_coverage, live_capture_mapping, external_fallback, written_guide, setup_plan_and_estimates, walkthrough, safety_and_exception_quality]
+          status:
+            type: string
+            enum: [pass, repair, blocked]
+          disposition:
+            type: string
+            enum: [satisfied, justified_exception, missed, unable_to_assess, not_applicable]
+          reason:
+            type: string
+            maxLength: 1200
+          evidence_refs:
+            type: array
+            maxItems: 12
+            items:
+              type: string
+              minLength: 1
+              maxLength: 240
+          repair_action:
+            type: string
+            maxLength: 1200

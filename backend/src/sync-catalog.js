@@ -20,7 +20,21 @@ export async function fetchCatalog(cfg, fetcher = fetch) {
       if (toolkits.has(item.slug)) throw new Error(`Duplicate toolkit ID: ${item.slug}`);
       let domain = null;
       if (item.meta?.app_url) { try { const url = new URL(item.meta.app_url); if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) domain = url.hostname.toLowerCase().replace(/^www\./, ''); } catch { /* Domain is optional. */ } }
-      toolkits.set(item.slug, { id: item.slug, slug: item.slug.replace(/^_/, '').replaceAll('_', '-'), name: item.name.trim(), domains: domain ? [domain] : [] });
+      const authSchemes = Array.isArray(item.auth_schemes) && item.auth_schemes.every(value => typeof value === 'string')
+        ? [...new Set(item.auth_schemes.map(value => value.toLowerCase()))].sort()
+        : null;
+      const composioManagedAuthSchemes = Array.isArray(item.composio_managed_auth_schemes) && item.composio_managed_auth_schemes.every(value => typeof value === 'string')
+        ? [...new Set(item.composio_managed_auth_schemes.map(value => value.toLowerCase()))].sort()
+        : null;
+      toolkits.set(item.slug, {
+        id: item.slug,
+        slug: item.slug.replace(/^_/, '').replaceAll('_', '-'),
+        name: item.name.trim(),
+        domains: domain ? [domain] : [],
+        ...(authSchemes ? { authSchemes } : {}),
+        ...(composioManagedAuthSchemes ? { composioManagedAuthSchemes } : {}),
+        ...(typeof item.no_auth === 'boolean' ? { noAuth: item.no_auth } : {}),
+      });
     }
     cursor = data.next_cursor || null;
     if (cursor && cursors.has(cursor)) throw new Error('Composio catalog repeated a pagination cursor');

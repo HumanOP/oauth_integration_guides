@@ -39,7 +39,6 @@ export async function browserWasNeverUsed(workspace) {
 
 export function captureThreadConfig(workspace, endpoint) {
   return {
-    'mcp_servers.playwright.enabled': false,
     'mcp_servers.guide_browser': {
       command: process.execPath,
       args: [fileURLToPath(import.meta.url), path.resolve(workspace), endpoint],

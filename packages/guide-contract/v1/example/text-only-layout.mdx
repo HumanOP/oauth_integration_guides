@@ -1,0 +1,68 @@
+---
+title: Connect Example to Composio with OAuth
+order: 1000
+destination: internal
+authMethods:
+  - your-oauth
+readTime: 1
+draft: true
+toc:
+  - id: before-you-start
+    label: Before you start
+  - id: connect-with-oauth
+    label: Connect with OAuth
+---
+
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+
+export const setupPlan = {
+  id: "example-setup-time",
+  timelineTitle: "Estimated setup time",
+  paths: [
+    {
+      id: "customer-oauth",
+      label: "Customer-owned OAuth",
+      authMethod: "your-oauth",
+      link: { label: "Customer-owned OAuth", href: "#connect-with-oauth" },
+      steps: [
+        {
+          number: "1",
+          title: "Create the provider app",
+          kind: "agent",
+          estimate: {
+            low: 1,
+            high: 2,
+            unit: "minute",
+            mode: "active",
+            evidence: "model-estimate",
+            confidence: "low",
+            factors: { low: "Placeholder low-case assumption.", high: "Placeholder high-case assumption." },
+            sources: [],
+          },
+          dependency: "Replace with the real prerequisite.",
+          parallelizableWith: [],
+        },
+      ],
+    },
+  ],
+};
+
+<p>We’ll show the setup structure; replace this sentence with a provider-specific introduction.</p>
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<p>Replace this with the prerequisites the reader needs.</p>
+<SetupPlan plan={setupPlan} view="timeline" />
+</section>
+
+<section className="guide-content-section" aria-labelledby="connect-with-oauth">
+<h2 id="connect-with-oauth">Connect with OAuth</h2>
+
+<div className="guide-step-list">
+<GuideStep id="create-provider-app" title="Step 1: Create the provider app" actor="agent">
+<p>Replace this with the sourced action, screen, and expected result.</p>
+</GuideStep>
+</div>
+</section>

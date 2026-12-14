@@ -49,9 +49,9 @@ test('unreferenced captures are excluded before file preflight and inputs surviv
   await assert.rejects(access(path.join(workspace,'.capture-manifest.json')));
 }));
 
-test('guide adapter retains its capture limit, job directory rules, and referenced-image checks',async()=>fixture(async workspace=>{
+test('guide adapter allows up to 200 captures and rejects more, while enforcing job paths and references',async()=>fixture(async workspace=>{
   const cases=[
-    [Array.from({length:41},(_,i)=>capture(i)),/between 1 and 40/],
+    [Array.from({length:201},(_,i)=>capture(i)),/more than 200 entries/],
     [[{...capture('step'),record:'generic/step.json'}],/under .capture-tmp/],
     [[{...capture('step'),output:'rendered/step.svg'}],/under output\/example\/images/],
     [[{...capture('step'),output:'output/another-guide/images/step.svg'}],/under output\/example\/images/],
@@ -62,6 +62,9 @@ test('guide adapter retains its capture limit, job directory rules, and referenc
     await writeManifest(workspace,captures);
     await assert.rejects(buildScreenshotCaptures(workspace,'example',{keepIntermediates:true}),error=>error.code==='INVALID_CAPTURE_MANIFEST'&&error.correctable&&message.test(error.message));
   }
+  await writeFile(path.join(workspace,'output/example/guide.mdx'),'<p>No images.</p>');
+  await writeManifest(workspace,Array.from({length:200},(_,i)=>capture(i)));
+  assert.equal(await buildScreenshotCaptures(workspace,'example',{keepIntermediates:true}),0);
 }));
 
 test('an external reference uses the capture builder and stays outside live evidence coverage', async () => fixture(async workspace => {
