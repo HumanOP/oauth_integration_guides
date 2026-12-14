@@ -35,7 +35,7 @@ test('permission-profile mismatch keeps the created ephemeral thread ID for clea
   client.getRuntimeVersion = async () => 'codex-cli 0.169.0';
   client.request = async method => {
     assert.equal(method, 'thread/start');
-    return { result: { thread: { id: 'ephemeral-thread', activePermissionProfile: { id: 'workspace-write' } } } };
+    return { result: { activePermissionProfile: { id: 'workspace-write' }, thread: { id: 'ephemeral-thread' } } };
   };
   await assert.rejects(client.startThread({
     cwd: '/tmp/guide', developerInstructions: 'read only', permissions: 'guide-evaluator-read-only', ephemeral: true,
@@ -43,6 +43,7 @@ test('permission-profile mismatch keeps the created ephemeral thread ID for clea
     assert.equal(error.threadId, 'ephemeral-thread');
     assert.equal(error.ephemeral, true);
     assert.match(error.message, /did not confirm the requested permission profile/);
+    assert.match(error.message, /active profile: workspace-write/);
     return true;
   });
 });
