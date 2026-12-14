@@ -240,9 +240,15 @@ async function offlineEvaluatorConfig(codexHome) {
   const profile = `permissions.${evaluatorPermissionProfile}`;
   overrides.default_permissions = evaluatorPermissionProfile;
   overrides[`${profile}.extends`] = ':read-only';
-  overrides[`${profile}.filesystem.\":root\"`] = 'deny';
-  overrides[`${profile}.filesystem.\":minimal\"`] = 'read';
-  overrides[`${profile}.filesystem.\":workspace_roots\".\".\"`] = 'read';
+  // Filesystem permissions are a map: special paths can themselves contain
+  // scoped entries. Send that map as one structured config override instead
+  // of flattening the path into dotted keys (which Codex parses as invalid
+  // nested permission fields).
+  overrides[`${profile}.filesystem`] = {
+    ':root': 'deny',
+    ':minimal': 'read',
+    ':workspace_roots': { '.': 'read' },
+  };
   overrides[`${profile}.network.enabled`] = false;
   return overrides;
 }
