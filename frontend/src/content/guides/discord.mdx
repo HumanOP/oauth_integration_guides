@@ -1,0 +1,121 @@
+---
+title: How to connect Discord to Composio with OAuth
+order: 1000
+destination: internal
+authMethods:
+  - your-oauth
+  - managed-oauth
+readTime: 3
+draft: false
+toc:
+  - id: before-you-start
+    label: Before you start
+  - id: use-your-oauth-app
+    label: Use your OAuth app
+  - id: provider-setup
+    label: Provider setup
+  - id: composio-configuration
+    label: Composio configuration
+  - id: connect-with-managed-oauth
+    label: Connect with managed OAuth
+  - id: production-readiness
+    label: Production readiness
+guideJobId: 4fb3f75e-03ae-42fe-b2b7-d99f7b86dc52
+guideEdition: text
+guideVersion: 0aa09ced-eada-4460-84c1-128b1e7d0561
+guideProviderId: discord
+---
+
+import GuideStep from "../../components/ArticleBlocks/GuideStep.astro"
+import SetupPlan from "../../components/ArticleBlocks/SetupPlan.astro"
+
+export const setupPlan = {
+  id: "discord-setup-time",
+  timelineTitle: "Estimated setup time",
+  paths: [
+    {
+      id: "customer-discord-oauth",
+      label: "Use your Discord OAuth app",
+      authMethod: "your-oauth",
+      link: { label: "Use your Discord OAuth app", href: "#use-your-oauth-app" },
+      steps: [
+        { number: "1", title: "Create the Discord application", kind: "manual", estimate: { low: 10, high: 30, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "You have Discord developer access and create the application directly.", high: "Team setup or identity checks take longer." }, sources: ["https://support-dev.discord.com/hc/en-us/articles/34905563063703-Creating-and-Managing-a-Developer-Team"] }, dependency: "A Discord account with access to the intended developer team.", parallelizableWith: [] },
+        { number: "2", title: "Create the Discord Auth Config", kind: "manual", estimate: { low: 5, high: 15, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The application credentials and Composio project are ready.", high: "You need to locate the project or confirm the redirect URI." }, sources: ["https://docs.composio.dev/docs/auth-configuration/custom-auth-configs"] }, dependency: "After creating the Discord application.", parallelizableWith: [] },
+        { number: "3", title: "Start authorization for an application user", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The saved Auth Config ID and stable application user ID are ready.", high: "You need to locate the saved Auth Config or integrate the Connect Link." }, sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"] }, dependency: "After saving the Auth Config.", parallelizableWith: [] },
+        { number: "4", title: "Authorize the Discord account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account owner is signed in and approves the requested access.", high: "Sign-in, MFA, account selection, or consent review takes longer." }, sources: ["https://docs.composio.dev/toolkits/discord"] }, dependency: "After the application opens the Connect Link.", parallelizableWith: [] },
+      ],
+    },
+    {
+      id: "composio-managed-discord-oauth", label: "Use Composio-managed OAuth", authMethod: "managed-oauth", role: "secondary", requiresProviderSetup: false,
+      link: { label: "Use Composio-managed OAuth", href: "#connect-with-managed-oauth" },
+      steps: [
+        { number: "1", title: "Create the managed Discord Auth Config", kind: "manual", estimate: { low: 2, high: 7, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The intended Composio project is open.", high: "Project navigation or scope choices take longer." }, sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"] }, dependency: "A Composio project is available.", parallelizableWith: [] },
+        { number: "2", title: "Start authorization for an application user", kind: "agent", estimate: { low: 1, high: 5, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The Auth Config ID and stable application user ID are ready.", high: "You need to locate the saved config or integrate the Connect Link." }, sources: ["https://docs.composio.dev/docs/tools-direct/authenticating-tools"] }, dependency: "After saving the Auth Config.", parallelizableWith: [] },
+        { number: "3", title: "Authorize the Discord account", kind: "manual", estimate: { low: 2, high: 10, unit: "minute", mode: "active", evidence: "model-estimate", confidence: "low", factors: { low: "The account owner is signed in and approves consent.", high: "Sign-in, MFA, or account selection takes longer." }, sources: ["https://docs.composio.dev/toolkits/discord"] }, dependency: "After the application opens the Connect Link.", parallelizableWith: [] },
+      ],
+    },
+  ],
+};
+
+<p>We’ll help you connect a Discord user account through OAuth and choose the right app ownership model before launch.</p>
+
+<section className="guide-content-section" aria-labelledby="before-you-start">
+<h2 id="before-you-start">Before you start</h2>
+
+<ul>
+  <li>Use the Discord toolkit for actions authorized by a Discord user; bot credentials and bot behavior belong to the separate DiscordBot toolkit. See the <a href="https://docs.composio.dev/toolkits/discord">Discord toolkit</a> and <a href="https://docs.composio.dev/kb/guide/toolkits-discordbot">DiscordBot guide</a>.</li>
+  <li>For your own OAuth app, you need access to a Discord developer application. App verification requires a developer team and is required to scale beyond 100 servers; that gate applies to Discord server reach, not to every user's OAuth consent. See <a href="https://support-dev.discord.com/hc/en-us/articles/23926564536471-How-Do-I-Get-My-App-Verified">Discord app verification</a>.</li>
+</ul>
+
+<SetupPlan plan={setupPlan} view="timeline" />
+
+<p>Use your OAuth app for your own consent branding, scopes, and provider quota. Composio-managed OAuth avoids provider app setup and works in production; its shared app can mean shared provider rate limits. If you want to test with a user account first, use <a href="#connect-with-managed-oauth">Composio-managed OAuth</a>.</p>
+</section>
+
+<section className="guide-content-section" aria-labelledby="use-your-oauth-app">
+<h2 id="use-your-oauth-app">Use your OAuth app</h2>
+<p>This route keeps the Discord OAuth client under your team's control. Composio stores and refreshes the resulting user credentials.</p>
+
+<h3 id="provider-setup">Provider setup</h3>
+<div className="guide-step-list">
+<GuideStep id="create-discord-application" title="Step 1: Create the Discord application" actor="manual">
+<p>Open the <a href="https://discord.com/developers/applications">Discord Developer Portal</a> and create an application in the team that will own it. Teams are required for app verification. In its OAuth2 settings, register the exact redirect URI shown for your Discord OAuth Auth Config in Composio. Discord requires the redirect URL to be configured for OAuth; copy the value from your current Composio config instead of reusing a sample. Save the application and keep its client ID and client secret in an approved secret manager. Treat the secret as confidential.</p>
+</GuideStep>
+</div>
+
+<h3 id="composio-configuration">Composio configuration</h3>
+<div className="guide-step-list">
+<GuideStep id="create-discord-auth-config" title="Step 2: Create the Discord Auth Config" actor="manual">
+<p>In the intended Composio project, open <strong>Auth Configs</strong> and create a Discord config using OAuth2 with your own credentials. Enter the Discord client ID and client secret, and use the redirect URI Composio displays as the registered Discord callback. Choose only the scopes your product needs: the toolkit documentation lists available Discord user OAuth actions and exposes tools including <code>DISCORD_GET_MY_USER</code>. Save the config and copy its Auth Config ID. See <a href="https://docs.composio.dev/docs/auth-configuration/custom-auth-configs">custom Auth Configs</a>.</p>
+</GuideStep>
+<GuideStep id="start-discord-authorization" title="Step 3: Start authorization for an application user" actor="agent">
+<p>From your server, create a Connect Link using this Auth Config ID and a stable, immutable user ID from your application database. Keep the Composio project key server-side. Send the returned redirect URL to that user. Composio's hosted flow handles OAuth and returns to your configured callback; use <a href="https://docs.composio.dev/docs/tools-direct/authenticating-tools">Connect Link authentication</a> for SDK details.</p>
+</GuideStep>
+<GuideStep id="authorize-discord-account" title="Step 4: Authorize the Discord account" actor="manual">
+<p>The user who owns the Discord account opens the Connect Link, signs in, checks the requested access, and approves it. The grant is limited to the scopes they approve. An active connected account indicates Composio can use the connection; it does not prove your production application isolates users correctly.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="connect-with-managed-oauth">
+<h2 id="connect-with-managed-oauth">Connect with managed OAuth</h2>
+<div className="guide-step-list">
+<GuideStep id="create-managed-discord-config" title="Step 1: Create the managed Discord Auth Config" actor="manual" variant="secondary">
+<p>In the intended Composio project, open <strong>Auth Configs</strong>, create a Discord config, and choose Composio-managed OAuth. Save it and copy the Auth Config ID. No Discord developer app is required. Managed OAuth supports production, with shared provider rate limits possible as usage grows. See <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a>.</p>
+</GuideStep>
+<GuideStep id="start-managed-discord-authorization" title="Step 2: Start authorization for an application user" actor="agent" variant="secondary">
+<p>From your server, create a Connect Link with the saved Auth Config ID and your stable application user ID. Keep the project API key server-side, then send the returned URL to that user.</p>
+</GuideStep>
+<GuideStep id="authorize-managed-discord-account" title="Step 3: Authorize the Discord account" actor="manual" variant="secondary">
+<p>The user signs in to Discord and approves the requested scopes. An active connected account confirms the OAuth connection completed; test a read-only toolkit action as the same application user before launch.</p>
+</GuideStep>
+</div>
+</section>
+
+<section className="guide-content-section" aria-labelledby="production-readiness">
+<h2 id="production-readiness">Production readiness</h2>
+<ul>
+  <li>Use separate Composio projects for environments that must not share credentials or logs, and keep project keys in a server-side secret manager. Use stable application user IDs and test tenant isolation. See <a href="https://docs.composio.dev/docs/production-readiness">Composio production readiness</a>.</li>
+  <li>Test a safe read-only Discord action against a real authorized account; a successful OAuth connection alone does not verify API access. Discord app verification is needed to scale beyond 100 servers. The team owner must complete Discord's identity check and the portal checklist before submitting verification. See <a href="https://support-dev.discord.com/hc/en-us/articles/23926564536471-How-Do-I-Get-My-App-Verified">Discord verification requirements</a>.</li>
+</ul>
+</section>
