@@ -167,8 +167,11 @@ export class CodexAppServer {
       const profileContext = permissions ? ` with permission profile "${permissions}" (Codex ${version})` : '';
       throw new Error(`Codex could not start a guide thread${profileContext}: ${response.error.message}`);
     }
-    if (permissions && response.result?.thread?.activePermissionProfile?.id !== permissions) {
-      const active = response.result?.thread?.activePermissionProfile?.id ?? 'not reported';
+    const activePermissionProfile = response.result?.activePermissionProfile
+      ?? response.result?.thread?.activePermissionProfile
+      ?? response.result?.thread?.settings?.activePermissionProfile;
+    if (permissions && activePermissionProfile?.id !== permissions) {
+      const active = activePermissionProfile?.id ?? 'not reported';
       throw Object.assign(new Error(`Codex ${version} did not confirm the requested permission profile "${permissions}"; active profile: ${active}. Evaluator turn was not started.`), {
         threadId: response.result?.thread?.id ?? null,
         ephemeral,
